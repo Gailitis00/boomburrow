@@ -12,7 +12,7 @@ import { settleBattle, type Payout } from '../rpg/rewards';
 import { xpToNext } from '../rpg/progression';
 import { ALT_KEYS, DEFAULT_KEYS, keyLabel, type Action } from '../data/keybinds';
 import { RemoteInput, type CoopSession, type NetMsg } from '../net/coop';
-import { applySnap, makeSnap } from '../net/snapshot';
+import { SnapSmoother, makeSnap } from '../net/snapshot';
 import type { Character } from '../data/types';
 
 /** What the control code reads: the keyboard, or the friend's controls arriving over the network. */
@@ -51,6 +51,7 @@ export class BattleView {
   private remote = new RemoteInput();
   private remoteK = (a: Action): string[] => [a];
   private snapT = 0;
+  private smooth = new SnapSmoother();
   private sentHeld = '';
   private friendGone = false;
   private netOff: (() => void)[] = [];
@@ -136,7 +137,7 @@ export class BattleView {
     } else {
       b.localHeroId = net.guestHeroId;
       this.netOff.push(ses.on((m: NetMsg) => {
-        if (m.t === 'snap') applySnap(b, m.s);
+        if (m.t === 'snap') this.smooth.apply(b, m.s);
         else if (m.t === 'bye' && b.phase !== 'over') this.hostLeft();
       }));
     }
@@ -303,6 +304,7 @@ export class BattleView {
         if (l !== r) this.strikeX = Math.max(20, Math.min(b.width - 20, this.strikeX + (l ? -1 : 1) * 650 * dt));
       }
       b.guestTick(dt);
+      this.smooth.tick(b, dt);
       this.afterTick();
       return;
     }

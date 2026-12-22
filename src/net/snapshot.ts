@@ -34,3 +34,49 @@ export function applySnap(b: Battle, s: Record<string, unknown>): void {
   for (const f of (s.fx as [number, number, number, string, number, 'smoke'][]) ?? []) b.particlesBurst(...f);
   for (const snd of (s.sounds as Battle['sounds']) ?? []) b.sounds.push(snd);
 }
+
+type Pt = { x: number; y: number; vx: number; vy: number; aim?: number };
+/**
+ * Friend side: snapshots can arrive only 12 times a second (backup relay), so instead of jumping to
+ * each one, characters glide toward their latest position and projectiles keep flying along their
+ * velocity between snapshots. The screen then moves smoothly at the full frame rate.
+ */
+export class SnapSmoother {
+  private chars = new Map<string, Pt>();
+  private shots = new Map<number, Pt>();
+
+  apply(b: Battle, s: Record<string, unknown>): void {
+    const shown = new Map(b.chars.map((c) => [c.id, { x: c.x, y: c.y, aim: c.aimAngle }]));
+    const shownShots = new Map(b.projectiles.map((p) => [p.id, { x: p.x, y: p.y }]));
+    applySnap(b, s);
+    this.chars.clear();
+    for (const c of b.chars) {
+      const was = shown.get(c.id);
+      this.chars.set(c.id, { x: c.x, y: c.y, vx: 0, vy: 0, aim: c.aimAngle });
+      if (was && Math.hypot(was.x - c.x, was.y - c.y) < 160) { c.x = was.x; c.y = was.y; c.aimAngle = was.aim; }
+    }
+    this.shots.clear();
+    for (const p of b.projectiles) {
+      const was = shownShots.get(p.id);
+      this.shots.set(p.id, { x: p.x, y: p.y, vx: p.vx, vy: p.vy });
+      if (was && Math.hypot(was.x - p.x, was.y - p.y) < 160) { p.x = was.x; p.y = was.y; }
+    }
+  }
+
+  tick(b: Battle, dt: number): void {
+    const k = 1 - Math.exp(-dt * 18);
+    for (const c of b.chars) {
+      const t = this.chars.get(c.id);
+      if (!t) continue;
+      c.x += (t.x - c.x) * k; c.y += (t.y - c.y) * k;
+      if (t.aim !== undefined) c.aimAngle += (t.aim - c.aimAngle) * k;
+    }
+    const kp = 1 - Math.exp(-dt * 25);
+    for (const p of b.projectiles) {
+      const t = this.shots.get(p.id);
+      if (!t) continue;
+      t.x += t.vx * dt; t.y += t.vy * dt; // keep flying until the next snapshot corrects it
+      p.x += (t.x - p.x) * kp; p.y += (t.y - p.y) * kp;
+    }
+  }
+}
