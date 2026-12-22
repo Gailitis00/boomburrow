@@ -12,7 +12,26 @@ import type { Item } from '../data/types';
 
 const ALWAYS = new Set(['bazooka', 'wrench', 'grapple']);
 
+const ADMIN_PASSWORD = '1234567890';
+/** unlocked once per page load */
+let adminUnlocked = false;
+
+/** Admin menu, behind a password. */
 export function adminPanel(ctx: AppCtx): HTMLElement {
+  if (adminUnlocked) return adminTools(ctx);
+  const box = h('div', { class: 'admin-lock' });
+  const pw = h('input', { type: 'password', placeholder: 'Password', class: 'admin-pw', autocomplete: 'off' }) as HTMLInputElement;
+  const msg = h('small', { class: 'admin-pw-msg' });
+  const tryOpen = () => {
+    if (pw.value === ADMIN_PASSWORD) { adminUnlocked = true; box.replaceWith(adminTools(ctx)); return; }
+    msg.textContent = 'Wrong password.'; pw.value = ''; pw.focus();
+  };
+  pw.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Enter') tryOpen(); });
+  box.append(h('h4', {}, '🔒 Admin menu'), h('div', { class: 'admin-lock-row' }, pw, h('button', { class: 'btn small', onclick: tryOpen }, 'Unlock')), msg);
+  return box;
+}
+
+function adminTools(ctx: AppCtx): HTMLElement {
   const p = ctx.profile;
   const num = (label: string, value: number, min: number, max: number) => {
     const input = h('input', { type: 'number', value: String(value), min: String(min), max: String(max), class: 'admin-num' }) as HTMLInputElement;

@@ -965,3 +965,9 @@ details.admin summary { cursor: pointer; font-family: var(--serif); letter-spaci
 .bp-node small { color: #e8f2ff !important; text-shadow: 0 1px 2px #000; }
 .bp-node .ready-tag.off { background: #7a8088; color: #fff; }
 .admin-mat { display: flex; align-items: center; gap: 4px; } .admin-mat img { width: 26px; height: 26px; }
+
+/* admin password lock */
+.admin-lock { margin: 14px 0; }
+.admin-lock-row { display: flex; gap: 8px; align-items: center; }
+.admin-pw { flex: 0 1 220px; padding: 7px 10px; border-radius: 8px; border: 2px solid #8a5a2b; background: #fffaf0; font: inherit; }
+.admin-pw-msg { display: block; min-height: 1.2em; color: #b3261e; margin-top: 4px; }
