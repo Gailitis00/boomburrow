@@ -1,0 +1,58 @@
+import { clamp, lerp } from '../math/vec';
+
+/** World camera: centre position + zoom, with smooth follow and manual pan override. */
+export class Camera {
+  x = 0;
+  y = 0;
+  zoom = 0.9;
+  targetZoom = 0.9;
+  tx = 0;
+  ty = 0;
+  /** seconds remaining during which manual pan wins over auto-follow */
+  manualT = 0;
+  viewW = 1280;
+  viewH = 720;
+
+  constructor(private worldW: number, private worldH: number) {}
+
+  resize(w: number, h: number): void { this.viewW = w; this.viewH = h; }
+
+  follow(x: number, y: number, force = false): void {
+    if (this.manualT > 0 && !force) return;
+    this.tx = x; this.ty = y;
+  }
+
+  pan(dxScreen: number, dyScreen: number): void {
+    this.tx -= dxScreen / this.zoom; this.ty -= dyScreen / this.zoom;
+    this.x = this.tx; this.y = this.ty;
+    this.manualT = 4;
+  }
+
+  zoomBy(f: number): void { this.targetZoom = clamp(this.targetZoom * f, 0.35, 1.6); }
+
+  update(dt: number): void {
+    this.manualT = Math.max(0, this.manualT - dt);
+    const k = 1 - Math.pow(0.002, dt);
+    this.zoom = lerp(this.zoom, this.targetZoom, k);
+    this.x = lerp(this.x, this.tx, k * 0.8);
+    this.y = lerp(this.y, this.ty, k * 0.8);
+    // clamp to world (allow some sky above)
+    const hw = this.viewW / 2 / this.zoom, hh = this.viewH / 2 / this.zoom;
+    this.x = clamp(this.x, Math.min(hw, this.worldW / 2), Math.max(this.worldW - hw, this.worldW / 2));
+    this.y = clamp(this.y, Math.min(-200 + hh, this.worldH / 2), Math.max(this.worldH - hh + 40, this.worldH / 2));
+    this.tx = clamp(this.tx, -200, this.worldW + 200);
+    this.ty = clamp(this.ty, -400, this.worldH + 100);
+  }
+
+  screenToWorld(sx: number, sy: number): { x: number; y: number } {
+    return { x: (sx - this.viewW / 2) / this.zoom + this.x, y: (sy - this.viewH / 2) / this.zoom + this.y };
+  }
+
+  worldToScreen(wx: number, wy: number): { x: number; y: number } {
+    return { x: (wx - this.x) * this.zoom + this.viewW / 2, y: (wy - this.y) * this.zoom + this.viewH / 2 };
+  }
+
+  apply(ctx: CanvasRenderingContext2D, shakeX = 0, shakeY = 0): void {
+    ctx.setTransform(this.zoom, 0, 0, this.zoom, this.viewW / 2 - this.x * this.zoom + shakeX, this.viewH / 2 - this.y * this.zoom + shakeY);
+  }
+}

@@ -1,0 +1,54 @@
+// Headless screenshots of the round-3 screens (village hub, arena tabs, home tabs, settings, battle).
+import puppeteer from 'puppeteer-core';
+const out = process.argv[2] || '/tmp/shots3';
+const browser = await puppeteer.launch({ executablePath: '/usr/bin/google-chrome', headless: 'new', args: ['--no-sandbox'] });
+const page = await browser.newPage();
+await page.setViewport({ width: 1400, height: 820 });
+const errors = [];
+page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));
+page.on('console', (m) => { if (m.type() === 'error' && !m.text().includes('404')) errors.push('console: ' + m.text()); });
+await page.goto('http://localhost:4173/', { waitUntil: 'load', timeout: 60000 });
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+await wait(1200);
+// give the profile some progress so screens have content
+await page.evaluate(() => { const p = window.boomburrow.profile; p.level = 16; p.coins = 20000; p.gems = 40; p.materials = { scrap: 9, toxin: 4, crystal: 3, core: 1, powder: 2, wire: 1, hide: 3, oil: 0, ember: 1, storm: 0 }; p.inventory.poison_grenade = { itemId: 'poison_grenade' }; p.stats.wins = 7; p.stats.crates = 4; window.boomburrow.ctx.save(); window.boomburrow.ctx.refresh(); });
+await wait(600);
+await page.screenshot({ path: `${out}/01-hub.png` });
+await page.hover('.hotspot[aria-label="Arena"]'); await wait(300);
+await page.screenshot({ path: `${out}/02-hub-hover.png` });
+const clickSel = async (sel) => { await page.click(sel); await wait(400); };
+const clickText = async (t) => { await page.evaluate((t) => { const b = [...document.querySelectorAll('button')].find((x) => x.textContent.trim().startsWith(t)); b?.click(); }, t); await wait(400); };
+await clickSel('.hotspot[aria-label="Arena"]'); await page.screenshot({ path: `${out}/03-arena-bots.png` });
+await page.evaluate(() => document.querySelector('.bot-box.hard')?.click()); await wait(300); await page.screenshot({ path: `${out}/03b-arena-hard.png` });
+await clickText('Bosses'); await page.screenshot({ path: `${out}/04-arena-bosses.png` });
+await page.click('.map-arrow.right'); await wait(500); await page.screenshot({ path: `${out}/04b-arena-sea2.png` });
+await page.keyboard.press('Escape'); await wait(300);
+await clickSel('.hotspot[aria-label="Home"]'); await page.screenshot({ path: `${out}/05-home-loadout.png` });
+await clickText('Inventory'); await page.screenshot({ path: `${out}/06-inventory.png` });
+await clickText('Workbench'); await page.screenshot({ path: `${out}/07-workbench.png` });
+await page.evaluate(() => document.querySelector('.wb-item')?.click()); await wait(500); await page.screenshot({ path: `${out}/07b-workbench-tree.png` });
+await clickText('Masks'); await page.screenshot({ path: `${out}/08-workbench-masks.png` });
+await page.evaluate(() => document.querySelector('.wb-item')?.click()); await wait(500); await page.screenshot({ path: `${out}/08b-mask-tree.png` });
+await clickText('Materials'); await page.screenshot({ path: `${out}/09-materials.png` });
+await clickText('Races'); await page.screenshot({ path: `${out}/10-races.png` });
+await clickText('Achievements'); await page.screenshot({ path: `${out}/11-achievements.png` });
+await page.keyboard.press('Escape'); await wait(300);
+await clickSel('.hotspot[aria-label="Shop"]'); await page.screenshot({ path: `${out}/12-shop.png` });
+await clickText('Masks'); await page.screenshot({ path: `${out}/13-shop-masks.png` });
+await page.keyboard.press('Escape'); await wait(300);
+await clickSel('.gear-btn'); await page.screenshot({ path: `${out}/14-settings.png` });
+await page.keyboard.press('Escape'); await wait(300);
+// equip gear + race, then battle
+await page.evaluate(() => { const p = window.boomburrow.profile; for (const id of ['horned_helm', 'vampire_fang']) p.inventory[id] = { itemId: id }; p.loadout.mask = 'horned_helm'; p.loadout.artifact = 'vampire_fang'; p.races.push('felid'); p.race = 'felid'; window.boomburrow.ctx.save(); window.boomburrow.ctx.startBattle({ mode: 'arena', difficulty: 'easy', bots: 1, seed: 5 }); });
+for (let i = 0; i < 60; i++) { if (await page.evaluate(() => window.boomburrow.battle?.canAim())) break; await wait(250); }
+await page.evaluate(() => window.boomburrow.battle && (window.boomburrow.battle.chars, 0));
+await wait(300);
+await page.evaluate(() => { const r = document.querySelector('canvas'); });
+await page.screenshot({ path: `${out}/15-battle.png` });
+await page.keyboard.press('KeyR'); await wait(220);
+await page.screenshot({ path: `${out}/16-backflip.png` });
+await wait(1200);
+const st = await page.evaluate(() => { const b = window.boomburrow.battle; const h = b.hero(); return { race: h.abilities, look: h.look.species, mask: h.look.mask, art: h.look.artifact }; });
+console.log(JSON.stringify(st));
+console.log(errors.join('\n') || 'no errors');
+await browser.close();

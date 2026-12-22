@@ -1,0 +1,93 @@
+/** App entry: owns the profile, switches between hub and battle, runs the fixed-step loop. */
+import './styles.css';
+import { loadProfile, purgeExpired, saveProfile } from './rpg/profile';
+import { spendBattleToken } from './rpg/tokens';
+import { showLevelUp } from './ui/levelUp';
+import type { Profile } from './data/types';
+import type { BattleSetup } from './game/battle';
+import { startLoop } from './core/loop';
+import { BattleView, type CoopLink } from './ui/battleView';
+import { HubScene } from './render/hubScene';
+import { renderHub } from './ui/hub';
+import { getRace } from './data/races';
+import { clear, toast } from './ui/dom';
+import { synth } from './audio/synth';
+import type { AppCtx } from './ui/context';
+
+const canvas = document.getElementById('game') as HTMLCanvasElement;
+const ui = document.getElementById('ui') as HTMLElement;
+const g = canvas.getContext('2d')!;
+
+let profile: Profile = loadProfile();
+synth.enabled = profile.settings.sound;
+let battle: BattleView | null = null;
+const hubScene = new HubScene();
+
+function resize() {
+  const dpr = window.devicePixelRatio || 1;
+  canvas.width = Math.floor(window.innerWidth * dpr);
+  canvas.height = Math.floor(window.innerHeight * dpr);
+}
+window.addEventListener('resize', resize);
+resize();
+
+const ctx: AppCtx = {
+  get profile() { return profile; },
+  save: () => saveProfile(profile),
+  refresh: () => { if (!battle) showHub(); },
+  startBattle,
+  replaceProfile: (p) => { profile = p; synth.enabled = p.settings.sound; saveProfile(p); showHub(); },
+};
+
+function showHub() {
+  if (purgeExpired(profile)) { saveProfile(profile); toast('A boss trophy mask has expired.', 'info'); }
+  clear(ui);
+  ui.className = 'hub';
+  const race = getRace(profile.race);
+  hubScene.look = { ...race.look, size: 13, mask: profile.loadout.mask ?? undefined, artifact: profile.loadout.artifact ?? undefined };
+  hubScene.hover = null;
+  renderHub(ui, ctx, hubScene);
+  if (profile.pendingLevelUp) showLevelUp(ctx);
+}
+
+function startBattle(setup: BattleSetup, net?: CoopLink) {
+  // every fight costs a battle token; bosses also need today's boss token (co-op: today's co-op token)
+  const blocked = spendBattleToken(profile, setup.coop ? 'coop' : setup.mode);
+  if (blocked) { toast(blocked, 'bad'); net?.session.close(); if (battle) { battle.dispose(); battle = null; } showHub(); return; }
+  clear(ui);
+  ui.className = 'battle';
+  battle?.dispose();
+  saveProfile(profile);
+  const view: BattleView = new BattleView(canvas, ui, profile, setup, (payout, rematch) => {
+    if (battle !== view) return; // stale callback from an older battle
+    saveProfile(profile);
+    battle?.dispose();
+    battle = null;
+    if (rematch) startBattle({ ...setup, seed: (Math.random() * 1e9) | 0 });
+    else showHub();
+  }, net);
+  battle = view;
+}
+
+// first user gesture unlocks audio
+window.addEventListener('pointerdown', () => synth.unlock(), { once: false });
+window.addEventListener('keydown', () => synth.unlock(), { once: false });
+
+showHub();
+// ?speed=N runs N simulation steps per tick (testing aid; physics stay identical)
+const speed = Math.max(1, Math.min(8, Number(new URLSearchParams(location.search).get('speed')) || 1));
+startLoop(
+  (dt) => { for (let i = 0; i < speed; i++) battle?.update(dt); },
+  (frameDt) => {
+    if (battle) {
+      battle.frame(frameDt);
+      battle.render(g, frameDt);
+    } else {
+      g.setTransform(window.devicePixelRatio || 1, 0, 0, window.devicePixelRatio || 1, 0, 0);
+      hubScene.draw(g, window.innerWidth, window.innerHeight, frameDt);
+    }
+  },
+);
+
+// handy for debugging from the console
+(window as unknown as { boomburrow: unknown }).boomburrow = { get profile() { return profile; }, get battle() { return battle?.battle; }, ctx };

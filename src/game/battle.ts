@@ -1,0 +1,1241 @@
+/**
+ * Battle state machine + combat resolution. Advanced only via update(DT) at a
+ * fixed timestep by the game loop. Rendering/UI read its state; they never mutate it
+ * except through the public command methods (move/jump/aim/fire...).
+ */
+import type { BossDef, Character, Difficulty, StatusEffect, TerrainTheme, WeaponSpec } from '../data/types';
+import { getItem, isWeapon } from '../data/items';
+import { BOSSES } from '../data/bosses';
+import { TerrainMask } from '../terrain/mask';
+import { generateTerrain, pickSpawns } from '../terrain/generator';
+import { findGroundY } from '../terrain/collision';
+import { THEMES } from '../terrain/themes';
+import { PHYS } from '../physics/constants';
+import { launchVelocity, worldAngle } from '../physics/ballistics';
+import { stepProjectile, type Projectile, type ProjectileWorld } from '../physics/projectile';
+import { aimWorldAngle, applyKnockback, climbStep, jump, startClimb, stepCharacter, walk } from '../physics/character';
+import { fireHook, releaseRope, stepRope, type RopeInput } from '../physics/rope';
+import { makeRng } from '../math/rng';
+import { clamp, deg, normalize } from '../math/vec';
+import { createBoss, createBot, createHero, createMinion, createTotem, passiveValue } from './factory';
+import type { Profile } from '../data/types';
+import { BotController } from '../ai/controller';
+
+export type Phase = 'start' | 'aim' | 'flight' | 'retreat' | 'settle' | 'over';
+
+export interface BattleSetup {
+  mode: 'arena' | 'boss';
+  seed: number;
+  difficulty: Exclude<Difficulty, 'boss'>;
+  bossId?: string;
+  nodeId?: string;
+  bots?: number;
+  /** online co-op: the friend's profile (their hero joins the player team, turns go host, friend, boss) */
+  coop?: { guest: Profile };
+}
+
+/** Co-op bosses are tougher versions of the solo bosses. */
+export const COOP_BOSS = { hp: 1.8, armor: 6, damage: 1.15 };
+
+/** Network log the host fills for the friend's screen (particle bursts and terrain edits since the last snapshot). */
+export interface NetOut { fx: [number, number, number, string, number, Particle['kind']][]; terrain: TerrainEvent[]; sounds: SoundEvent[] }
+
+export interface Particle { x: number; y: number; vx: number; vy: number; life: number; max: number; color: string; size: number; g: number; kind?: 'smoke' | 'spark' | 'debris' | 'bubble' }
+export interface Floater { x: number; y: number; text: string; color: string; t: number; big?: boolean }
+export interface Cloud { x: number; y: number; r: number; turns: number; damage: number; ownerId: string }
+export interface Telegraph { x: number; radius: number; count: number; damage: number; ownerId: string }
+export interface Crate { id: number; x: number; y: number; vy: number; landed: boolean; chute: boolean; loot: Record<string, number>; dead?: boolean }
+export interface Bolt { x0: number; y0: number; x1: number; y1: number; t: number }
+export type TerrainEvent = { type: 'carve' | 'add'; x: number; y: number; r: number; inner?: number; half?: 'top' | 'bottom' };
+export type SoundEvent = 'boom' | 'small_boom' | 'shoot' | 'gun' | 'swing' | 'hurt' | 'jump' | 'splash' | 'heal' | 'shield' | 'zap' | 'freeze' | 'turn' | 'win' | 'lose' | 'bounce' | 'click' | 'phase' | 'anvil';
+
+export interface BossState { def: BossDef; charId: string; phase: number; cooldowns: Record<string, number>; minionCount: number }
+
+const W = 2600, H = 1300, WATER = 1235;
+
+/** Supply crate material odds (sum to 1). */
+export const CRATE_TABLE: [string, number][] = [['scrap', 0.24], ['toxin', 0.14], ['crystal', 0.12], ['powder', 0.13], ['wire', 0.1], ['hide', 0.08], ['oil', 0.08], ['ember', 0.05], ['storm', 0.03], ['core', 0.03]];
+
+/** War Hammer: 35% of the target's current health, never below 60 or above 280. */
+export const hammerDamage = (hp: number): number => Math.round(clamp(hp * 0.35, 60, 280));
+
+/** Fraction of poison damage a character blocks (1 = immune). */
+export const poisonResist = (c: Character): number => (passiveValue(c, 'poison_immune') > 0 ? 1 : clamp(passiveValue(c, 'poison_resist'), 0, 1));
+/** Fraction of fire damage a character blocks (1 = immune). */
+export const burnResist = (c: Character): number => (passiveValue(c, 'burn_immune') > 0 ? 1 : clamp(passiveValue(c, 'burn_resist'), 0, 1));
+/** Toxic clouds: damage to anyone who starts their turn inside one (once per turn, however many overlap). */
+export const CLOUD_DAMAGE = 50;
+/** Damage the boss still takes while a ward totem stands. */
+export const WARD_FACTOR = 0.35;
+/** How high the water can rise in total. */
+export const FLOOD_MAX = 120;
+/** Starting water line. */
+export const WATER_START = WATER;
+
+/** Which way round the surface (1 or -1) moves the climber towards screen direction `dir`. */
+function climbDir(cl: NonNullable<Character['climb']>, dir: -1 | 1): number {
+  // tangent for d=1 is the normal turned 90 degrees clockwise on screen
+  const tx = -cl.ny;
+  if (Math.abs(tx) > 0.3) return Math.sign(tx) === dir ? 1 : -1;
+  // on a wall: pressing towards the wall climbs up, away from it climbs down
+  const ty = cl.nx; // tangent y for d=1
+  const towardWall = dir === -Math.sign(cl.nx);
+  return towardWall === (ty < 0) ? 1 : -1;
+}
+
+export class Battle {
+  readonly setup: BattleSetup;
+  readonly width = W;
+  readonly height = H;
+  /** water line (bosses can flood it higher) */
+  waterLevel = WATER;
+  /** storm winds: turns left */
+  galeTurns = 0;
+  /** boss turns taken (Old Moss raises a totem every 4th) */
+  bossTurns = 0;
+  private totemCount = 0;
+  readonly theme: TerrainTheme;
+  readonly terrain: TerrainMask;
+  chars: Character[] = [];
+  projectiles: Projectile[] = [];
+  particles: Particle[] = [];
+  floaters: Floater[] = [];
+  clouds: Cloud[] = [];
+  /** molotov flames on the ground */
+  fires: { x: number; y: number; r: number; t: number; ownerId: string; dps: number; secs: number }[] = [];
+  /** W/S steering for the drill this tick (-1 up, 1 down) */
+  drillSteer = 0;
+  telegraphs: Telegraph[] = [];
+  bolts: Bolt[] = [];
+  graves: { x: number; y: number; name: string }[] = [];
+  crates: Crate[] = [];
+  /** materials the player picked up from supply crates this battle */
+  loot: Record<string, number> = {};
+  /** grappling-hook input for the active character, set each tick by the UI */
+  ropeInput: RopeInput = { swing: 0, climb: 0 };
+  terrainEvents: TerrainEvent[] = [];
+  sounds: SoundEvent[] = [];
+  banner: { text: string; t: number; color: string } | null = null;
+  shake = 0;
+  wind = 0;
+  phase: Phase = 'start';
+  timer: number = PHYS.TURN_TIME;
+  phaseT = 0;
+  currentId = '';
+  turnNo = 0;
+  result: 'win' | 'lose' | null = null;
+  boss: BossState | null = null;
+  rng: () => number;
+  ai: BotController;
+  /** last AI aim for the debug overlay */
+  aiDebug: { points: { x: number; y: number }[]; impact: { x: number; y: number } | null; target: { x: number; y: number } | null } = { points: [], impact: null, target: null };
+  /** jetpack thrust requested this tick by the active character */
+  thrust: -1 | 0 | 1 | 2 = 0;
+  charging = false;
+  stats = { damageDealt: 0, damageTaken: 0, shots: 0, kills: 0, bossKilled: false, crates: 0, ropes: 0, bigHits: 0 };
+  /** corvid glide requested this tick (hold Up in the air) */
+  glide: -1 | 0 | 1 | 2 = 0;
+  private digT = 0;
+  private pid = 1;
+  /** the hero this screen controls (co-op: each player has their own) */
+  localHeroId = '';
+  /** host side of a co-op fight: what to send the friend */
+  netOut: NetOut | null = null;
+  /** co-op: characters still to act this round (players in order, then one enemy) */
+  private roundQueue: string[] = [];
+  private lastTeam: Character['team'] = 'enemy';
+  private teamIdx: Record<string, number> = { player: 0, enemy: 0 };
+  private turnFired = false;
+  private settleT = 0;
+  /** shots fired this turn with a multi-shot weapon (Hunting Rifle) */
+  shotsThisTurn = 0;
+  /** simulation clock in seconds */
+  clock = 0;
+  /** clock time of the last damage dealt to anyone (the turn waits for damage to finish) */
+  private lastHurtAt = -10;
+  /** the climbing character moved along the surface this tick */
+  private climbMoved = false;
+
+  constructor(setup: BattleSetup, profile: Profile) {
+    this.setup = setup;
+    this.rng = makeRng(setup.seed);
+    const bossDef = setup.bossId ? BOSSES[setup.bossId] : undefined;
+    const themeIds = Object.keys(THEMES);
+    this.theme = THEMES[bossDef?.theme ?? themeIds[setup.seed % 2 === 0 ? 0 : 0]] ?? THEMES.meadow;
+    this.terrain = generateTerrain({ width: W, height: H, waterLevel: WATER, seed: setup.seed, theme: this.theme, layout: bossDef?.layout ?? (['hills', 'canyon', 'islands'] as const)[setup.seed % 3] });
+
+    const hero = createHero(profile);
+    const heroes = [hero];
+    if (setup.coop) heroes.push(createHero(setup.coop.guest));
+    this.localHeroId = hero.id;
+    const enemies: Character[] = [];
+    if (bossDef) {
+      const b = createBoss(bossDef);
+      if (setup.coop) {
+        b.stats.maxHp = Math.round(b.stats.maxHp * COOP_BOSS.hp); b.hp = b.stats.maxHp;
+        b.stats.armor += COOP_BOSS.armor; b.stats.damageMult *= COOP_BOSS.damage;
+        if (b.plating) b.plating = b.stats.armor;
+      }
+      enemies.push(b);
+      this.boss = { def: bossDef, charId: b.id, phase: 0, cooldowns: {}, minionCount: 0 };
+    } else {
+      const n = clamp(setup.bots ?? 1, 1, 3);
+      for (let i = 0; i < n; i++) enemies.push(createBot(setup.difficulty, setup.seed + i, profile.level));
+    }
+    this.chars = [...heroes, ...enemies];
+    const heroSpawn = pickSpawns(this.terrain, WATER, 150, W * 0.4, heroes.length, setup.seed + 1);
+    const enemySpawn = pickSpawns(this.terrain, WATER, W * 0.6, W - 150, enemies.length, setup.seed + 2);
+    heroes.forEach((c, i) => this.place(c, heroSpawn[i] ?? heroSpawn[0]));
+    enemies.forEach((e, i) => this.place(e, enemySpawn[i]));
+    this.ai = new BotController(this);
+  }
+
+  private place(c: Character, p: { x: number; y: number }) {
+    c.x = p.x; c.y = p.y - 1; c.grounded = false; c.fallStartY = c.y;
+  }
+
+  // ------------------------------------------------------------------ queries
+  current(): Character | undefined { return this.chars.find((c) => c.id === this.currentId); }
+  char(id: string): Character | undefined { return this.chars.find((c) => c.id === id); }
+  alive(team?: Character['team']): Character[] { return this.chars.filter((c) => c.alive && (!team || c.team === team)); }
+  hero(): Character | undefined { return this.chars.find((c) => c.team === 'player'); }
+  /** the hero controlled on this screen */
+  localHero(): Character | undefined { return this.char(this.localHeroId) ?? this.hero(); }
+  isLocalTurn(): boolean { return this.isPlayerTurn() && this.currentId === this.localHero()?.id; }
+  isPlayerTurn(): boolean { const c = this.current(); return !!c && c.team === 'player' && !c.ai; }
+  canAim(): boolean { return this.phase === 'aim' && this.isPlayerTurn() && !this.turnFired; }
+  canMove(): boolean { return (this.phase === 'aim' || this.phase === 'retreat') && !!this.current(); }
+  weaponSpec(c: Character): WeaponSpec | undefined { const it = getItem(c.weaponId); return isWeapon(it) ? it.weapon : undefined; }
+  enemiesOf(c: Character): Character[] { return this.alive().filter((o) => o.team !== c.team); }
+  isSolid = (x: number, y: number): boolean => this.terrain.isSolid(x, y);
+  bounds() { return { width: W, height: H, waterLevel: this.waterLevel }; }
+
+  // ------------------------------------------------------------------ commands
+  move(dir: -1 | 1, dt: number): void {
+    const c = this.current();
+    if (!c || !this.canMove() || this.isFrozen(c)) return;
+    if (c.climb) {
+      // A/D follow the surface; keep the same way round while the key is held
+      const cl = c.climb;
+      if (!this.climbMoved && cl.d === 0) cl.d = climbDir(cl, dir);
+      if (cl.d !== 0 && !climbStep(c, this.terrain, cl.d as 1 | -1, PHYS.WALK_SPEED * c.stats.mobility * dt)) this.leaveClimb(c);
+      this.climbMoved = true;
+      return;
+    }
+    if (!c.grounded || c.drill) return;
+    const moved = walk(c, this.terrain, dir, dt);
+    // Delver: tunnel through whatever blocks the way
+    if (!moved && c.abilities.includes('dig')) {
+      this.digT += dt;
+      if (this.digT >= 0.12) {
+        this.digT = 0;
+        const r = c.look.size;
+        const x = c.x + dir * (r * 0.5 + 6), y = c.y - r - 1;
+        this.terrain.carveCircle(x, y, r + 7);
+        this.pushTerrain({ type: 'carve', x, y, r: r + 7 });
+        this.particlesBurst(x + dir * 6, y, 4, this.theme.dirt[0], 90, 'debris');
+        c.facing = dir;
+      }
+    }
+  }
+
+  jump(back = false): void {
+    const c = this.current();
+    if (!c || !this.canMove() || c.drill || c.rope) return;
+    const now = this.clock;
+    // Felid: a second tap of Jump right after the first enters climbing mode
+    if (c.climb) {
+      // jumping off a surface leaves climbing mode
+      const n = c.climb;
+      this.leaveClimb(c);
+      if (n.ny < -0.7) { c.grounded = true; jump(c, back, passiveValue(c, 'jump_bonus')); }
+      else { c.vx = n.nx * 230; c.vy = n.ny * 230 - 60; c.fallStartY = c.y; }
+      c.lastJumpAt = undefined;
+      this.sounds.push('jump');
+      return;
+    }
+    if (!back && c.abilities.includes('wall_climb') && c.lastJumpAt !== undefined && now - c.lastJumpAt < 0.4) {
+      c.lastJumpAt = undefined;
+      const from = c.jumpFrom;
+      if ((from && startClimb(c, this.terrain, from.x, from.y)) || startClimb(c, this.terrain, c.x, c.y)) {
+        c.vx = 0; c.vy = 0; c.spin = undefined;
+        this.float(c.x, c.y - c.look.size * 2 - 16, 'CLIMBING', '#c8f0a0');
+        this.sounds.push('click');
+        return;
+      }
+      if (!c.grounded) return;
+    }
+    c.lastJumpAt = now;
+    c.jumpFrom = { x: c.x, y: c.y, grounded: c.grounded };
+    if (!c.grounded) return;
+    jump(c, back, passiveValue(c, 'jump_bonus'));
+    this.sounds.push('jump');
+  }
+
+  /** Drop out of Felid climbing mode (falls from where it is). */
+  leaveClimb(c: Character): void {
+    if (!c.climb) return;
+    c.climb = undefined;
+    c.grounded = false;
+    c.fallStartY = c.y;
+    c.vx = 0; c.vy = 0;
+  }
+
+  setAim(angle: number, facing?: 1 | -1): void {
+    const c = this.current();
+    if (!c || this.phase !== 'aim') return;
+    c.aimAngle = clamp(angle, deg(-85), deg(89));
+    if (facing) c.facing = facing;
+  }
+
+  selectWeapon(id: string): boolean {
+    const c = this.current();
+    if (!c || this.phase !== 'aim' || this.turnFired) return false;
+    if (!isWeapon(getItem(id))) return false;
+    if (this.shotsThisTurn > 0 && id !== c.weaponId) return false; // finish the rifle's shots first
+    const a = c.ammo[id];
+    if (a === undefined || (a !== -1 && a <= 0)) return false;
+    c.weaponId = id;
+    c.power = 0;
+    this.sounds.push('click');
+    return true;
+  }
+
+  /** Fire the current weapon. `target` is used by targeted weapons (airstrike). */
+  fire(power: number, target?: { x: number; y: number }): boolean {
+    const c = this.current();
+    if (!c) return false;
+    const it = getItem(c.weaponId);
+    if (!isWeapon(it)) return false;
+    const spec = it.weapon;
+    if (spec.kind === 'grapple') return this.useGrapple();
+    if (this.phase !== 'aim' || this.turnFired || this.isFrozen(c)) return false;
+    if (c.rope) return false; // release the rope first
+    if (c.drill) return false; // still drilling
+    const ammo = c.ammo[c.weaponId] ?? 0;
+    if (ammo !== -1 && ammo <= 0) return false;
+    if (spec.targeted && !target) return false;
+    if (ammo !== -1) c.ammo[c.weaponId] = ammo - 1;
+    this.charging = false;
+    c.power = spec.fixedPower ? 1 : clamp(power, PHYS.MIN_POWER, 1);
+    this.stats.shots += c.team === 'player' ? 1 : 0;
+    const res = this.useWeapon(c, c.weaponId, spec, c.power, target);
+    if (spec.kind === 'heal' && c.ai && res) { this.turnFired = true; this.phase = 'flight'; this.phaseT = 0; } // bots heal instead of attacking
+    const multi = (spec.shots ?? 1) > 1 && spec.endsTurn;
+    if (multi) this.shotsThisTurn++;
+    if (multi && this.shotsThisTurn < (spec.shots ?? 1)) {
+      // more shots left this turn
+      const left = (spec.shots ?? 1) - this.shotsThisTurn;
+      this.float(c.x, c.y - c.look.size * 2 - 30, `${left} more shot${left > 1 ? 's' : ''}`, '#ffe08a');
+    } else if (spec.endsTurn && spec.kind === 'grenade') {
+      // grenades: the turn is spent, but you can run while the fuse burns
+      this.turnFired = true;
+      this.phase = 'retreat';
+      this.timer = Math.max(PHYS.RETREAT_TIME, (spec.fuseSec ?? 3) + 0.5);
+      this.phaseT = 0;
+    } else if (spec.endsTurn) {
+      this.turnFired = true;
+      this.phase = 'flight';
+      this.phaseT = 0;
+    }
+    if (c.ammo[c.weaponId] === 0) {
+      const next = c.quickBar.find((id) => c.ammo[id] === -1 || (c.ammo[id] ?? 0) > 0) ?? 'bazooka';
+      if (spec.endsTurn) c.weaponId = next; else c.weaponId = next;
+    }
+    return res;
+  }
+
+  /** Grappling hook: fire, or release if already out. Never ends the turn, works in retreat time too. */
+  useGrapple(): boolean {
+    const c = this.current();
+    if (!c || !this.canMove() || this.isFrozen(c)) return false;
+    if (c.rope) { releaseRope(c); this.sounds.push('click'); return true; }
+    c.cling = undefined;
+    this.leaveClimb(c);
+    fireHook(c, worldAngle(c.aimAngle, c.facing));
+    if (c.team === 'player') this.stats.ropes++;
+    this.sounds.push('swing');
+    return true;
+  }
+
+  skipTurn(): void {
+    if (this.phase === 'aim' || this.phase === 'retreat') this.endTurn();
+  }
+
+  // ------------------------------------------------------------------ weapons
+  private muzzle(c: Character, angle: number) {
+    const cy = c.y - c.look.size;
+    const d = c.look.size + 8;
+    return { x: c.x + Math.cos(angle) * d, y: cy - Math.sin(angle) * d };
+  }
+
+  private spawn(c: Character, weaponId: string, spec: WeaponSpec, x: number, y: number, vx: number, vy: number, opts: Partial<Projectile> = {}): Projectile {
+    const p: Projectile = {
+      id: this.pid++, weaponId, spec, ownerId: c.id, x, y, vx, vy, age: 0, fuse: spec.fuseSec ?? 0,
+      env: { wind: this.wind, windFactor: spec.windFactor, gravityFactor: spec.gravityFactor },
+      damage: spec.damage, radius: spec.radius, isSub: false, resting: false, trail: [], dead: false, ox: x, oy: y,
+      maxAge: spec.kind === 'pellets' ? 0.5 : spec.kind === 'bullet' ? 3 : spec.kind === 'grenade' ? (spec.fuseSec ?? 3) + 1 : PHYS.MAX_FLIGHT,
+      ...opts,
+    };
+    this.projectiles.push(p);
+    return p;
+  }
+
+  private useWeapon(c: Character, weaponId: string, spec: WeaponSpec, power: number, target?: { x: number; y: number }): boolean {
+    const angle = aimWorldAngle(c);
+    const m = this.muzzle(c, angle);
+    switch (spec.kind) {
+      case 'melee': {
+        this.sounds.push('swing');
+        const cx = c.x + c.facing * (c.look.size + 10), cy = c.y - c.look.size;
+        for (const o of this.alive()) {
+          if (o.id === c.id) continue;
+          if (Math.hypot(o.x - cx, o.y - o.look.size - cy) < o.look.size + 22) {
+            const kb = launchVelocity(angle + (c.facing === 1 ? 0 : 0), 1, spec.knockback);
+            this.damage(c, o, spec.damage, spec);
+            applyKnockback(o, kb.vx, Math.min(kb.vy, -spec.knockback * 0.45), passiveValue(o, 'knockback_resist'));
+          }
+        }
+        this.particlesBurst(cx, cy, 6, '#ffffff', 120, 'spark');
+        return true;
+      }
+      case 'pellets': {
+        this.sounds.push('gun');
+        const n = spec.count ?? 5;
+        for (let i = 0; i < n; i++) {
+          const a = angle + deg((spec.spreadDeg ?? 10) * ((n === 1 ? 0 : i / (n - 1)) - 0.5) + (this.rng() - 0.5) * 2);
+          const v = launchVelocity(a, 1, spec.speed * (0.9 + this.rng() * 0.2));
+          this.spawn(c, weaponId, spec, m.x, m.y, v.vx, v.vy);
+        }
+        this.shake = Math.max(this.shake, 4);
+        return true;
+      }
+      case 'bullet': {
+        this.sounds.push('gun');
+        const v = launchVelocity(angle, 1, spec.speed);
+        this.spawn(c, weaponId, spec, m.x, m.y, v.vx, v.vy);
+        this.shake = Math.max(this.shake, 3);
+        return true;
+      }
+      case 'grenade': case 'mortar': case 'rocket': case 'homing': {
+        this.sounds.push('shoot');
+        const v = launchVelocity(angle, power, spec.speed);
+        const p = this.spawn(c, weaponId, spec, m.x, m.y, v.vx, v.vy);
+        if (spec.kind === 'homing') p.homingTargetId = this.nearestEnemy(c, target)?.id;
+        return true;
+      }
+      case 'airstrike': {
+        if (!target) return false;
+        this.airstrike(c, weaponId, spec, target.x, spec.count ?? 5, spec.damage);
+        return true;
+      }
+      case 'jetpack':
+        c.jetFuel += spec.amount ?? 3;
+        c.jetItem = true;
+        this.float(c.x, c.y - 40, 'JETPACK!', '#ffd24a');
+        this.sounds.push('shoot');
+        return true;
+      case 'heal':
+        // Medkit: half of the missing health
+        this.heal(c, (spec.amount ?? 0.5) <= 1 ? Math.max(1, Math.round((c.stats.maxHp - c.hp) * (spec.amount ?? 0.5))) : spec.amount!);
+        c.statuses = c.statuses.filter((s) => s.id !== 'poison' && s.id !== 'burning');
+        return true;
+      case 'shield':
+        this.addStatus(c, { id: 'shield', turns: 2, value: spec.amount ?? 80 });
+        this.float(c.x, c.y - 40, 'SHIELD', '#6fb8ff');
+        this.sounds.push('shield');
+        return true;
+      case 'grapple':
+        return this.useGrapple();
+      case 'hammer': {
+        this.sounds.push('swing');
+        const cx = c.x + c.facing * (c.look.size + 10), cy = c.y - c.look.size;
+        let any = false;
+        for (const o of this.alive()) {
+          if (o.id === c.id) continue;
+          if (Math.hypot(o.x - cx, o.y - o.look.size - cy) >= o.look.size + 24) continue;
+          any = true;
+          this.damage(c, o, hammerDamage(o.hp), spec, { fixed: true });
+          if (o.alive) this.bury(o);
+        }
+        this.particlesBurst(cx, c.y - 4, 10, this.theme.dirt[0], 160, 'debris');
+        this.shake = Math.max(this.shake, any ? 9 : 4);
+        return true;
+      }
+      case 'dynamite': {
+        this.sounds.push('click');
+        this.spawn(c, weaponId, spec, c.x + c.facing * 4, c.y - 6, 0, 0, { fuse: spec.fuseSec ?? 3, maxAge: (spec.fuseSec ?? 3) + 2, resting: true });
+        this.float(c.x, c.y - 46, 'RUN!', '#ffb04a', true);
+        // the turn is spent, but the fuse time is yours to get away
+        this.turnFired = true;
+        this.phase = 'retreat';
+        this.timer = (spec.fuseSec ?? 3) + 0.3;
+        this.phaseT = 0;
+        return true;
+      }
+      case 'molotov': {
+        this.sounds.push('shoot');
+        const v = launchVelocity(angle, power, spec.speed);
+        this.spawn(c, weaponId, spec, m.x, m.y, v.vx, v.vy);
+        return true;
+      }
+      case 'drill': {
+        // start nosing slightly into the ground; W/S steer from there
+        c.drill = { t: spec.amount ?? 5, angle: c.facing === 1 ? 0.35 : Math.PI - 0.35, carveT: 0 };
+        c.rope = undefined; c.cling = undefined; this.leaveClimb(c);
+        this.float(c.x, c.y - 44, 'DRILL!', '#ffd24a');
+        this.sounds.push('shoot');
+        return true;
+      }
+      case 'bunker': {
+        const cy = c.y - c.look.size;
+        const r = spec.radius || 46, inner = c.look.size + 14;
+        this.terrain.applyShape(c.x, cy, r, (dx, dy) => { const d2 = dx * dx + dy * dy; return d2 <= r * r && d2 >= inner * inner && dy < c.look.size; }, 1);
+        this.pushTerrain({ type: 'add', x: c.x, y: cy, r, inner });
+        this.sounds.push('shield');
+        return true;
+      }
+    }
+  }
+
+  airstrike(owner: Character, weaponId: string, spec: WeaponSpec, x: number, count: number, damage: number): void {
+    this.sounds.push('shoot');
+    for (let i = 0; i < count; i++) {
+      const bx = x + (i - (count - 1) / 2) * 30;
+      this.spawn(owner, weaponId, { ...spec, kind: 'mortar' }, bx, -60 - i * 45, this.wind * 30, 260, { isSub: true, damage, radius: spec.radius || 30 });
+    }
+    this.banner = { text: 'Incoming airstrike!', t: 1.6, color: '#ffd24a' };
+  }
+
+  private nearestEnemy(c: Character, near?: { x: number; y: number }): Character | undefined {
+    const px = near?.x ?? c.x, py = near?.y ?? c.y;
+    return this.enemiesOf(c).sort((a, b) => Math.hypot(a.x - px, a.y - py) - Math.hypot(b.x - px, b.y - py))[0];
+  }
+
+  // ------------------------------------------------------------------ combat
+  isFrozen(c: Character): boolean { return c.statuses.some((s) => s.id === 'frozen'); }
+
+  addStatus(c: Character, s: StatusEffect): void {
+    if (s.id === 'poison' || s.id === 'burning') {
+      const res = s.id === 'poison' ? poisonResist(c) : burnResist(c);
+      if (res >= 1) { this.float(c.x, c.y - 44, 'IMMUNE', '#aaffaa'); return; }
+      if (res > 0) s = { ...s, value: Math.max(1, Math.round(s.value * (1 - res))) };
+    }
+    if (s.id === 'frozen' && passiveValue(c, 'freeze_resist') > 0) { this.float(c.x, c.y - 44, 'RESIST', '#aaf0ff'); return; }
+    const cur = c.statuses.find((x) => x.id === s.id);
+    if (cur) { cur.turns = Math.max(cur.turns, s.turns); cur.value = Math.max(cur.value, s.value); }
+    else c.statuses.push({ ...s });
+    if (s.id === 'frozen') this.sounds.push('freeze');
+  }
+
+  heal(c: Character, amount: number): void {
+    if (!c.alive) return;
+    const amt = Math.round(amount * (1 + passiveValue(c, 'heal_bonus')));
+    const before = c.hp;
+    c.hp = Math.min(c.stats.maxHp, c.hp + amt);
+    if (c.hp > before) this.float(c.x, c.y - 30, `+${c.hp - before}`, '#4dff7a');
+    this.sounds.push('heal');
+    this.particlesBurst(c.x, c.y - 14, 10, '#7dff9a', 60, 'bubble');
+  }
+
+  /** Central damage pipeline: crit, armor, armored state, shield, lifesteal, thorns, KO. */
+  damage(attacker: Character | null, target: Character, raw: number, spec?: WeaponSpec, opts: { noCrit?: boolean; noReflect?: boolean; color?: string; fixed?: boolean; element?: 'poison' | 'fire' } = {}): number {
+    if (!target.alive || !(raw > 0)) return 0;
+    const dodge = passiveValue(target, 'dodge');
+    if (dodge > 0 && this.rng() < dodge) { this.float(target.x, target.y - target.look.size * 2 - 12, 'DODGED!', '#d0b0ff', true); return 0; }
+    // GR-1ND: poison and fire never hurt it, but they eat away at its plating
+    if (target.plating && opts.element) { this.stripPlating(target); this.lastHurtAt = this.clock; return 0; }
+    let dmg = raw * (attacker && !opts.fixed ? attacker.stats.damageMult : 1);
+    let crit = false;
+    if (attacker && !opts.noCrit && !opts.fixed && this.rng() < attacker.stats.critChance + (spec?.kind === 'bullet' ? 0.03 : 0)) { dmg *= 1.5; crit = true; }
+    if (!opts.fixed) { const armor = target.stats.armor * (1 - clamp(spec?.armorPierce ?? 0, 0, 1)); dmg *= 1 - armor / (armor + 40); }
+    const armored = target.statuses.find((s) => s.id === 'armored');
+    if (armored) dmg *= 1 - armored.value;
+    const warded = this.boss && target.id === this.boss.charId && this.chars.some((c) => c.totem && c.alive);
+    if (warded) dmg *= WARD_FACTOR;
+    dmg = Math.max(1, Math.round(dmg));
+    if (warded) this.float(target.x, target.y - target.look.size * 2 - 34, 'WARDED', '#b8f0ff');
+    const shield = target.statuses.find((s) => s.id === 'shield');
+    if (shield && shield.value > 0) {
+      const absorbed = Math.min(shield.value, dmg);
+      shield.value -= absorbed; dmg -= absorbed;
+      this.float(target.x + 14, target.y - 50, `(${absorbed})`, '#6fb8ff');
+      if (shield.value <= 0) target.statuses = target.statuses.filter((s) => s !== shield);
+    }
+    if (dmg <= 0) return 0;
+    target.hp -= dmg;
+    if (target.plating) this.stripPlating(target);
+    target.hurtT = 0.4;
+    this.lastHurtAt = this.clock;
+    this.float(target.x, target.y - target.look.size * 2 - 12, `${crit ? 'CRIT ' : ''}-${dmg}`, opts.color ?? (crit ? '#ffd24a' : '#ff5a5a'), crit);
+    this.sounds.push('hurt');
+    if (attacker?.team === 'player' && target.team !== 'player') { this.stats.damageDealt += dmg; if (dmg >= 100) this.stats.bigHits++; }
+    if (target.team === 'player') this.stats.damageTaken += dmg;
+    if (attacker && attacker !== target && attacker.alive) {
+      const ls = passiveValue(attacker, 'lifesteal');
+      if (ls > 0) { const h = Math.round(dmg * ls); if (h > 0) { attacker.hp = Math.min(attacker.stats.maxHp, attacker.hp + h); this.float(attacker.x, attacker.y - 34, `+${h}`, '#ff7ab0'); } }
+      const th = passiveValue(target, 'thorns');
+      if (th > 0 && !opts.noReflect) this.damage(null, attacker, dmg * th, undefined, { noCrit: true, noReflect: true, color: '#c8ff7a' });
+    }
+    if (target.hp <= 0) this.kill(target, 'hp');
+    this.checkBossPhase(target);
+    return dmg;
+  }
+
+  /** GR-1ND's plating: every hit (poison and fire ticks too) knocks off 5% of the starting armor. */
+  private stripPlating(c: Character): void {
+    if (!c.plating || c.stats.armor <= 0) return;
+    c.stats.armor = Math.max(0, Math.round((c.stats.armor - c.plating * 0.05) * 10) / 10);
+    this.float(c.x + 20, c.y - c.look.size * 2 - 30, `PLATING ${Math.round((c.stats.armor / c.plating) * 100)}%`, '#c0c8d0');
+  }
+
+  /** Bogling leaps out of the water onto the nearest dry ground. */
+  private swimEscape(c: Character, msg = 'ESCAPED THE WATER!', teleport = false): boolean {
+    for (let d = 0; d < W; d += 12) {
+      for (const x of [c.x - d, c.x + d]) {
+        if (x < 30 || x > W - 30) continue;
+        const gy = findGroundY(this.terrain, x, 0);
+        if (gy !== null && gy < this.waterLevel - 20) {
+          this.particlesBurst(c.x, this.waterLevel, 14, '#bfe8ff', 200, 'bubble');
+          if (teleport) { this.particlesBurst(c.x, this.waterLevel - 10, 16, '#7a4aff', 140, 'smoke'); this.particlesBurst(x, gy - 15, 16, '#b08aff', 140, 'smoke'); }
+          if (!teleport) c.swimUsed = true;
+          c.drill = undefined; this.leaveClimb(c);
+          c.rope = undefined;
+          c.x = x; c.y = gy; c.vx = 0; c.vy = 0; c.grounded = true; c.cling = undefined; c.spin = undefined;
+          this.float(c.x, c.y - 50, msg, '#bfe8ff', true);
+          this.sounds.push('splash');
+          return true;
+        }
+      }
+    }
+    return false;
+  }
+
+  private kill(c: Character, why: 'hp' | 'water' | 'out'): void {
+    if (!c.alive) return;
+    c.alive = false;
+    c.hp = 0;
+    if (c.team !== 'player') this.stats.kills++;
+    if (this.boss && c.id === this.boss.charId) this.stats.bossKilled = true;
+    if (why === 'water') { this.sounds.push('splash'); this.particlesBurst(c.x, this.waterLevel, 20, '#bfe8ff', 220, 'bubble'); this.float(c.x, this.waterLevel - 30, 'SPLASH KO!', '#bfe8ff', true); }
+    else if (why === 'out') this.float(clamp(c.x, 40, W - 40), c.y - 30, 'OUT!', '#ffffff', true);
+    else if (c.totem) { this.particlesBurst(c.x, c.y - 30, 22, '#8a5a32', 220, 'debris'); this.particlesBurst(c.x, c.y - 40, 12, '#b8f0ff', 140, 'spark'); this.float(c.x, c.y - 70, 'TOTEM BROKEN!', '#b8f0ff', true); } // totems leave no grave
+    else { this.particlesBurst(c.x, c.y - 10, 18, '#ffffff', 160, 'smoke'); this.graves.push({ x: c.x, y: c.y, name: c.name }); this.float(c.x, c.y - 60, 'KO!', '#ffffff', true); }
+    if (this.boss && c.id === this.boss.charId) this.banner = { text: `${c.name} is defeated!`, t: 2.5, color: '#ffd24a' };
+  }
+
+  private checkBossPhase(c: Character): void {
+    if (!this.boss || c.id !== this.boss.charId || !c.alive) return;
+    const frac = c.hp / c.stats.maxHp;
+    const th = this.boss.def.phases[this.boss.phase];
+    if (th !== undefined && frac <= th) {
+      this.boss.phase++;
+      this.banner = { text: `${c.name} enters PHASE ${this.boss.phase + 1}!`, t: 2.4, color: '#ff7a3a' };
+      this.sounds.push('phase');
+      this.shake = 10;
+    }
+  }
+
+  /** Hammer blow: pack earth around the lower half of the target so they sit in a pit. */
+  private bury(o: Character): void {
+    const r = o.look.size, cy = o.y - r;
+    const R = r * 1.9, inner = r + 2;
+    this.terrain.applyShape(o.x, cy, R, (dx, dy) => { const d2 = dx * dx + dy * dy; return d2 <= R * R && d2 >= inner * inner && dy > -r * 0.15; }, 1);
+    this.pushTerrain({ type: 'add', x: o.x, y: cy, r: R, inner, half: 'bottom' });
+    o.vx = 0; o.vy = 0;
+    this.float(o.x, o.y - r * 2 - 30, 'BURIED!', '#d8b88a', true);
+  }
+
+  /** Molotov: burning patches on the ground around the impact. */
+  private ignite(owner: Character | undefined, x: number, y: number, f: NonNullable<WeaponSpec['fire']>): void {
+    for (let i = 0; i < f.patches; i++) {
+      const fx = x + (i / Math.max(1, f.patches - 1) - 0.5) * 2 * f.spread + (this.rng() - 0.5) * 12;
+      const gy = findGroundY(this.terrain, fx, Math.max(0, y - 60));
+      if (gy === null || gy > this.waterLevel || Math.abs(gy - y) > 120) continue;
+      this.fires.push({ x: fx, y: gy, r: 20, t: f.secs, ownerId: owner?.id ?? '', dps: f.dps, secs: f.secs });
+    }
+    this.particlesBurst(x, y, 18, '#ff8a2a', 220, 'spark');
+  }
+
+  /** Flames burn out over time; anyone standing in them catches fire (8 HP a second for 5 seconds). */
+  private updateFires(dt: number): void {
+    for (const f of this.fires) {
+      f.t -= dt;
+      if (this.rng() < dt * 10) this.particlesBurst(f.x + (this.rng() - 0.5) * f.r, f.y - 4, 1, this.rng() < 0.5 ? '#ffb02a' : '#ff5a1a', 50, 'spark');
+      for (const c of this.alive()) {
+        if (Math.abs(c.x - f.x) < f.r + c.look.size * 0.6 && c.y > f.y - c.look.size * 2 && c.y < f.y + 12 && burnResist(c) < 1) {
+          if (!c.burnT) c.burnAcc = 0;
+          c.burnT = f.secs;
+          c.burnBy = f.ownerId;
+        }
+      }
+    }
+    this.fires = this.fires.filter((f) => f.t > 0);
+    for (const c of this.alive()) {
+      if (!c.burnT) continue;
+      c.burnT = Math.max(0, c.burnT - dt);
+      c.burnAcc = (c.burnAcc ?? 0) + dt;
+      if (c.burnAcc >= 1) {
+        c.burnAcc -= 1;
+        const by = this.char(c.burnBy ?? '') ?? null;
+        const per = Math.max(1, Math.round(8 * (1 - burnResist(c))));
+        this.damage(by, c, per, undefined, { fixed: true, noReflect: true, color: '#ff9a3a', element: 'fire' });
+      }
+      if (c.burnT <= 0) c.burnT = undefined;
+    }
+  }
+
+  /** Drill: tunnel along the heading, carving as it goes; W/S steer. */
+  private stepDrill(c: Character, dt: number, steer: number): void {
+    const d = c.drill!;
+    const r = c.look.size;
+    // steering: W turns the nose up, S down (relative to facing)
+    const fwd = Math.cos(d.angle) >= 0 ? 1 : -1;
+    d.angle += steer * fwd * 1.7 * dt;
+    // keep it pointing forward-ish
+    const base = fwd === 1 ? 0 : Math.PI;
+    const off = Math.atan2(Math.sin(d.angle - base), Math.cos(d.angle - base));
+    d.angle = base + clamp(off, -1.35, 1.35);
+    const sp = 48; // drilling is half the old speed
+    // gravity still applies: with nothing under the drill (open air) it falls instead of floating
+    const nose = { x: c.x + Math.cos(d.angle) * (r + 6), y: c.y - r + Math.sin(d.angle) * (r + 6) };
+    let support = this.terrain.isSolid(nose.x, nose.y) || this.terrain.isSolid(nose.x, nose.y + 6);
+    for (let k = 1; k <= 8 && !support; k += 2) for (const ox of [-r * 0.5, 0, r * 0.5]) if (this.terrain.isSolid(c.x + ox, c.y + k)) { support = true; break; }
+    if (support) d.vy = 0;
+    else d.vy = Math.min((d.vy ?? 0) + PHYS.CHAR_GRAVITY * dt, 600);
+    c.x = clamp(c.x + Math.cos(d.angle) * sp * dt, 10, W - 10);
+    c.y = clamp(c.y + Math.sin(d.angle) * sp * dt + (d.vy ?? 0) * dt, r * 2 + 4, H);
+    c.vx = 0; c.vy = 0; c.grounded = false; c.facing = fwd as 1 | -1;
+    d.carveT -= dt;
+    if (d.carveT <= 0) {
+      d.carveT = 0.05;
+      const x = c.x + Math.cos(d.angle) * r * 0.7, y = c.y - r + Math.sin(d.angle) * r * 0.7;
+      this.terrain.carveCircle(x, y, r + 6);
+      this.pushTerrain({ type: 'carve', x, y, r: r + 6 });
+      this.terrain.carveCircle(c.x, c.y - r, r + 4);
+      this.pushTerrain({ type: 'carve', x: c.x, y: c.y - r, r: r + 4 });
+      if (this.rng() < 0.6) this.particlesBurst(x, y, 3, this.theme.dirt[0], 120, 'debris');
+    }
+    d.t -= dt;
+    if (d.t <= 0) { c.drill = undefined; c.fallStartY = c.y; }
+  }
+
+  explode(owner: Character | undefined, x: number, y: number, p: { damage: number; radius: number; spec: WeaponSpec; isSub: boolean }): void {
+    const { spec } = p;
+    if (spec.gasOnly && spec.cloud) { this.gasBurst(owner, x, y, spec, p.isSub); return; }
+    const r = Math.max(4, p.radius);
+    if (p.radius > 0) {
+      this.terrain.carveCircle(x, y, r);
+      this.pushTerrain({ type: 'carve', x, y, r });
+    }
+    this.sounds.push(r > 30 ? 'boom' : 'small_boom');
+    this.shake = Math.max(this.shake, Math.min(14, r / 4));
+    this.particlesBurst(x, y, Math.round(r / 2.5), this.theme.dirt[0], r * 5, 'debris');
+    for (const cr of this.crates) if (Math.hypot(cr.x - x, cr.y - 12 - y) < r + 14) { this.particlesBurst(cr.x, cr.y - 10, 14, '#a8743a', 200, 'debris'); this.float(cr.x, cr.y - 30, 'Crate destroyed', '#d8c0a0'); cr.dead = true; }
+    this.crates = this.crates.filter((cr) => !cr.dead);
+    this.particlesBurst(x, y, Math.round(r / 4), '#ffd27a', r * 4, 'spark');
+    this.particlesBurst(x, y, Math.round(r / 5), '#e8e0d8', r * 1.5, 'smoke');
+    const hit = new Set<string>();
+    for (const c of this.alive()) {
+      const cy = c.y - c.look.size;
+      const d = Math.hypot(c.x - x, cy - y);
+      const reach = r + c.look.size;
+      if (d > reach) continue;
+      hit.add(c.id);
+      const fall = 1 - 0.55 * clamp((d - c.look.size * 0.5) / r, 0, 1);
+      this.damage(owner ?? null, c, p.damage * fall, spec);
+      if (!c.alive) continue;
+      const dir = normalize(c.x - x, cy - y - 6, { x: 0, y: -1 });
+      const kb = spec.knockback * fall;
+      applyKnockback(c, dir.x * kb, Math.min(dir.y * kb, -kb * 0.35), passiveValue(c, 'knockback_resist'));
+      if (spec.status) this.addStatus(c, spec.status);
+    }
+    if (spec.fire && !p.isSub) this.ignite(owner, x, y, spec.fire);
+    // cloud lifetimes are in rounds (one turn of each side)
+    if (spec.cloud && !p.isSub) this.clouds.push({ x, y: y - 10, r: spec.cloud.radius, turns: spec.cloud.turns, damage: CLOUD_DAMAGE, ownerId: owner?.id ?? '' });
+    if (spec.cloud && p.isSub) this.clouds.push({ x, y: y - 10, r: spec.cloud.radius * 0.5, turns: spec.cloud.turns, damage: CLOUD_DAMAGE, ownerId: owner?.id ?? '' });
+    if (spec.chain && owner) {
+      let any = false;
+      for (const c of this.enemiesOf(owner)) {
+        if (hit.has(c.id)) continue;
+        const cy = c.y - c.look.size;
+        if (Math.hypot(c.x - x, cy - y) < spec.chain.range) {
+          this.bolts.push({ x0: x, y0: y, x1: c.x, y1: cy, t: 0.5 });
+          this.damage(owner, c, spec.chain.damage, spec, { color: '#fff36a' });
+          any = true;
+        }
+      }
+      if (any) this.sounds.push('zap');
+    }
+    if (spec.cluster && !p.isSub && owner) {
+      for (let i = 0; i < spec.cluster.count; i++) {
+        const a = deg(50 + (80 * i) / Math.max(1, spec.cluster.count - 1)) + (this.rng() - 0.5) * 0.2;
+        const sp = 220 + this.rng() * 120;
+        this.spawn(owner, '', { ...spec, kind: 'mortar' }, x + Math.cos(a) * 6, y - 8, Math.cos(a) * sp, -Math.sin(a) * sp,
+          { isSub: true, damage: spec.cluster.damage, radius: spec.cluster.radius, maxAge: 8 });
+      }
+    }
+  }
+
+  // ------------------------------------------------------------------ turn flow
+  private nextCharacter(): Character | undefined {
+    if (this.setup.coop) {
+      // co-op round: every living hero in order (host, friend), then one enemy (the boss and its minions take turns)
+      if (!this.roundQueue.length) {
+        const ids = this.chars.filter((c) => c.team === 'player' && c.alive).map((c) => c.id);
+        const foes = this.chars.filter((c) => c.team === 'enemy' && !c.totem);
+        for (let k = 0; k < foes.length; k++) {
+          const i = (this.teamIdx.enemy + k) % foes.length;
+          if (foes[i].alive) { this.teamIdx.enemy = i + 1; ids.push(foes[i].id); break; }
+        }
+        this.roundQueue = ids;
+      }
+      while (this.roundQueue.length) {
+        const c = this.char(this.roundQueue.shift()!);
+        if (c?.alive && this.alive('enemy').length && this.alive('player').length) { this.lastTeam = c.team; return c; }
+      }
+      return undefined;
+    }
+    const order: Character['team'][] = this.lastTeam === 'player' ? ['enemy', 'player'] : ['player', 'enemy'];
+    for (const team of order) {
+      const list = this.chars.filter((c) => c.team === team && !c.totem);
+      if (!list.some((c) => c.alive)) continue;
+      for (let k = 0; k < list.length; k++) {
+        const i = (this.teamIdx[team] + k) % list.length;
+        if (list[i].alive) { this.teamIdx[team] = i + 1; this.lastTeam = team; return list[i]; }
+      }
+    }
+    return undefined;
+  }
+
+  private beginTurn(): void {
+    // Nyx: if a hero is close once its turn is over, it slips away into the shadows
+    const prev = this.current();
+    if (prev?.alive && this.boss?.def.blinkAway && prev.id === this.boss.charId && this.enemiesOf(prev).some((h) => !h.totem && Math.hypot(h.x - prev.x, h.y - prev.y) < 260)) {
+      this.teleport(prev);
+      this.float(prev.x, prev.y - 60, 'SLIPS AWAY', '#b08aff', true);
+    }
+    const c = this.nextCharacter();
+    if (!c) { this.finish(); return; }
+    if (this.boss && c.id === this.boss.charId) {
+      this.bossTurns++;
+      if (this.boss.def.wardTotems && this.bossTurns % 2 === 0) this.spawnWardTotem();
+    }
+    this.turnNo++;
+    this.currentId = c.id;
+    this.turnFired = false;
+    this.shotsThisTurn = 0;
+    this.charging = false;
+    const windScale = this.setup.mode === 'boss' ? 0.9 : { easy: 0.5, medium: 0.75, hard: 1 }[this.setup.difficulty];
+    this.wind = Math.round((this.rng() * 2 - 1) * windScale * 10) / 10;
+    if (this.galeTurns > 0) { this.galeTurns--; this.wind = (this.wind >= 0 ? 1 : -1) * Math.round((2 + this.rng() * 0.6) * 10) / 10; }
+    c.jetFuel = c.abilities.includes('flight') ? 2.5 : 0;
+    c.jetItem = false;
+    if (this.rng() < 0.14 && this.crates.length < 2) this.spawnCrate();
+    c.power = 0;
+    if (c.ammo[c.weaponId] !== -1 && !(c.ammo[c.weaponId] > 0)) c.weaponId = c.quickBar.find((id) => c.ammo[id] === -1 || c.ammo[id] > 0) ?? 'bazooka';
+    this.sounds.push('turn');
+
+    // toxic clouds: 50 damage to whoever starts a turn inside (once, however many overlap); they age once per round
+    const inCloud = this.clouds.find((cl) => Math.hypot(c.x - cl.x, c.y - 12 - cl.y) < cl.r + c.look.size);
+    if (inCloud && c.alive) {
+      const res = poisonResist(c);
+      if (res >= 1) this.float(c.x, c.y - 44, 'IMMUNE', '#aaffaa');
+      else this.damage(null, c, Math.max(1, Math.round(inCloud.damage * (1 - res))), undefined, { noCrit: true, fixed: true, color: '#9bff3a', element: 'poison' });
+    }
+    if (c.team === 'player') {
+      for (const cl of this.clouds) cl.turns--;
+      // a spent cloud is gone at once: one last thin puff drifts off and it stops being drawn
+      for (const cl of this.clouds) if (cl.turns <= 0) this.particlesBurst(cl.x, cl.y, 10, '#c8f0a0', cl.r * 0.8, 'smoke');
+      this.clouds = this.clouds.filter((cl) => cl.turns > 0);
+    }
+
+    // statuses
+    let skip = false;
+    for (const s of c.statuses) {
+      if ((s.id === 'poison' || s.id === 'burning') && c.alive) {
+        this.damage(null, c, s.value, undefined, { noCrit: true, color: s.id === 'poison' ? '#9bff3a' : '#ff9a3a', element: s.id === 'poison' ? 'poison' : 'fire' });
+      }
+      if (s.id === 'frozen') { skip = true; this.float(c.x, c.y - 50, 'FROZEN', '#aaf0ff', true); }
+      s.turns--;
+    }
+    c.statuses = c.statuses.filter((s) => s.turns > 0 && !(s.id === 'shield' && s.value <= 0));
+
+    // telegraphs owned by this character fire now
+    const tgs = this.telegraphs.filter((t) => t.ownerId === c.id);
+    if (tgs.length && c.alive) {
+      this.telegraphs = this.telegraphs.filter((t) => t.ownerId !== c.id);
+      for (const t of tgs) this.airstrike(c, 'airstrike', { ...getItem('airstrike')!.weapon!, radius: 34 }, t.x, t.count, t.damage);
+      this.phase = 'flight'; this.turnFired = true; this.phaseT = 0;
+      this.banner = { text: 'The barrage lands!', t: 1.5, color: '#ff7a3a' };
+      return;
+    }
+
+    if (!c.alive || skip) { this.phase = 'settle'; this.settleT = 0; this.phaseT = 0; return; }
+    this.phase = 'aim';
+    this.timer = PHYS.TURN_TIME;
+    if (c.ai) this.ai.begin(c);
+    else this.banner = { text: this.setup.coop && c.id !== this.localHeroId ? `${c.name}'s turn` : 'Your turn!', t: 1.2, color: '#ffffff' };
+  }
+
+  endTurn(): void {
+    this.charging = false;
+    const c = this.current();
+    if (c?.rope) releaseRope(c);
+    this.phase = 'settle';
+    this.settleT = 0;
+    this.phaseT = 0;
+  }
+
+  private finish(): void {
+    if (this.phase === 'over') return;
+    const heroAlive = this.alive('player').length > 0;
+    const enemyAlive = this.alive('enemy').length > 0;
+    this.result = heroAlive && !enemyAlive ? 'win' : 'lose';
+    this.phase = 'over';
+    this.sounds.push(this.result === 'win' ? 'win' : 'lose');
+  }
+
+  private checkOver(): boolean {
+    const heroAlive = this.alive('player').length > 0;
+    const bossDead = this.boss ? !this.char(this.boss.charId)?.alive : false;
+    if (!heroAlive || !this.alive('enemy').length || bossDead) {
+      if (bossDead) for (const c of this.alive('enemy')) { c.alive = false; this.particlesBurst(c.x, c.y - 10, 10, '#ffffff', 100, 'smoke'); }
+      this.finish();
+      return true;
+    }
+    return false;
+  }
+
+  private world(): ProjectileWorld {
+    return {
+      terrain: this.terrain,
+      waterLevel: this.waterLevel,
+      charAt: (x, y, p) => {
+        for (const c of this.chars) {
+          if (!c.alive) continue;
+          if (c.id === p.ownerId && p.age < 0.25) continue;
+          const r = c.look.size;
+          if (Math.hypot(c.x - x, c.y - r - y) < r) return c.id;
+        }
+        return null;
+      },
+      charPos: (id) => { const c = this.char(id); return c && c.alive ? { x: c.x, y: c.y } : null; },
+    };
+  }
+
+  // ------------------------------------------------------------------ tick
+  update(dt: number): void {
+    this.phaseT += dt;
+    this.clock += dt;
+    if (this.banner) { this.banner.t -= dt; if (this.banner.t <= 0) this.banner = null; }
+    this.shake = Math.max(0, this.shake - dt * 30);
+    const cur = this.current();
+
+    // characters
+    for (const c of this.chars) {
+      if (!c.alive) continue;
+      c.hurtT = Math.max(0, c.hurtT - dt);
+      const thrust = c === cur && this.canMove() ? this.thrust : 0;
+      // Corvid glide: slow, steerable descent
+      if (c === cur && this.glide && !c.grounded && !c.rope && c.abilities.includes('glide') && c.vy > 0) {
+        c.vy = Math.min(c.vy, 70);
+        if (this.glide !== 2) { c.vx = clamp(c.vx + this.glide * 260 * dt, -170, 170); c.facing = this.glide; }
+        c.fallStartY = c.y;
+      }
+      let ev: ReturnType<typeof stepCharacter>;
+      if (c.climb) {
+        // Felid climbing: stuck to the surface, no gravity. Falls off if the ground is blown away.
+        if (!climbStep(c, this.terrain, 1, 0)) this.leaveClimb(c);
+        ev = {};
+        if (c.climb) { c.grounded = true; c.vx = 0; c.vy = 0; if (c.y - c.look.size * 0.5 > this.waterLevel) ev.ko = 'water'; }
+        else ev = stepCharacter(c, this.terrain, dt, this.waterLevel, thrust);
+      } else if (c.drill) {
+        this.stepDrill(c, dt, c === cur ? this.drillSteer : 0);
+        ev = {};
+        if (c.y - c.look.size * 0.5 > this.waterLevel) { ev.ko = 'water'; c.drill = undefined; }
+      } else if (c.rope) {
+        if (stepRope(c, this.terrain, dt, c === cur ? this.ropeInput : { swing: 0, climb: 0 }) === 'missed') this.sounds.push('click');
+        ev = {};
+        if (c.y - c.look.size * 0.5 > this.waterLevel) ev.ko = 'water';
+        else if (c.x < -PHYS.OUT_OF_BOUNDS_MARGIN || c.x > W + PHYS.OUT_OF_BOUNDS_MARGIN) ev.ko = 'out';
+      } else ev = stepCharacter(c, this.terrain, dt, this.waterLevel, thrust);
+      // backflip spin animation
+      if (c.spin !== undefined) { c.spin += dt * (Math.PI * 2) / 0.62; if (c.spin >= Math.PI * 2 || c.grounded) c.spin = undefined; }
+      // no fall damage by design. Bogling: escape the water once per battle
+      if (ev.ko === 'water' && c.abilities.includes('swim_escape') && !c.swimUsed && this.swimEscape(c)) ev.ko = undefined;
+      if (ev.ko === 'water' && c.abilities.includes('no_drown') && this.swimEscape(c, 'TELEPORTED BACK UP!', true)) ev.ko = undefined;
+      if (ev.ko) {
+        c.rope = undefined;
+        const wasCurrent = c === cur;
+        this.kill(c, ev.ko);
+        if (wasCurrent && (this.phase === 'aim' || this.phase === 'retreat')) this.endTurn();
+      }
+    }
+    this.thrust = 0;
+    this.glide = 0;
+    this.drillSteer = 0;
+    if (!this.climbMoved && cur?.climb) cur.climb.d = 0;
+    this.climbMoved = false;
+    this.updateFires(dt);
+    this.updateCrates(dt);
+
+    // projectiles
+    const w = this.world();
+    for (const p of this.projectiles) {
+      if (p.dead) continue;
+      p.env.wind = this.wind;
+      const px0 = p.x, py0 = p.y;
+      const hit = stepProjectile(p, w, dt);
+      p.travelled = (p.travelled ?? 0) + Math.hypot(p.x - px0, p.y - py0);
+      if (!hit) continue;
+      p.dead = true;
+      if (hit.type === 'explode') this.explode(this.char(p.ownerId), hit.x, hit.y, { damage: p.damage * this.rangeMult(p, hit.x, hit.y), radius: p.radius, spec: p.spec, isSub: p.isSub });
+      else if (hit.type === 'water') { this.sounds.push('splash'); this.particlesBurst(hit.x, hit.y, 8, '#cfefff', 150, 'bubble'); }
+    }
+    this.projectiles = this.projectiles.filter((p) => !p.dead);
+
+    this.updateFx(dt);
+
+    switch (this.phase) {
+      case 'start':
+        if (this.phaseT > 1.2 && this.allSettled()) this.beginTurn();
+        break;
+      case 'aim':
+        this.timer -= dt;
+        if (cur && cur.ai) this.ai.update(dt);
+        if (this.timer <= 0) { this.banner = { text: "Time's up!", t: 1, color: '#ffb0b0' }; this.endTurn(); }
+        if (cur && !cur.alive) this.endTurn();
+        break;
+      case 'flight':
+        if (!this.projectiles.length && this.phaseT > 0.3) {
+          if (this.checkOver()) break;
+          this.phase = 'retreat';
+          this.timer = cur && !cur.ai && cur.alive ? PHYS.RETREAT_TIME : 0.4;
+          this.phaseT = 0;
+        }
+        break;
+      case 'retreat':
+        this.timer -= dt;
+        if (this.timer <= 0) this.endTurn();
+        break;
+      case 'settle':
+        // wait until everything has landed and nobody is still taking damage (capped so it can't stall)
+        if (this.allSettled() && (!this.damageInProgress() || this.phaseT > 12)) this.settleT += dt; else this.settleT = 0;
+        if (this.settleT > 0.5) {
+          if (!this.checkOver()) this.beginTurn();
+        }
+        break;
+      case 'over':
+        break;
+    }
+  }
+
+  allSettled(): boolean {
+    return !this.projectiles.length && this.alive().every((c) => c.grounded && !c.rope && !c.drill) && this.crates.every((c) => c.landed);
+  }
+
+  /** Damage is still landing (someone is burning or was just hit): the next turn waits for it. */
+  damageInProgress(): boolean {
+    return this.clock - this.lastHurtAt < 0.9 || this.alive().some((c) => !!c.burnT);
+  }
+
+  // ------------------------------------------------------------------ supply crates
+  private rollLoot(): Record<string, number> {
+    const loot: Record<string, number> = {};
+    const picks = 1 + (this.rng() < 0.35 ? 1 : 0);
+    for (let i = 0; i < picks; i++) {
+      let r = this.rng();
+      let id = 'scrap';
+      for (const [m, w] of CRATE_TABLE) { if (r < w) { id = m; break; } r -= w; }
+      const rare = id === 'core' || id === 'storm' || id === 'ember';
+      loot[id] = (loot[id] ?? 0) + (rare ? 1 : 1 + Math.floor(this.rng() * 2));
+    }
+    return loot;
+  }
+
+  spawnCrate(): void {
+    const sp = pickSpawns(this.terrain, WATER, 120, W - 120, 1, Math.floor(this.rng() * 1e9))[0];
+    if (!sp || sp.y <= 0) return;
+    this.crates.push({ id: this.pid++, x: sp.x, y: -80, vy: 70, landed: false, chute: true, loot: this.rollLoot() });
+    this.banner = { text: 'A supply crate is dropping!', t: 1.6, color: '#e8c070' };
+  }
+
+  private updateCrates(dt: number): void {
+    for (const cr of this.crates) {
+      if (cr.landed && !this.terrain.isSolid(cr.x, cr.y + 1) && !this.terrain.isSolid(cr.x - 8, cr.y + 1) && !this.terrain.isSolid(cr.x + 8, cr.y + 1)) cr.landed = false;
+      if (!cr.landed) {
+        // drifts down on a parachute; free-falls if its ground is blown away later
+        cr.vy = cr.chute ? 70 : Math.min(cr.vy + 600 * dt, 500);
+        const ny = cr.y + Math.max(20, cr.vy) * dt;
+        let y = cr.y;
+        while (y < ny && !this.terrain.isSolid(cr.x, y + 1)) y += 1;
+        cr.y = y;
+        if (this.terrain.isSolid(cr.x, cr.y + 1)) { cr.landed = true; cr.chute = false; cr.vy = 0; }
+      }
+    }
+    // pick up
+    for (const cr of this.crates) {
+      for (const c of this.alive()) {
+        if (Math.hypot(c.x - cr.x, c.y - c.look.size - (cr.y - 11)) > c.look.size + 16) continue;
+        cr.dead = true;
+        if (c.team === 'player') {
+          for (const [k, n] of Object.entries(cr.loot)) this.loot[k] = (this.loot[k] ?? 0) + n;
+          this.stats.crates++;
+          const txt = Object.entries(cr.loot).map(([k, n]) => `+${n} ${getItem(k)?.name ?? k}`).join('  ');
+          this.float(cr.x, cr.y - 40, txt, '#ffe08a', true);
+          this.sounds.push('heal');
+        } else this.float(cr.x, cr.y - 40, `${c.name} smashed the crate`, '#d8c0a0');
+        break;
+      }
+    }
+    this.crates = this.crates.filter((cr) => !cr.dead && cr.y < this.waterLevel);
+  }
+
+  // ------------------------------------------------------------------ fx
+  float(x: number, y: number, text: string, color: string, big = false): void {
+    this.floaters.push({ x, y, text, color, t: 0, big });
+  }
+
+  particlesBurst(x: number, y: number, n: number, color: string, speed: number, kind: Particle['kind']): void {
+    this.netOut?.fx.push([Math.round(x), Math.round(y), n, color, speed, kind]);
+    for (let i = 0; i < n; i++) {
+      const a = this.rng() * Math.PI * 2;
+      const s = speed * (0.3 + this.rng() * 0.7);
+      const up = kind === 'smoke' || kind === 'bubble';
+      this.particles.push({
+        x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - (kind === 'debris' ? speed * 0.4 : 0),
+        life: 0, max: kind === 'smoke' ? 1.2 : kind === 'debris' ? 1.6 : 0.6 + this.rng() * 0.5,
+        color: kind === 'debris' && this.rng() < 0.4 ? this.theme.dirt[1] : color,
+        size: kind === 'smoke' ? 8 + this.rng() * 10 : kind === 'debris' ? 2 + this.rng() * 4 : 2 + this.rng() * 2,
+        g: up ? -40 : kind === 'debris' ? 700 : 200, kind,
+      });
+    }
+    if (this.particles.length > 900) this.particles.splice(0, this.particles.length - 900);
+  }
+
+  private updateFx(dt: number): void {
+    for (const p of this.particles) {
+      p.life += dt;
+      p.vy += p.g * dt;
+      p.vx *= 1 - (p.kind === 'smoke' ? 2 : 0.5) * dt;
+      p.x += p.vx * dt; p.y += p.vy * dt;
+      if (p.kind === 'debris' && this.terrain.isSolid(p.x, p.y)) { p.vy *= -0.3; p.vx *= 0.5; p.y -= 2; }
+    }
+    this.particles = this.particles.filter((p) => p.life < p.max && p.y < this.waterLevel + 20);
+    for (const f of this.floaters) { f.t += dt; f.y -= 28 * dt; }
+    this.floaters = this.floaters.filter((f) => f.t < 1.6);
+    for (const b of this.bolts) b.t -= dt;
+    this.bolts = this.bolts.filter((b) => b.t > 0);
+  }
+
+  /** Sniper and Railgun (straight line) and the Homing Missile (distance flown) hit harder from further away: up to +rangeBonus at 1200 px (nothing under 200 px). */
+  rangeMult(p: Projectile, x: number, y: number): number {
+    const bonus = p.spec.rangeBonus ?? 0;
+    if (!bonus || p.ox === undefined || p.oy === undefined) return 1;
+    const dist = p.spec.rangeByPath ? (p.travelled ?? 0) : Math.hypot(x - p.ox, y - p.oy);
+    const f = clamp((dist - 200) / 1000, 0, 1);
+    if (f >= 0.25) this.float(x, y - 60, `LONG SHOT +${Math.round(f * bonus * 100)}%`, '#ffe08a');
+    return 1 + f * bonus;
+  }
+
+  /** Old Moss (every 2nd boss turn): a one-hit ward totem rises somewhere on the map; the boss takes 35% damage while it stands. */
+  spawnWardTotem(): void {
+    if (!this.boss || this.chars.some((c) => c.totem && c.alive)) return;
+    const spots = pickSpawns(this.terrain, this.waterLevel, 100, W - 100, 8, Math.floor(this.rng() * 1e9)).filter((p) => p.y > 0 && p.y < this.waterLevel - 20);
+    const sp = spots[Math.floor(this.rng() * spots.length)];
+    if (!sp) return;
+    const t = createTotem(this.boss.def, ++this.totemCount, 1);
+    t.x = sp.x; t.y = sp.y - 1; t.grounded = false; t.fallStartY = t.y;
+    this.chars.push(t);
+    this.particlesBurst(t.x, t.y - 10, 18, '#b8f0ff', 140, 'spark');
+    this.banner = { text: 'A ward totem rises! Break it: until then the boss takes only 35% damage.', t: 3, color: '#b8f0ff' };
+    this.sounds.push('phase');
+  }
+
+  /** Poison grenade: no explosion, a hiss of gas that leaves a big cloud and poisons whoever is in it. */
+  private gasBurst(owner: Character | undefined, x: number, y: number, spec: WeaponSpec, isSub: boolean): void {
+    const r = spec.cloud!.radius * (isSub ? 0.5 : 1);
+    this.clouds.push({ x, y: y - 10, r, turns: spec.cloud!.turns, damage: CLOUD_DAMAGE, ownerId: owner?.id ?? '' });
+    this.particlesBurst(x, y - 10, 26, '#9bff3a', r * 1.4, 'smoke');
+    this.sounds.push('splash');
+    for (const c of this.alive()) {
+      if (Math.hypot(c.x - x, c.y - c.look.size - y) > r + c.look.size) continue;
+      if (spec.status && poisonResist(c) < 1) this.addStatus(c, spec.status);
+    }
+  }
+
+  private pushTerrain(ev: TerrainEvent): void {
+    this.terrainEvents.push(ev);
+    this.netOut?.terrain.push(ev);
+  }
+
+  /** Friend's screen: replay a terrain edit the host made (same shapes as carve/bunker/bury). */
+  applyTerrainEvent(ev: TerrainEvent): void {
+    if (ev.type === 'carve') this.terrain.carveCircle(ev.x, ev.y, ev.r);
+    else {
+      const R = ev.r, inner = ev.inner ?? 0;
+      const size = ev.half === 'bottom' ? inner - 2 : inner - 14;
+      this.terrain.applyShape(ev.x, ev.y, R, (dx, dy) => {
+        const d2 = dx * dx + dy * dy;
+        return d2 <= R * R && d2 >= inner * inner && (ev.half === 'bottom' ? dy > -size * 0.15 : dy < size);
+      }, 1);
+    }
+    this.terrainEvents.push(ev);
+  }
+
+  /** Friend's screen: only the local effects move (the host runs the fight). */
+  guestTick(dt: number): void {
+    this.updateFx(dt);
+    if (this.banner) { this.banner.t -= dt; if (this.banner.t <= 0) this.banner = null; }
+    this.shake = Math.max(0, this.shake - dt * 30);
+  }
+
+  // ------------------------------------------------------------------ boss hooks (used by AI)
+  summonMinions(n: number): void {
+    if (!this.boss) return;
+    const b = this.char(this.boss.charId)!;
+    for (let i = 0; i < n; i++) {
+      const m = createMinion(this.boss.def, b.stats.damageMult, ++this.boss.minionCount);
+      const x = clamp(b.x + (i % 2 ? 1 : -1) * (80 + i * 50), 60, W - 60);
+      const gy = findGroundY(this.terrain, x, 0);
+      m.x = x; m.y = (gy ?? b.y) - 1; m.grounded = false; m.fallStartY = m.y;
+      this.chars.push(m);
+      this.particlesBurst(x, 40, 12, '#ffffff', 100, 'smoke');
+    }
+  }
+
+  teleport(c: Character): void {
+    const hero = this.hero();
+    const sp = pickSpawns(this.terrain, WATER, 100, W - 100, 6, Math.floor(this.rng() * 1e6));
+    const far = sp.filter((p) => p.y > 0).sort((a, b) => Math.abs(b.x - (hero?.x ?? 0)) - Math.abs(a.x - (hero?.x ?? 0)))[0];
+    if (!far) return;
+    this.particlesBurst(c.x, c.y - 15, 16, '#7a4aff', 120, 'smoke');
+    c.x = far.x; c.y = far.y - 1; c.grounded = false; c.fallStartY = c.y; c.vx = 0; c.vy = 0;
+    this.particlesBurst(c.x, c.y - 15, 16, '#b08aff', 120, 'smoke');
+  }
+
+  /** The water rises for the rest of the fight. */
+  flood(amount: number): void {
+    const rise = Math.min(amount, FLOOD_MAX - (WATER - this.waterLevel));
+    if (rise <= 0) return;
+    this.waterLevel -= rise;
+    this.particlesBurst(W / 2, this.waterLevel, 30, '#bfe8ff', 300, 'bubble');
+    this.sounds.push('splash');
+  }
+
+  /** Storm winds for the next round. */
+  gale(turns: number): void { this.galeTurns = turns; this.float(W / 2, 200, 'A GALE RISES', '#bfe8ff', true); }
+
+  armorUp(c: Character, value: number): void { this.addStatus(c, { id: 'armored', turns: 2, value }); this.float(c.x, c.y - 60, 'ARMOR UP', '#c0c8d0', true); }
+
+  poisonRain(owner: Character, damage: number): void {
+    for (const t of this.enemiesOf(owner)) {
+      this.spawn(owner, 'poison_grenade', { ...getItem('poison_grenade')!.weapon!, kind: 'mortar', gasOnly: false, cloud: { radius: 70, turns: 2, damage } }, t.x + (this.rng() - 0.5) * 60, -50, 0, 200, { isSub: false, damage: damage * 1.5, radius: 26 });
+    }
+  }
+
+  telegraph(owner: Character, x: number, count: number, damage: number): void {
+    this.telegraphs.push({ x, radius: count * 15 + 30, count, damage, ownerId: owner.id });
+  }
+}
