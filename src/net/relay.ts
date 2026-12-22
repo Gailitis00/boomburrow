@@ -42,11 +42,11 @@ export class MqttLink {
 
   /** Connect to the first broker that answers, subscribe to `topic`. */
   static async connect(topic: string, onMsg: (topic: string, payload: string) => void, onDown: () => void): Promise<MqttLink> {
-    let last: unknown = null;
+    const why: string[] = [];
     for (const url of BROKERS) {
-      try { const l = new MqttLink(); await l.start(url, topic, onMsg, onDown); return l; } catch (e) { last = e; }
+      try { const l = new MqttLink(); await l.start(url, topic, onMsg, onDown); return l; } catch (e) { why.push(`${new URL(url).hostname.split('.')[1] ?? url}: ${e instanceof Error ? e.message : 'error'}`); }
     }
-    throw last ?? new Error('relay');
+    throw new Error(why.join(', ') || 'relay');
   }
 
   private start(url: string, topic: string, onMsg: (t: string, p: string) => void, onDown: () => void): Promise<void> {

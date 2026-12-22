@@ -67,6 +67,7 @@ function drawStart(root: HTMLElement, ctx: AppCtx): void {
     const ses = new CoopSession('host');
     try {
       lobby = { session: ses, friend: null, host: null, bossId: null, status: 'Waiting for your friend…', started: false };
+      ses.onInfo = () => { if (lobby?.session === ses && !lobby.started) redraw?.(); };
       await ses.host(() => { /* the friend says hello next */ });
       wireHost(ctx);
       redraw?.();
@@ -77,13 +78,14 @@ function drawStart(root: HTMLElement, ctx: AppCtx): void {
     if (c.length !== 5) { status.textContent = 'Room codes have 5 letters.'; return; }
     create.disabled = join.disabled = true; status.textContent = `Joining ${c}…`;
     const ses = new CoopSession('guest');
+    ses.onInfo = () => { status.textContent = `Joining ${c}… Direct: ${ses.info.direct}. Backup relay: ${ses.info.relay}.`; };
     try {
       await ses.join(c);
       lobby = { session: ses, friend: null, host: null, bossId: null, status: 'Connected. Waiting for the host to start…', started: false };
       wireGuest(ctx);
       ses.send({ t: 'hello', profile: ctx.profile });
       redraw?.();
-    } catch (e) { ses.close(); status.textContent = netError(e); create.disabled = join.disabled = !!why; }
+    } catch (e) { ses.close(); status.textContent = `${netError(e)} (Direct: ${ses.info.direct}. Backup relay: ${ses.info.relay}.)`; create.disabled = join.disabled = !!why; }
   };
   join.onclick = doJoin;
   code.addEventListener('keydown', (e) => { if (e.key === 'Enter') void doJoin(); });
@@ -93,7 +95,7 @@ function drawStart(root: HTMLElement, ctx: AppCtx): void {
       h('h3', {}, 'Fight bosses with a friend'),
       h('p', {}, `Co-op bosses have ${COOP_BOSS.hp}× health, extra armor and hit ${Math.round((COOP_BOSS.damage - 1) * 100)}% harder. Turns go: host, friend, boss.`),
       h('p', {}, `A win pays 2.5× coins and XP, double gems, guaranteed rare materials, the boss's trophy mask for ${COOP_TROPHY_HOURS}h, and exclusive co-op masks you keep for good.`),
-      h('p', { class: 'small' }, 'Each fight costs 1 battle token. One co-op boss win a day (co-op token). Both players need the game open in a normal browser tab.')),
+      h('p', { class: 'small' }, 'Co-op v3. Each fight costs 1 battle token. One co-op boss win a day (co-op token). Both players need the game open in a normal browser tab.')),
     h('div', { class: 'coop-cards' },
       h('div', { class: 'coop-card' }, h('h4', {}, 'Host'), h('p', { class: 'small' }, 'Get a code and send it to your friend. You pick the boss.'), create),
       h('div', { class: 'coop-card' }, h('h4', {}, 'Join'), h('p', { class: 'small' }, 'Type the code your friend sent you.'), h('div', { class: 'join-row' }, code, join))),
@@ -162,7 +164,8 @@ function drawHost(root: HTMLElement, ctx: AppCtx, close: () => void): void {
     h('div', { class: 'coop-room' },
       h('div', { class: 'code-box' }, h('small', {}, 'Room code'), h('b', { class: 'code' }, l.session.code), copy),
       h('div', { class: 'coop-team' }, playerCard(p, 'You (host)'), l.friend ? playerCard(l.friend, 'Friend') : h('div', { class: 'coop-player waiting' }, h('div', { class: 'spinner' }), h('small', {}, 'Send the code to your friend'))),
-      h('div', { class: 'small center coop-status' }, l.status)),
+      h('div', { class: 'small center coop-status' }, l.status),
+      h('div', { class: 'small center coop-status' }, `Direct: ${l.session.info.direct}. Backup relay: ${l.session.info.relay}. (co-op v3)`)),
     h('div', { class: 'coop-pick' },
       list,
       coopSide(sel, (p.progress[sel.id] ?? 0) > 0),

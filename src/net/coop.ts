@@ -85,6 +85,10 @@ export class CoopSession {
   peer: Peer | null = null;
   conn: Conn | null = null;
   private link: MqttLink | null = null;
+  /** live connection steps, shown in the lobby so a failure says where it broke */
+  info = { direct: 'starting', relay: 'starting' };
+  onInfo: () => void = () => {};
+  private setInfo(k: 'direct' | 'relay', v: string): void { this.info[k] = v; this.onInfo(); }
   /** true when the fight runs through the backup web relay instead of a direct connection */
   get relayed(): boolean { return !!(this.conn as RelayConn | null)?.relay; }
   code = '';
@@ -120,7 +124,7 @@ export class CoopSession {
       const code = makeCode();
       const peer = new Peer(peerId(code), opts);
       this.peer = peer;
-      peer.on('open', () => { this.code = code; resolve(code); void this.hostRelay(code, onFriend); });
+      peer.on('open', () => { this.setInfo('direct', 'ready'); this.code = code; resolve(code); void this.hostRelay(code, onFriend); });
       peer.on('connection', (conn) => {
         if (this.conn?.open) { conn.on('open', () => conn.close()); return; } // room is full
         conn.on('open', () => { this.attach(conn); onFriend(conn); });
@@ -129,7 +133,7 @@ export class CoopSession {
         if (err.type === 'unavailable-id' && tries > 0) { peer.destroy(); this.host(onFriend, tries - 1).then(resolve, reject); return; }
         if (this.code || err.type === 'browser-incompatible') { if (!this.code) reject(new Error(err.type)); return; }
         // the PeerJS broker is unreachable: run the room on the backup relay alone
-        peer.destroy();
+        peer.destroy(); this.setInfo('direct', `unavailable (${err.type ?? 'error'})`);
         this.code = code; resolve(code); void this.hostRelay(code, onFriend);
       });
       peer.on('disconnected', () => { if (!this.closed && peer && !peer.destroyed) try { peer.reconnect(); } catch { /* ignore */ } });
@@ -154,8 +158,9 @@ export class CoopSession {
           if (w.f === guest) this.link!.publish(relayTopic(code, 'h2g'), JSON.stringify({ t: 'relay-ok', to: guest }));
         } else if (w.m && w.f === guest && rc) rc.receive(w.m);
       }, () => rc?.drop());
+      this.setInfo('relay', 'ready');
       if (this.closed) this.link.close();
-    } catch { /* relay unreachable: direct connections still work */ }
+    } catch (e) { this.setInfo('relay', `unavailable (${e instanceof Error ? e.message : 'error'})`); }
   }
 
   /** Friend: join the host's room. Tries a direct connection first, then the backup relay. */
@@ -172,14 +177,18 @@ export class CoopSession {
       const tryRelay = () => {
         if (relayStarted || done) return;
         relayStarted = true;
-        void this.joinRelay(code, () => done).then((rc) => { if (rc) win(rc); }, () => { relayFailed = true; if (noRoom) fail('no-room'); });
+        this.setInfo('relay', 'connecting');
+        void this.joinRelay(code, () => done).then((rc) => { if (rc) win(rc); }, (e) => { relayFailed = true; this.setInfo('relay', `unavailable (${e instanceof Error ? e.message : 'error'})`); if (noRoom) fail('no-room'); });
       };
       const fb = setTimeout(tryRelay, directMs);
+      this.setInfo('direct', 'connecting'); this.setInfo('relay', 'waiting');
       peer.on('open', () => {
+        this.setInfo('direct', 'looking for the room');
         const conn = peer.connect(peerId(code), { reliable: true, serialization: 'json' });
         conn.on('open', () => win(conn));
       });
       peer.on('error', (err: { type?: string }) => {
+        this.setInfo('direct', err.type === 'peer-unavailable' ? 'room not found' : `failed (${err.type ?? 'error'})`);
         if (err.type === 'peer-unavailable') { noRoom = true; if (relayFailed) fail('no-room'); }
         if (err.type === 'browser-incompatible') { fail('browser-incompatible'); return; }
         tryRelay();
@@ -199,6 +208,7 @@ export class CoopSession {
       if (w.t === 'relay-ok') ok();
       else if (w.m && rc) rc.receive(w.m);
     }, () => rc?.drop());
+    this.setInfo('relay', 'connected, waiting for the host to answer');
     rc = new RelayConn(link, relayTopic(code, 'g2h'), me);
     const hello = () => link.publish(relayTopic(code, 'g2h'), JSON.stringify({ t: 'relay-hello', f: me }));
     hello();
