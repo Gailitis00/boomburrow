@@ -8,6 +8,8 @@ import { affixPassives } from '../rpg/forge';
 const racePassives = (species: string): PassiveEffect[] => (isRaceId(species) ? getRace(species).passives.filter((x) => x.id !== 'jump_bonus').map((x) => ({ ...x })) : []);
 
 let nextId = 1;
+/** Each battle numbers its characters from 1, so both co-op players get the same ids. */
+export function resetCharIds(): void { nextId = 1; }
 
 function baseChar(name: string, team: Character['team'], stats: CharacterStats, look: Character['look']): Character {
   return {

@@ -15,9 +15,8 @@ import { launchVelocity, worldAngle } from '../physics/ballistics';
 import { stepProjectile, type Projectile, type ProjectileWorld } from '../physics/projectile';
 import { aimWorldAngle, applyKnockback, climbStep, jump, startClimb, stepCharacter, walk } from '../physics/character';
 import { fireHook, releaseRope, stepRope, type RopeInput } from '../physics/rope';
-import { makeRng } from '../math/rng';
 import { clamp, deg, normalize } from '../math/vec';
-import { createBoss, createBot, createHero, createMinion, createTotem, passiveValue } from './factory';
+import { resetCharIds, createBoss, createBot, createHero, createMinion, createTotem, passiveValue } from './factory';
 import type { Profile } from '../data/types';
 import { BotController } from '../ai/controller';
 
@@ -126,6 +125,9 @@ export class Battle {
   result: 'win' | 'lose' | null = null;
   boss: BossState | null = null;
   rng: () => number;
+  rngA = 0;
+  /** every terrain edit since the start (co-op resync rebuilds the ground from it) */
+  terrainLog: TerrainEvent[] = [];
   ai: BotController;
   /** last AI aim for the debug overlay */
   aiDebug: { points: { x: number; y: number }[]; impact: { x: number; y: number } | null; target: { x: number; y: number } | null } = { points: [], impact: null, target: null };
@@ -158,11 +160,20 @@ export class Battle {
 
   constructor(setup: BattleSetup, profile: Profile) {
     this.setup = setup;
-    this.rng = makeRng(setup.seed);
+    resetCharIds();
+    // mulberry32 on a field, so the state can be saved and sent (co-op resync)
+    this.rngA = setup.seed >>> 0 || 0x9e3779b9;
+    this.rng = () => {
+      this.rngA = (this.rngA + 0x6d2b79f5) >>> 0;
+      let t = this.rngA;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
     const bossDef = setup.bossId ? BOSSES[setup.bossId] : undefined;
     const themeIds = Object.keys(THEMES);
     this.theme = THEMES[bossDef?.theme ?? themeIds[setup.seed % 2 === 0 ? 0 : 0]] ?? THEMES.meadow;
-    this.terrain = generateTerrain({ width: W, height: H, waterLevel: WATER, seed: setup.seed, theme: this.theme, layout: bossDef?.layout ?? (['hills', 'canyon', 'islands'] as const)[setup.seed % 3] });
+    this.terrain = this.freshTerrain();
 
     const hero = createHero(profile);
     const heroes = [hero];
@@ -1167,10 +1178,11 @@ export class Battle {
 
   private pushTerrain(ev: TerrainEvent): void {
     this.terrainEvents.push(ev);
+    this.terrainLog.push(ev);
     this.netOut?.terrain.push(ev);
   }
 
-  /** Friend's screen: replay a terrain edit the host made (same shapes as carve/bunker/bury). */
+  /** Co-op resync: replay a terrain edit (same shapes as carve/bunker/bury). */
   applyTerrainEvent(ev: TerrainEvent): void {
     if (ev.type === 'carve') this.terrain.carveCircle(ev.x, ev.y, ev.r);
     else {
@@ -1184,12 +1196,51 @@ export class Battle {
     this.terrainEvents.push(ev);
   }
 
-  /** Friend's screen: only the local effects move (the host runs the fight). */
-  guestTick(dt: number): void {
-    this.updateFx(dt);
-    if (this.banner) { this.banner.t -= dt; if (this.banner.t <= 0) this.banner = null; }
-    this.shake = Math.max(0, this.shake - dt * 30);
+  private freshTerrain(): TerrainMask {
+    const s = this.setup, bossDef = s.bossId ? BOSSES[s.bossId] : undefined;
+    return generateTerrain({ width: W, height: H, waterLevel: WATER, seed: s.seed, theme: this.theme, layout: bossDef?.layout ?? (['hills', 'canyon', 'islands'] as const)[s.seed % 3] });
   }
+
+  // ------------------------------------------------------------------ co-op lockstep
+  private static NOT_STATE = new Set(['setup', 'theme', 'terrain', 'rng', 'ai', 'particles', 'sounds', 'netOut', 'localHeroId', 'aiDebug', 'terrainEvents', 'terrainLog', 'width', 'height', 'boss']);
+
+  /** Everything the fight depends on, as plain JSON (co-op: the host sends it when the two games drift apart). */
+  saveState(): Record<string, unknown> {
+    const self = this as unknown as Record<string, unknown>;
+    const f: Record<string, unknown> = {};
+    for (const k of Object.keys(self)) if (!Battle.NOT_STATE.has(k) && typeof self[k] !== 'function') f[k] = self[k];
+    const boss = this.boss ? { ...this.boss, def: undefined, defId: this.setup.bossId } : null;
+    return JSON.parse(JSON.stringify({ f, boss, ai: this.ai.save(), terrain: this.terrainLog })) as Record<string, unknown>;
+  }
+
+  /** Load a saveState(). Returns true when the ground had to be rebuilt (the screen must repaint it). */
+  loadState(s: Record<string, unknown>): boolean {
+    const self = this as unknown as Record<string, unknown>;
+    for (const [k, v] of Object.entries(s.f as Record<string, unknown>)) self[k] = v;
+    const boss = s.boss as (BossState & { defId?: string }) | null;
+    if (boss && this.boss) { const { defId: _d, ...rest } = boss; Object.assign(this.boss, rest, { def: this.boss.def }); }
+    this.ai.load(s.ai as Record<string, unknown>);
+    const log = s.terrain as TerrainEvent[];
+    if (JSON.stringify(log) === JSON.stringify(this.terrainLog)) return false;
+    this.terrain.data.set(this.freshTerrain().data);
+    this.terrain.revision++;
+    this.terrainLog = [];
+    for (const ev of log) { this.applyTerrainEvent(ev); this.terrainLog.push(ev); }
+    this.terrainEvents.length = 0;
+    return true;
+  }
+
+  /** Short fingerprint of the fight, compared between the two co-op games. */
+  stateHash(): number {
+    const r = (v: number) => Math.round(v * 100);
+    const parts: number[] = [this.rngA, this.turnNo, r(this.clock), this.projectiles.length, this.terrainLog.length];
+    for (const c of this.chars) parts.push(r(c.x), r(c.y), r(c.hp), c.alive ? 1 : 0, r(c.aimAngle));
+    for (const p of this.projectiles) parts.push(r(p.x), r(p.y));
+    let h = 0x811c9dc5;
+    for (const v of parts) { h ^= v | 0; h = Math.imul(h, 16777619) >>> 0; }
+    return h >>> 0;
+  }
+
 
   // ------------------------------------------------------------------ boss hooks (used by AI)
   summonMinions(n: number): void {

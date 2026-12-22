@@ -28,6 +28,8 @@ export class BattleRenderer {
   readonly cam: Camera;
   private parallax: Parallax;
   private terrainView: TerrainView;
+  /** co-op resync: the ground was rebuilt from scratch, so repaint it */
+  rebuildTerrain(): void { this.terrainView = new TerrainView(this.b.terrain, this.b.theme, this.b.setup.seed); }
   private time = 0;
 
   constructor(private b: Battle) {

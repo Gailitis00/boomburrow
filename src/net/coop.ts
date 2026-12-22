@@ -1,11 +1,12 @@
 /**
- * Online co-op over WebRTC (PeerJS). No game server: the host's browser runs the fight and streams
- * snapshots; the friend's browser draws them and sends its controls back. A free public broker
+ * Online co-op over WebRTC (PeerJS). No game server: both browsers run the same fight from one seed
+ * and send each other only the controls of whoever's turn it is (see lockstep.ts). A free public broker
  * (0.peerjs.com) only introduces the two browsers to each other via a 5-letter room code.
  */
 import Peer, { type DataConnection, type PeerOptions } from 'peerjs';
 import type { Profile } from '../data/types';
 import type { BattleSetup } from '../game/battle';
+import type { TickEv } from './lockstep';
 import { MqttLink, RelayConn, relayTopic } from './relay';
 
 type Conn = DataConnection | RelayConn;
@@ -13,15 +14,15 @@ type Wire = { f?: string; to?: string; m?: NetMsg; t?: 'relay-hello' | 'relay-ok
 
 export type Role = 'host' | 'guest';
 
-/** guest -> host controls: held actions, edges since the last message, and UI commands */
-export interface InputMsg { t: 'input'; held: string[]; pressed: string[]; released: string[] }
 export type CmdMsg = { t: 'cmd'; cmd: 'select'; id: string } | { t: 'cmd'; cmd: 'skip' } | { t: 'cmd'; cmd: 'strike'; x: number } | { t: 'cmd'; cmd: 'leave' };
 export type NetMsg =
   | { t: 'hello'; profile: Profile }
   | { t: 'lobby'; host: Profile; bossId: string | null }
   | { t: 'start'; setup: BattleSetup; host: Profile; guestHeroId: string }
-  | { t: 'snap'; s: Record<string, unknown> }
-  | InputMsg
+  | { t: 'ticks'; upto: number; ev: TickEv[] }
+  | { t: 'hash'; tick: number; h: number }
+  | { t: 'resync' }
+  | { t: 'state'; tick: number; s: Record<string, unknown> }
   | CmdMsg
   | { t: 'bye' };
 
@@ -239,22 +240,4 @@ export function netError(e: unknown): string {
   return 'Online play could not connect. If you are playing inside Claude, download the game file and open it in your browser instead.';
 }
 
-/** Host side: the friend's controls, in the same shape BattleView reads from the keyboard. */
-export class RemoteInput {
-  private held = new Set<string>();
-  private pressed = new Set<string>();
-  private released = new Set<string>();
-  mousePressed = false;
-  dblClick: { x: number; y: number } | null = null;
-  mouse = { x: 0, y: 0, inside: false };
-  feed(m: InputMsg): void {
-    for (const a of m.pressed) this.pressed.add(a);
-    for (const a of m.released) this.released.add(a);
-    this.held = new Set(m.held);
-  }
-  clear(): void { this.held.clear(); this.pressed.clear(); this.released.clear(); }
-  down(...codes: string[]): boolean { return codes.some((c) => this.held.has(c)); }
-  hit(...codes: string[]): boolean { return codes.some((c) => this.pressed.has(c)); }
-  up(...codes: string[]): boolean { return codes.some((c) => this.released.has(c)); }
-  endFrame(): void { this.pressed.clear(); this.released.clear(); }
-}
+

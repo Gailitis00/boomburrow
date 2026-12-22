@@ -11,9 +11,10 @@ import { synth } from '../audio/synth';
 import { settleBattle, type Payout } from '../rpg/rewards';
 import { xpToNext } from '../rpg/progression';
 import { ALT_KEYS, DEFAULT_KEYS, keyLabel, type Action } from '../data/keybinds';
-import { RemoteInput, type CoopSession, type NetMsg } from '../net/coop';
-import { SnapSmoother, makeSnap } from '../net/snapshot';
+import type { CoopSession, NetMsg } from '../net/coop';
+import { EMPTY_INPUT, LocalTicks, RemoteTicks, TickControl, type TickCmd, type TickInput } from '../net/lockstep';
 import type { Character } from '../data/types';
+import { PHYS } from '../physics/constants';
 
 /** What the control code reads: the keyboard, or the friend's controls arriving over the network. */
 interface ControlInput {
@@ -25,9 +26,12 @@ interface ControlInput {
 export interface CoopLink { session: CoopSession; guestHeroId: string; host?: Profile }
 
 const NET_ACTIONS: Action[] = ['left', 'right', 'up', 'down', 'fire', 'jump', 'backflip'];
-const SNAP_EVERY = 1 / 30;
-/** the backup web relay is slower, so send fewer snapshots through it */
-const SNAP_RELAY = 1 / 12;
+/** co-op: send our turn's controls every N ticks (direct connection / backup relay) */
+const SEND_EVERY = 3, SEND_EVERY_RELAY = 10;
+/** co-op: ticks of the friend's controls to have in hand before playing their turn (smooths out network bumps) */
+const BUFFER = 6, BUFFER_RELAY = 18;
+/** co-op: the host sends a fingerprint of the fight this often (ticks); the friend reloads the host's state on a mismatch */
+const HASH_EVERY = 60;
 
 const CHARGE_RATE = 0.75; // power per second
 
@@ -48,11 +52,19 @@ export class BattleView {
   private k = (a: Action): string[] => this.keys[a];
   /** co-op */
   private net: CoopLink | null = null;
-  private remote = new RemoteInput();
   private remoteK = (a: Action): string[] => [a];
-  private snapT = 0;
-  private smooth = new SnapSmoother();
-  private sentHeld = '';
+  /** co-op lockstep */
+  private tick = 0;
+  private localTicks = new LocalTicks();
+  private remoteTicks = new RemoteTicks();
+  private pending: TickInput = { held: [], pressed: [], released: [], cmds: [] };
+  private sendT = 0;
+  private buffering = true;
+  /** false while replaying our own logged turn after a resync */
+  private live = true;
+  private hostHashes = new Map<number, number>();
+  private myHashes = new Map<number, number>();
+  private resyncAsked = -1e9;
   private friendGone = false;
   private netOff: (() => void)[] = [];
   private get role(): 'host' | 'guest' | null { return this.net?.session.role ?? null; }
@@ -66,7 +78,7 @@ export class BattleView {
     net?: CoopLink,
   ) {
     this.net = net ?? null;
-    // the friend builds the same map from the seed (with the host's hero first); the host's snapshots then drive it
+    // both players build the same fight from the seed (with the host's hero first) and play it tick by tick
     this.battle = new Battle(setup, net?.session.role === 'guest' && net.host ? net.host : profile);
     if (net) this.setupNet(net);
     this.renderer = new BattleRenderer(this.battle);
@@ -125,75 +137,67 @@ export class BattleView {
   private setupNet(net: CoopLink): void {
     const b = this.battle, ses = net.session;
     if (ses.role === 'host') {
-      b.netOut = { fx: [], terrain: [], sounds: [] };
       // the friend's hero is the second one on the player team; tell the friend to build the same battle
       net.guestHeroId = b.chars.filter((c) => c.team === 'player')[1]?.id ?? '';
       ses.send({ t: 'start', setup: b.setup, host: this.profile, guestHeroId: net.guestHeroId });
-      this.netOff.push(ses.on((m: NetMsg) => {
-        if (m.t === 'input') this.remote.feed(m);
-        else if (m.t === 'cmd') this.remoteCmd(m.cmd, m as { id?: string; x?: number });
-        else if (m.t === 'bye') this.friendLeft();
-      }));
-    } else {
-      b.localHeroId = net.guestHeroId;
-      this.netOff.push(ses.on((m: NetMsg) => {
-        if (m.t === 'snap') this.smooth.apply(b, m.s);
-        else if (m.t === 'bye' && b.phase !== 'over') this.hostLeft();
-      }));
-    }
-    this.netOff.push(ses.onClose(() => (ses.role === 'host' ? this.friendLeft() : b.phase !== 'over' && this.hostLeft())));
+    } else b.localHeroId = net.guestHeroId;
+    this.netOff.push(ses.on((m: NetMsg) => {
+      if (m.t === 'ticks') this.remoteTicks.feed(m.upto, m.ev);
+      else if (m.t === 'hash') { this.hostHashes.set(m.tick, m.h); this.checkHash(m.tick); }
+      else if (m.t === 'resync' && ses.role === 'host') ses.send({ t: 'state', tick: this.tick, s: b.saveState() });
+      else if (m.t === 'state' && ses.role === 'guest') this.loadHostState(m.tick, m.s);
+      else if (m.t === 'bye' || (m.t === 'cmd' && m.cmd === 'leave')) this.friendLeft();
+    }));
+    this.netOff.push(ses.onClose(() => this.friendLeft()));
   }
 
-  private remoteHero(): Character | undefined { return this.net && this.role === 'host' ? this.battle.char(this.net.guestHeroId) : undefined; }
+  /** The friend's hero (host side) or the host's hero (friend side). */
+  private remoteHero(): Character | undefined {
+    if (!this.net) return undefined;
+    return this.battle.chars.find((c) => c.team === 'player' && !c.ai && c.id !== this.battle.localHeroId && !c.totem);
+  }
 
-  private remoteCmd(cmd: string, m: { id?: string; x?: number }): void {
-    if (cmd === 'leave') { this.friendLeft(); return; }
-    const b = this.battle, c = b.current();
-    if (!c || c.id !== this.net?.guestHeroId) return;
-    if (cmd === 'select' && m.id) b.selectWeapon(m.id);
-    else if (cmd === 'skip') b.skipTurn();
-    else if (cmd === 'strike' && typeof m.x === 'number' && b.canAim()) b.fire(1, { x: Math.max(20, Math.min(b.width - 20, m.x)), y: 0 });
+  /** Friend side: compare fingerprints; ask the host for its state if the two fights have drifted apart. */
+  private checkHash(tick: number): void {
+    if (this.role !== 'guest') return;
+    const a = this.hostHashes.get(tick), m = this.myHashes.get(tick);
+    if (a === undefined || m === undefined) return;
+    this.hostHashes.delete(tick); this.myHashes.delete(tick);
+    if (a !== m && performance.now() - this.resyncAsked > 3000) {
+      this.resyncAsked = performance.now();
+      this.net!.session.send({ t: 'resync' });
+    }
+  }
+
+  /** Friend side: load the host's fight, then replay our own turn's controls up to where we were. */
+  private loadHostState(tick: number, st: Record<string, unknown>): void {
+    const b = this.battle, was = this.tick;
+    if (b.loadState(st)) this.renderer.rebuildTerrain();
+    this.tick = tick;
+    this.myHashes.clear(); this.hostHashes.clear();
+    this.live = false;
+    while (this.tick < was && this.step(PHYS.DT)) { /* replay */ }
+    this.live = true;
+    b.sounds.length = 0;
+    this.resyncAsked = -1e9;
   }
 
   private friendLeft(): void {
     if (this.friendGone || this.disposed) return;
     this.friendGone = true;
-    this.remote.clear();
     if (this.battle.phase !== 'over') toast('Your friend left. Their turns are skipped now.', 'bad');
   }
 
-  private hostLeft(): void {
-    if (this.disposed || this.settled) return;
-    this.settled = true;
-    toast('The host left the fight.', 'bad');
-    this.onExit(null, false);
-  }
-
-  /** Friend: send held controls when they change, and every press/release. */
-  private sendControls(): void {
-    const inp = this.input, ses = this.net!.session;
-    const held = NET_ACTIONS.filter((a) => inp.down(...this.k(a)));
-    const pressed: string[] = NET_ACTIONS.filter((a) => inp.hit(...this.k(a)));
-    const released: string[] = NET_ACTIONS.filter((a) => inp.up(...this.k(a)));
-    for (let i = 1; i <= 8; i++) if (inp.hit(`Digit${i}`)) pressed.push(`Digit${i}`);
-    const c = this.battle.current();
-    const spec = c ? getItem(c.weaponId)?.weapon : undefined;
-    if (spec?.targeted) {
-      // the airstrike marker lives on this screen; the host gets the final spot
-      const fi = pressed.indexOf('fire'); if (fi >= 0) pressed.splice(fi, 1);
-      if (inp.hit(...this.k('fire')) && this.strikeX !== null) this.cmd({ t: 'cmd', cmd: 'strike', x: this.strikeX });
-    }
-    const sig = held.join(',');
-    if (sig !== this.sentHeld || pressed.length || released.length) {
-      this.sentHeld = sig;
-      ses.send({ t: 'input', held, pressed, released });
-    }
-  }
-
-  /** UI command: the host applies it, the friend sends it. */
+  /** UI command: applied now in a solo fight; in co-op it goes into this tick's controls (both games apply it). */
   private cmd(m: NetMsg & { t: 'cmd' }): void {
-    if (this.role === 'guest') { this.net!.session.send(m); return; }
     const b = this.battle;
+    if (this.net) {
+      if (!b.isLocalTurn()) return;
+      if (m.cmd === 'select') this.pending.cmds.push({ c: 'select', id: m.id });
+      else if (m.cmd === 'skip') this.pending.cmds.push({ c: 'skip' });
+      else if (m.cmd === 'strike') this.pending.cmds.push({ c: 'strike', x: m.x });
+      return;
+    }
     if (m.cmd === 'select') b.selectWeapon(m.id);
     else if (m.cmd === 'skip') b.skipTurn();
   }
@@ -234,22 +238,26 @@ export class BattleView {
       if (inp.hit(...this.k('skip'))) this.cmd({ t: 'cmd', cmd: 'skip' });
       if (inp.hit(...this.k('arsenal'))) this.arsenal();
     }
-    if (this.role === 'guest') {
+    if (this.net) {
+      // co-op: presses wait for the next tick, which records and sends them
       if (b.isLocalTurn() && !this.openModal) {
         const c = b.current()!;
-        for (let i = 1; i <= 8; i++) if (inp.hit(`Digit${i}`)) { const id = c.quickBar[i - 1]; if (id && !(c.ammo[id] === -1 || c.ammo[id] > 0)) toast('No ammo for that weapon', 'bad'); }
-        this.guestStrike();
-        this.sendControls();
-      } else if (this.sentHeld) { this.sentHeld = ''; this.net!.session.send({ t: 'input', held: [], pressed: [], released: [] }); }
+        const pr = this.pending;
+        for (const a of NET_ACTIONS) { if (inp.hit(...this.k(a))) pr.pressed.push(a); if (inp.up(...this.k(a))) pr.released.push(a); }
+        for (let i = 1; i <= 8; i++) if (inp.hit(`Digit${i}`)) {
+          pr.pressed.push(`Digit${i}`);
+          const id = c.quickBar[i - 1]; if (id && !(c.ammo[id] === -1 || c.ammo[id] > 0)) toast('No ammo for that weapon', 'bad');
+        }
+        this.localStrike();
+      }
     } else if (!blocked) {
       if (b.isLocalTurn() && !this.openModal) this.control(inp, this.k);
-      else if (b.isPlayerTurn() && b.currentId === this.remoteHero()?.id) { this.control(this.remote, this.remoteK); this.remote.endFrame(); }
     }
     inp.endFrame();
   }
 
-  /** Friend's screen: the airstrike marker is placed locally and the spot is sent to the host. */
-  private guestStrike(): void {
+  /** Co-op: the airstrike marker is placed on this screen; the drop spot goes out as a command. */
+  private localStrike(): void {
     const b = this.battle, c = b.current()!, inp = this.input;
     const spec = getItem(c.weaponId)?.weapon;
     if (!spec?.targeted || !b.canAim()) { this.strikeX = null; return; }
@@ -257,12 +265,12 @@ export class BattleView {
     const toX = (sx: number, sy: number) => Math.max(20, Math.min(b.width - 20, this.renderer.cam.screenToWorld(sx, sy).x));
     if (inp.mousePressed) this.strikeX = toX(inp.mouse.x, inp.mouse.y);
     if (inp.dblClick) { this.strikeX = toX(inp.dblClick.x, inp.dblClick.y); this.cmd({ t: 'cmd', cmd: 'strike', x: this.strikeX }); }
+    else if (inp.hit(...this.k('fire')) && this.strikeX !== null) this.cmd({ t: 'cmd', cmd: 'strike', x: this.strikeX });
   }
 
   /** Turn controls for the active hero, from the keyboard or from the friend. */
-  private control(inp: ControlInput, k: (a: Action) => string[]): void {
+  private control(inp: ControlInput, k: (a: Action) => string[], local = true): void {
     const b = this.battle, c = b.current()!;
-    const local = inp !== this.remote;
     if (inp.hit(...k('jump'))) b.jump(false);
     if (inp.hit(...k('backflip'))) b.jump(true);
     if (!local && inp.hit(...k('skip'))) b.skipTurn();
@@ -297,31 +305,93 @@ export class BattleView {
   /** Continuous input + simulation, at fixed dt. */
   update(dt: number): void {
     const b = this.battle;
-    if (this.role === 'guest') {
-      // the host runs the fight; here only effects move. The airstrike marker still slides with left/right.
-      if (this.strikeX !== null && b.isLocalTurn() && !this.openModal) {
-        const l = this.input.down(...this.k('left')), r = this.input.down(...this.k('right'));
-        if (l !== r) this.strikeX = Math.max(20, Math.min(b.width - 20, this.strikeX + (l ? -1 : 1) * 650 * dt));
-      }
-      b.guestTick(dt);
-      this.smooth.tick(b, dt);
-      this.afterTick();
-      return;
-    }
-    if ((this.paused || this.openModal) && !this.net) return;
-    if (b.isPlayerTurn()) {
-      const remote = b.currentId === this.remoteHero()?.id;
-      if (remote && this.friendGone) { if (b.phase === 'aim') b.skipTurn(); }
-      else if (remote) this.held(this.remote, this.remoteK, dt);
-      else if (!this.paused && !this.openModal) this.held(this.input, this.k, dt);
-    }
+    if (this.net) { this.netUpdate(dt); return; }
+    if (this.paused || this.openModal) return;
+    if (b.isPlayerTurn()) this.held(this.input, this.k, dt);
     b.update(dt);
-    if (this.role === 'host') {
-      b.netOut!.sounds.push(...b.sounds);
-      this.snapT += dt;
-      if (this.snapT >= (this.net!.session.relayed ? SNAP_RELAY : SNAP_EVERY) || b.phase === 'over') { this.snapT = 0; this.net!.session.send({ t: 'snap', s: makeSnap(b) }); }
-    }
     this.afterTick();
+  }
+
+  /** Co-op: play ticks (waiting for the friend's controls on their turn) and send ours. */
+  private netUpdate(dt: number): void {
+    const relayed = this.net!.session.relayed;
+    const remote = this.remoteHero();
+    const theirTurn = !this.friendGone && !!remote && this.battle.isPlayerTurn() && this.battle.currentId === remote.id && this.battle.phase !== 'over';
+    if (theirTurn) {
+      const have = this.remoteTicks.upto - this.tick, buf = relayed ? BUFFER_RELAY : BUFFER;
+      const quiet = performance.now() - this.remoteTicks.grewAt > 250; // the friend is waiting too: play what we have
+      if (this.buffering && have < buf && !(quiet && have > 0)) { this.flush(relayed); return; }
+      this.buffering = false;
+      // catch up gently when far behind
+      const steps = have > buf * 3 ? 2 : 1;
+      for (let i = 0; i < steps; i++) if (!this.step(dt)) { this.buffering = true; break; }
+    } else {
+      this.buffering = true;
+      this.step(dt);
+    }
+    this.flush(relayed);
+    this.afterTick();
+  }
+
+  /** One lockstep tick. Returns false (and does nothing) when the friend's controls for it have not arrived. */
+  private step(dt: number): boolean {
+    const b = this.battle;
+    let inp: TickInput | null = null;
+    if (b.isPlayerTurn() && b.phase !== 'over') {
+      if (b.currentId === b.localHeroId) {
+        inp = this.localTicks.get(this.tick) ?? (this.live ? this.capture() : EMPTY_INPUT);
+      } else if (this.friendGone) {
+        if (b.phase === 'aim') b.skipTurn();
+      } else {
+        inp = this.remoteTicks.get(this.tick);
+        if (!inp) return false;
+      }
+    }
+    if (inp) this.applyTick(inp, dt);
+    b.update(dt);
+    this.tick++;
+    if (this.tick % HASH_EVERY === 0 && this.live) {
+      const hsh = b.stateHash();
+      if (this.role === 'host') this.net!.session.send({ t: 'hash', tick: this.tick, h: hsh });
+      else { this.myHashes.set(this.tick, hsh); this.checkHash(this.tick); }
+    }
+    return true;
+  }
+
+  /** Our controls for this tick: held keys now, plus presses since the last tick. */
+  private capture(): TickInput {
+    const inp = this.input, open = !!this.openModal;
+    const t: TickInput = {
+      held: open ? [] : NET_ACTIONS.filter((a) => inp.down(...this.k(a))),
+      pressed: this.pending.pressed, released: this.pending.released, cmds: this.pending.cmds,
+    };
+    this.pending = { held: [], pressed: [], released: [], cmds: [] };
+    this.localTicks.record(this.tick, t);
+    return t;
+  }
+
+  /** Apply one tick of a player's controls (ours or the friend's) to the active hero. */
+  private applyTick(t: TickInput, dt: number): void {
+    const b = this.battle;
+    for (const c of t.cmds as TickCmd[]) {
+      if (c.c === 'select') b.selectWeapon(c.id);
+      else if (c.c === 'skip') b.skipTurn();
+      else if (c.c === 'strike' && b.canAim()) b.fire(1, { x: Math.max(20, Math.min(b.width - 20, c.x)), y: 0 });
+    }
+    if (!b.isPlayerTurn()) return;
+    const ctl = new TickControl(t);
+    this.control(ctl, this.remoteK, false);
+    if (b.isPlayerTurn()) this.held(ctl, this.remoteK, dt);
+  }
+
+  /** Send our recorded controls (and how far we have played) every few ticks. */
+  private flush(relayed: boolean): void {
+    this.sendT++;
+    const every = relayed ? SEND_EVERY_RELAY : SEND_EVERY;
+    const ours = this.battle.isLocalTurn();
+    if (this.sendT < every || (!ours && !this.localTicks.pending && this.sendT < 60)) return;
+    this.sendT = 0;
+    this.net!.session.send({ t: 'ticks', upto: this.tick, ev: this.localTicks.take() });
   }
 
   private afterTick(): void {
@@ -437,15 +507,15 @@ export class BattleView {
       h('div', { class: 'btn-row' },
         h('button', { class: 'btn green', onclick: () => m.close() }, 'Resume'),
         h('button', { class: 'btn', onclick: () => { synth.enabled = !synth.enabled; this.profile.settings.sound = synth.enabled; toast(`Sound ${synth.enabled ? 'on' : 'off'}`); } }, 'Toggle sound'),
-        h('button', { class: 'btn red', onclick: () => { m.close(); this.forfeit(); } }, this.role === 'guest' ? 'Leave fight' : 'Forfeit'),
+        h('button', { class: 'btn red', onclick: () => { m.close(); this.forfeit(); } }, this.net ? 'Leave fight' : 'Forfeit'),
       ),
     );
   }
 
   private forfeit(): void {
     const b = this.battle;
-    if (this.role === 'guest') {
-      // leaving: the host carries on alone; no rewards for you
+    if (this.net) {
+      // leaving: your friend carries on alone; no rewards for you
       this.net!.session.send({ t: 'cmd', cmd: 'leave' });
       this.settled = true;
       this.onExit(null, false);

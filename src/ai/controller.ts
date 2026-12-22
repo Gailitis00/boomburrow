@@ -34,6 +34,13 @@ export class BotController {
 
   constructor(battle: Battle) { this.b = battle; }
 
+  /** co-op resync */
+  save(): Record<string, unknown> { return { steps: this.steps, stepT: this.stepT, me: this.me?.id ?? null, moved: this.moved }; }
+  load(s: Record<string, unknown>): void {
+    this.steps = s.steps as Step[]; this.stepT = s.stepT as number; this.moved = s.moved as boolean;
+    this.me = s.me ? this.b.char(s.me as string) ?? null : null;
+  }
+
   begin(c: Character): void {
     this.me = c;
     this.moved = false;
