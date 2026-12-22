@@ -33,20 +33,43 @@ const peerId = (code: string) => `boomburrow-${code}`;
  *   Set VITE_TURN_URLS (comma separated), VITE_TURN_USERNAME and VITE_TURN_CREDENTIAL at build time
  *   (e.g. as GitHub repository secrets for the Pages workflow) to add one.
  */
-export function iceServers(): RTCIceServer[] {
+export async function iceServers(): Promise<RTCIceServer[]> {
   const list: RTCIceServer[] = [
-    { urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] },
+    { urls: 'stun:stun.l.google.com:19302' },
     { urls: 'stun:stun.cloudflare.com:3478' },
+    // PeerJS's own public relay (its default, kept because setting iceServers replaces the defaults)
+    { urls: ['turn:eu-0.turn.peerjs.com:3478', 'turn:us-0.turn.peerjs.com:3478'], username: 'peerjs', credential: 'peerjsp' },
   ];
   const env = (import.meta as unknown as { env?: Record<string, string | undefined> }).env ?? {};
   const urls = env.VITE_TURN_URLS?.split(',').map((s) => s.trim()).filter(Boolean);
   if (urls?.length) list.push({ urls, username: env.VITE_TURN_USERNAME ?? '', credential: env.VITE_TURN_CREDENTIAL ?? '' });
+  // a second free relay on ports 80/443, which get through most firewalls
+  const relay = await openRelay(); if (relay) list.push(relay);
   return list;
 }
 
+/**
+ * Free fallback relay: Metered's Open Relay project publishes a shared secret for its "static auth"
+ * TURN server. Credentials follow the TURN REST scheme: username "<expiry>:<name>",
+ * password base64(HMAC-SHA1(secret, username)), made in the browser with WebCrypto.
+ */
+const OPEN_RELAY = { host: 'staticauth.openrelay.metered.ca', secret: 'openrelayprojectsecret' };
+async function openRelay(): Promise<RTCIceServer | null> {
+  try {
+    if (typeof crypto === 'undefined' || !crypto.subtle) return null;
+    const username = `${Math.floor(Date.now() / 1000) + 12 * 3600}:boomburrow`;
+    const enc = new TextEncoder();
+    const key = await crypto.subtle.importKey('raw', enc.encode(OPEN_RELAY.secret), { name: 'HMAC', hash: 'SHA-1' }, false, ['sign']);
+    const sig = new Uint8Array(await crypto.subtle.sign('HMAC', key, enc.encode(username)));
+    const credential = btoa(String.fromCharCode(...sig));
+    const h = OPEN_RELAY.host;
+    return { urls: [`turn:${h}:80`, `turn:${h}:80?transport=tcp`, `turn:${h}:443`, `turns:${h}:443?transport=tcp`], username, credential };
+  } catch { return null; }
+}
+
 /** ?peerhost=localhost:9000 points at a self-hosted PeerJS server (used by the tests). */
-function peerOptions(): PeerOptions {
-  const config = { iceServers: iceServers() };
+async function peerOptions(): Promise<PeerOptions> {
+  const config = { iceServers: await iceServers() };
   const q = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('peerhost') : null;
   if (!q) return { debug: 0, config };
   const [host, port] = q.split(':');
@@ -84,10 +107,11 @@ export class CoopSession {
   }
 
   /** Host: claim a room code and wait for the friend. Resolves with the code once the broker accepts it. */
-  host(onFriend: (conn: DataConnection) => void, tries = 4): Promise<string> {
+  async host(onFriend: (conn: DataConnection) => void, tries = 4): Promise<string> {
+    const opts = await peerOptions();
     return new Promise((resolve, reject) => {
       const code = makeCode();
-      const peer = new Peer(peerId(code), peerOptions());
+      const peer = new Peer(peerId(code), opts);
       this.peer = peer;
       peer.on('open', () => { this.code = code; resolve(code); });
       peer.on('connection', (conn) => {
@@ -103,9 +127,10 @@ export class CoopSession {
   }
 
   /** Friend: join the host's room. */
-  join(code: string, timeoutMs = 25000): Promise<void> {
+  async join(code: string, timeoutMs = 25000): Promise<void> {
+    const opts = await peerOptions();
     return new Promise((resolve, reject) => {
-      const peer = new Peer(peerOptions());
+      const peer = new Peer(opts);
       this.peer = peer;
       this.code = code;
       let done = false;
@@ -132,7 +157,7 @@ export class CoopSession {
 export function netError(e: unknown): string {
   const t = e instanceof Error ? e.message : String(e);
   if (t === 'no-room') return 'No room with that code. Check the code with your friend.';
-  if (t === 'timeout') return 'Could not reach your friend in time. Try again, or try another network.';
+  if (t === 'timeout') return 'Could not connect to your friend in time. Both of you reload the page (Ctrl+F5), make a new room and try again.';
   if (t === 'browser-incompatible') return 'This browser does not support online play.';
   return 'Online play could not connect. If you are playing inside Claude, download the game file and open it in your browser instead.';
 }
