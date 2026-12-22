@@ -6,6 +6,10 @@
 import Peer, { type DataConnection, type PeerOptions } from 'peerjs';
 import type { Profile } from '../data/types';
 import type { BattleSetup } from '../game/battle';
+import { MqttLink, RelayConn, relayTopic } from './relay';
+
+type Conn = DataConnection | RelayConn;
+type Wire = { f?: string; to?: string; m?: NetMsg; t?: 'relay-hello' | 'relay-ok' };
 
 export type Role = 'host' | 'guest';
 
@@ -79,7 +83,10 @@ async function peerOptions(): Promise<PeerOptions> {
 /** One co-op connection, from lobby to the end of the fight. */
 export class CoopSession {
   peer: Peer | null = null;
-  conn: DataConnection | null = null;
+  conn: Conn | null = null;
+  private link: MqttLink | null = null;
+  /** true when the fight runs through the backup web relay instead of a direct connection */
+  get relayed(): boolean { return !!(this.conn as RelayConn | null)?.relay; }
   code = '';
   friend: Profile | null = null;
   closed = false;
@@ -93,7 +100,7 @@ export class CoopSession {
   send(m: NetMsg): void { if (this.conn?.open) this.conn.send(m); }
   get connected(): boolean { return !!this.conn?.open; }
 
-  private attach(conn: DataConnection): void {
+  private attach(conn: Conn): void {
     this.conn = conn;
     conn.on('data', (d) => { for (const f of [...this.handlers]) f(d as NetMsg); });
     conn.on('close', () => this.lost());
@@ -107,41 +114,100 @@ export class CoopSession {
   }
 
   /** Host: claim a room code and wait for the friend. Resolves with the code once the broker accepts it. */
-  async host(onFriend: (conn: DataConnection) => void, tries = 4): Promise<string> {
+  async host(onFriend: (conn: Conn) => void, tries = 4): Promise<string> {
     const opts = await peerOptions();
     return new Promise((resolve, reject) => {
       const code = makeCode();
       const peer = new Peer(peerId(code), opts);
       this.peer = peer;
-      peer.on('open', () => { this.code = code; resolve(code); });
+      peer.on('open', () => { this.code = code; resolve(code); void this.hostRelay(code, onFriend); });
       peer.on('connection', (conn) => {
         if (this.conn?.open) { conn.on('open', () => conn.close()); return; } // room is full
         conn.on('open', () => { this.attach(conn); onFriend(conn); });
       });
       peer.on('error', (err: { type?: string }) => {
         if (err.type === 'unavailable-id' && tries > 0) { peer.destroy(); this.host(onFriend, tries - 1).then(resolve, reject); return; }
-        if (!this.code) reject(new Error(err.type ?? 'error'));
+        if (this.code || err.type === 'browser-incompatible') { if (!this.code) reject(new Error(err.type)); return; }
+        // the PeerJS broker is unreachable: run the room on the backup relay alone
+        peer.destroy();
+        this.code = code; resolve(code); void this.hostRelay(code, onFriend);
       });
       peer.on('disconnected', () => { if (!this.closed && peer && !peer.destroyed) try { peer.reconnect(); } catch { /* ignore */ } });
     });
   }
 
-  /** Friend: join the host's room. */
-  async join(code: string, timeoutMs = 25000): Promise<void> {
+  /** Host: also listen on the backup relay, for friends whose network blocks direct connections. */
+  private async hostRelay(code: string, onFriend: (conn: Conn) => void): Promise<void> {
+    let guest = '';
+    let rc: RelayConn | null = null;
+    try {
+      this.link = await MqttLink.connect(relayTopic(code, 'g2h'), (_t, raw) => {
+        let w: Wire; try { w = JSON.parse(raw) as Wire; } catch { return; }
+        if (w.t === 'relay-hello' && w.f) {
+          if (this.closed) return;
+          if ((!guest || !rc?.open) && !this.conn?.open) {
+            guest = w.f;
+            rc = new RelayConn(this.link!, relayTopic(code, 'h2g'), guest);
+            this.attach(rc);
+            onFriend(rc);
+          }
+          if (w.f === guest) this.link!.publish(relayTopic(code, 'h2g'), JSON.stringify({ t: 'relay-ok', to: guest }));
+        } else if (w.m && w.f === guest && rc) rc.receive(w.m);
+      }, () => rc?.drop());
+      if (this.closed) this.link.close();
+    } catch { /* relay unreachable: direct connections still work */ }
+  }
+
+  /** Friend: join the host's room. Tries a direct connection first, then the backup relay. */
+  async join(code: string, timeoutMs = 30000, directMs = 9000): Promise<void> {
     const opts = await peerOptions();
     return new Promise((resolve, reject) => {
       const peer = new Peer(opts);
       this.peer = peer;
       this.code = code;
-      let done = false;
-      const fail = (why: string) => { if (!done) { done = true; reject(new Error(why)); } };
-      const tm = setTimeout(() => fail('timeout'), timeoutMs);
+      let done = false, noRoom = false, relayStarted = false, relayFailed = false;
+      const fail = (why: string) => { if (!done) { done = true; clearTimeout(tm); clearTimeout(fb); reject(new Error(why)); } };
+      const win = (conn: Conn) => { if (done) { try { conn.close(); } catch { /* ignore */ } return; } done = true; clearTimeout(tm); clearTimeout(fb); this.attach(conn); resolve(); };
+      const tm = setTimeout(() => fail(noRoom ? 'no-room' : 'timeout'), timeoutMs);
+      const tryRelay = () => {
+        if (relayStarted || done) return;
+        relayStarted = true;
+        void this.joinRelay(code, () => done).then((rc) => { if (rc) win(rc); }, () => { relayFailed = true; if (noRoom) fail('no-room'); });
+      };
+      const fb = setTimeout(tryRelay, directMs);
       peer.on('open', () => {
         const conn = peer.connect(peerId(code), { reliable: true, serialization: 'json' });
-        conn.on('open', () => { if (done) return; done = true; clearTimeout(tm); this.attach(conn); resolve(); });
+        conn.on('open', () => win(conn));
       });
-      peer.on('error', (err: { type?: string }) => { clearTimeout(tm); fail(err.type === 'peer-unavailable' ? 'no-room' : err.type ?? 'error'); });
+      peer.on('error', (err: { type?: string }) => {
+        if (err.type === 'peer-unavailable') { noRoom = true; if (relayFailed) fail('no-room'); }
+        if (err.type === 'browser-incompatible') { fail('browser-incompatible'); return; }
+        tryRelay();
+      });
     });
+  }
+
+  /** Friend side of the backup relay: say hello until the host answers. */
+  private async joinRelay(code: string, given: () => boolean): Promise<RelayConn | null> {
+    const me = Math.random().toString(36).slice(2, 10);
+    let rc: RelayConn | null = null;
+    let ok: () => void = () => {};
+    const answered = new Promise<void>((r) => { ok = r; });
+    const link = await MqttLink.connect(relayTopic(code, 'h2g'), (_t, raw) => {
+      let w: Wire; try { w = JSON.parse(raw) as Wire; } catch { return; }
+      if (w.to !== me) return;
+      if (w.t === 'relay-ok') ok();
+      else if (w.m && rc) rc.receive(w.m);
+    }, () => rc?.drop());
+    rc = new RelayConn(link, relayTopic(code, 'g2h'), me);
+    const hello = () => link.publish(relayTopic(code, 'g2h'), JSON.stringify({ t: 'relay-hello', f: me }));
+    hello();
+    const iv = setInterval(() => { if (given()) { clearInterval(iv); link.close(); } else hello(); }, 1500);
+    await answered;
+    clearInterval(iv);
+    if (given()) { link.close(); return null; }
+    this.link = link;
+    return rc;
   }
 
   close(): void {
@@ -149,7 +215,8 @@ export class CoopSession {
     try { this.send({ t: 'bye' }); } catch { /* ignore */ }
     this.closed = true;
     const peer = this.peer;
-    setTimeout(() => { try { this.conn?.close(); peer?.destroy(); } catch { /* ignore */ } }, 150);
+    const link = this.link;
+    setTimeout(() => { try { this.conn?.close(); peer?.destroy(); link?.close(); } catch { /* ignore */ } }, 150);
   }
 }
 

@@ -26,6 +26,8 @@ export interface CoopLink { session: CoopSession; guestHeroId: string; host?: Pr
 
 const NET_ACTIONS: Action[] = ['left', 'right', 'up', 'down', 'fire', 'jump', 'backflip'];
 const SNAP_EVERY = 1 / 30;
+/** the backup web relay is slower, so send fewer snapshots through it */
+const SNAP_RELAY = 1 / 12;
 
 const CHARGE_RATE = 0.75; // power per second
 
@@ -315,7 +317,7 @@ export class BattleView {
     if (this.role === 'host') {
       b.netOut!.sounds.push(...b.sounds);
       this.snapT += dt;
-      if (this.snapT >= SNAP_EVERY || b.phase === 'over') { this.snapT = 0; this.net!.session.send({ t: 'snap', s: makeSnap(b) }); }
+      if (this.snapT >= (this.net!.session.relayed ? SNAP_RELAY : SNAP_EVERY) || b.phase === 'over') { this.snapT = 0; this.net!.session.send({ t: 'snap', s: makeSnap(b) }); }
     }
     this.afterTick();
   }
