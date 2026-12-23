@@ -16,7 +16,7 @@ export const RACES: RaceDef[] = [
   { id: 'bogling', name: 'Bogling', unlockLevel: 5, cost: { coins: 1700 }, stats: { hp: 10 }, abilities: ['super_jump', 'swim_escape'],
     passives: [{ id: 'poison_resist', value: 0.5, text: '50% poison protection' }, { id: 'jump_bonus', value: 0.7, text: '+70% jump height' }],
     perks: ['Huge leaps: +70% jump height', 'Survives one fall into water per battle', '+50% poison protection'],
-    look: { body: '#5f7f4a', belly: '#c8d49a', species: 'bogling' }, lore: 'Swamp-born, slippery, hard to drown.' },
+    look: { body: '#78a84e', belly: '#f6edbd', species: 'bogling' }, lore: 'Swamp-born, slippery, hard to drown.' },
   { id: 'delver', name: 'Delver', unlockLevel: 7, cost: { coins: 2300 }, stats: { hp: 40, armor: 2 }, abilities: ['dig'],
     passives: [],
     perks: ['Tunnels straight through terrain by walking', '+40 HP', '+2 armor'],
