@@ -4,7 +4,7 @@ import { xpToNext } from '../rpg/progression';
 import type { AppCtx } from './context';
 import { openShop } from './shop';
 import { openHome } from './home';
-import { openArena } from './bossMap';
+import { openArena } from './arena';
 import { openSettings } from './settings';
 import { numberForms } from './numbers';
 import { achievementsReady } from '../rpg/shop';

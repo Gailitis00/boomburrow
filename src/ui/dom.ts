@@ -43,21 +43,3 @@ export function modal(title: string, onClose?: () => void, cls = ''): { root: HT
   document.getElementById('ui')!.append(root);
   return { root, body, close };
 }
-
-/** Tab strip + panel. `render(id, panel)` fills the panel for the selected tab. */
-export function tabs<T extends string>(host: HTMLElement, list: [T, string][], start: T, render: (id: T, panel: HTMLElement) => void): { select: (id: T) => void; rerender: () => void } {
-  const strip = h('div', { class: 'tabs big' });
-  const panel = h('div', { class: 'tab-panel' });
-  host.append(strip, panel);
-  let cur = start;
-  const draw = () => {
-    clear(strip);
-    for (const [id, label] of list) {
-      strip.append(h('button', { class: `tab ${cur === id ? 'on' : ''}`, 'data-tab': id, onclick: () => { cur = id; draw(); } }, label));
-    }
-    clear(panel);
-    render(cur, panel);
-  };
-  draw();
-  return { select: (id) => { cur = id; draw(); }, rerender: draw };
-}
