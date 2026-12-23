@@ -79,6 +79,9 @@ const speed = Math.max(1, Math.min(8, Number(new URLSearchParams(location.search
 startLoop(
   (dt) => { for (let i = 0; i < speed; i++) battle?.update(dt); },
   (frameDt) => {
+    // the screen's pixel scale can change without a resize event (Windows display scaling, moving to another monitor)
+    const dpr = window.devicePixelRatio || 1;
+    if (canvas.width !== Math.floor(window.innerWidth * dpr) || canvas.height !== Math.floor(window.innerHeight * dpr)) resize();
     if (battle) {
       battle.frame(frameDt);
       battle.render(g, frameDt);

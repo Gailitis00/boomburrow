@@ -365,14 +365,14 @@ export class BattleRenderer {
     g.fillStyle = wg;
     g.globalAlpha = 0.9;
     g.beginPath();
-    g.moveTo(-600, y0 + 400);
-    for (let x = -600; x <= b.width + 600; x += 20) g.lineTo(x, y0 + Math.sin(x / 60 + this.time * 2) * 5);
-    g.lineTo(b.width + 600, y0 + 400);
+    g.moveTo(-2000, y0 + 400);
+    for (let x = -2000; x <= b.width + 2000; x += 20) g.lineTo(x, y0 + Math.sin(x / 60 + this.time * 2) * 5);
+    g.lineTo(b.width + 2000, y0 + 400);
     g.closePath(); g.fill();
     g.globalAlpha = 1;
     g.strokeStyle = 'rgba(220,240,255,0.55)'; g.lineWidth = 2;
     g.beginPath();
-    for (let x = -600; x <= b.width + 600; x += 20) g.lineTo(x, y0 + Math.sin(x / 60 + this.time * 2) * 5);
+    for (let x = -2000; x <= b.width + 2000; x += 20) g.lineTo(x, y0 + Math.sin(x / 60 + this.time * 2) * 5);
     g.stroke();
   }
 

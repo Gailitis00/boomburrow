@@ -28,10 +28,13 @@ export class Camera {
     this.manualT = 4;
   }
 
-  zoomBy(f: number): void { this.targetZoom = clamp(this.targetZoom * f, 0.35, 1.6); }
+  /** never zoom out past the point where the map fills the screen's width */
+  private get minZoom(): number { return Math.min(1.6, Math.max(0.3, this.viewW / this.worldW)); }
+  zoomBy(f: number): void { this.targetZoom = clamp(this.targetZoom * f, this.minZoom, 1.6); }
 
   update(dt: number): void {
     this.manualT = Math.max(0, this.manualT - dt);
+    if (this.targetZoom < this.minZoom) this.targetZoom = this.minZoom;
     const k = 1 - Math.pow(0.002, dt);
     this.zoom = lerp(this.zoom, this.targetZoom, k);
     this.x = lerp(this.x, this.tx, k * 0.8);

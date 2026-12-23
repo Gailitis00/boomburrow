@@ -436,9 +436,10 @@ export class BattleView {
 
   render(g: CanvasRenderingContext2D, frameDt: number): void {
     if ((!this.paused && !this.openModal) || this.net) this.renderer.update(frameDt);
-    this.renderer.cam.resize(this.canvas.width / devicePixelRatio, this.canvas.height / devicePixelRatio);
+    this.renderer.cam.resize(this.canvas.clientWidth || window.innerWidth, this.canvas.clientHeight || window.innerHeight);
     g.save();
-    g.scale(devicePixelRatio, devicePixelRatio);
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.scale(this.canvas.width / (this.canvas.clientWidth || window.innerWidth), this.canvas.height / (this.canvas.clientHeight || window.innerHeight));
     this.renderer.draw(g, { debug: this.debug, mouseWorld: this.input.mouse.inside ? this.mouseWorld() : null, fps: this.fps, strikeX: this.strikeX });
     g.restore();
     this.updateDock();
