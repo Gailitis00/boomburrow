@@ -1,0 +1,45 @@
+/* Achievements screen (src/ui/achievements.ts). The stage, close button and fonts come from workbench.css.
+   Sizes match the drawings: a plank is 604 x 102, its reward board 142 x 104. */
+.ach-screen { background: #12242a; }
+
+/* header: a dark wooden bar as wide as the window */
+.ach-bar { position: absolute; z-index: 2; left: calc(var(--left) - 10px); right: calc(var(--right) - 10px); top: calc(var(--top) - 10px); height: 100px; border: 6px solid var(--ink); background: linear-gradient(#371f30 4px, transparent 4px) 0 47px / 100% 100% no-repeat, #502e35; box-shadow: inset 0 -9px 0 #371f30, inset 0 14px 0 #7d4742, 0 8px 0 #0d152680; }
+.ach-trophy { position: absolute; left: 26px; top: 12px; width: 72px; height: 72px; }
+.ach-bar h1 { position: absolute; left: 110px; top: 22px; margin: 0; font: inherit; font-size: 46px; line-height: 50px; letter-spacing: 1.5px; text-transform: none; color: #fff8e2; paint-order: stroke fill; -webkit-text-stroke: 10px var(--ink); }
+.ach .home-nav { position: absolute; z-index: 3; right: calc(var(--right) + 92px); top: calc(var(--top) + 15px); --nav: 56px; }
+.ach .wbs-close { top: calc(var(--top) + 12px); }
+
+/* the wall: nine planks fit, more of them scroll */
+.ach-scroll { position: absolute; left: var(--left); right: var(--right); top: calc(var(--top) + 90px); bottom: var(--bottom); overflow: hidden auto; scrollbar-width: thin; scrollbar-color: #d99a5c #2a1a2e80; }
+.ach-wall { display: grid; grid-template-columns: 604px 604px; grid-auto-rows: 102px; gap: 18px 20px; justify-content: center; padding: 24px 0 20px; }
+
+/* a plank */
+.ach-plank { position: relative; transform: translate(var(--x), var(--y)) rotate(var(--tilt)); }
+.ach-wood { position: absolute; inset: 0; width: 100%; height: 100%; filter: drop-shadow(3px 6px 0 #0d152680); }
+.ach-plank.ready::before { content: ""; position: absolute; inset: 4px; border-radius: 12px; box-shadow: 0 0 0 5px #ffe066, 0 0 24px 10px #ffc640; animation: ach-glow 1.2s ease-in-out infinite alternate; }
+@keyframes ach-glow { from { opacity: .65; } }
+.ach-pic { position: absolute; left: 38px; top: 3px; width: 72px; height: 72px; }
+.ach-medals { position: absolute; left: 35px; top: 70px; width: 78px; display: flex; justify-content: space-between; }
+.ach-medals img, .ach-medals i { position: relative; width: 25px; height: 25px; }
+.ach-medals i { border: 3px dashed #4a2733; border-radius: 50%; background: #c98a55; }
+
+.ach-text { position: absolute; left: 122px; top: 8px; width: 318px; }
+.ach-text h2 { display: flex; align-items: center; gap: 10px; margin: 0; font: inherit; font-size: 27px; line-height: 32px; letter-spacing: .5px; text-transform: none; white-space: nowrap; color: #fff8e2; paint-order: stroke fill; -webkit-text-stroke: 7px var(--ink); }
+.ach-text small { padding: 0 9px; border: 3px solid var(--ink); border-radius: 9px; font-size: 15px; line-height: 19px; letter-spacing: .5px; color: var(--ink); -webkit-text-stroke: 0; }
+.ach-text small.t0 { background: #e39a5c; box-shadow: inset 0 -3px 0 #a3603f; } .ach-text small.t1 { background: #dfe3ee; box-shadow: inset 0 -3px 0 #a3a6bd; } .ach-text small.t2 { background: #ffd052; box-shadow: inset 0 -3px 0 #d98a2c; }
+.ach-text p { margin: 0 0 3px; font-size: 17px; line-height: 21px; white-space: nowrap; color: #4a2733; }
+.ach-progress { position: relative; height: 26px; border: 4px solid var(--ink); border-radius: 13px; background: #5a3036; overflow: hidden; }
+.ach-progress div { height: 100%; background: var(--green); box-shadow: inset 0 -5px 0 var(--green-lo), inset 0 3px 0 #c8f07a; }
+.ach-progress b { position: absolute; inset: 0; font-weight: 400; font-size: 16px; line-height: 18px; text-align: center; color: #fff8e2; paint-order: stroke fill; -webkit-text-stroke: 4px var(--ink); }
+
+/* the reward board, nailed over the end of the plank */
+.ach .ach-board { position: absolute; right: -4px; top: -1px; width: 142px; height: 104px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; padding-bottom: 6px; transform: rotate(calc(var(--tilt) * -.6)); font-size: 21px; line-height: 26px; color: #4a2733; }
+.ach-board > img { position: absolute; inset: 0; width: 100%; height: 100%; filter: drop-shadow(-3px 3px 0 #2a1a2e60); }
+.ach-board > span { position: relative; display: grid; grid-template-columns: 28px 54px; align-items: center; gap: 6px; }
+.ach-board .wbs-cur { width: 26px; height: 26px; }
+.ach-board em { font-style: normal; font-size: 17px; text-align: center; color: #2f6fc0; }
+.ach-check { position: relative; width: 64px; height: 56px; }
+.ach-board.claim b { position: relative; font-weight: 400; font-size: 32px; color: #fff; paint-order: stroke fill; -webkit-text-stroke: 7px var(--ink); }
+.ach-board.claim:hover { filter: brightness(1.08); }
+.ach-board.claim:active { translate: 0 3px; }
+@media (prefers-reduced-motion: reduce) { .ach-plank.ready::before { animation: none; } }

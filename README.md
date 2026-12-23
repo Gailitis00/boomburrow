@@ -11,7 +11,7 @@ A 2D singleplayer, turn-based artillery RPG for the browser, inspired by the gen
 ```bash
 npm install
 npm run dev          # http://localhost:5173
-npm test             # 138 unit + simulation tests (vitest)
+npm test             # 141 unit + simulation tests (vitest)
 npm run build        # production build in dist/
 npm run build:single # one self-contained dist/index.html you can double-click or share
 ```

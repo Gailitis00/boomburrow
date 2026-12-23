@@ -1,18 +1,5 @@
 /* Home on a phone held upright: the rooms are too narrow for side-by-side columns, so stack them. */
 @media (max-width: 620px) and (orientation: portrait) {
-  /* ---- achievements: one column of thinner planks */
-  .modal.home .modal-body > .tab-panel:has(> .plank-wall) { padding: 16px 12px 26px; }
-  .plank-wall { grid-template-columns: minmax(0, 1fr); gap: 11px; }
-  .ach.plank { grid-template-columns: 20px minmax(0, 1fr) 78px; gap: 2px 8px; padding: 5px 24px 8px 25px; }
-  .ach.plank .medals { flex-direction: column; gap: 2px; }
-  .ach.plank .medal { width: 17px; height: 17px; }
-  .ach.plank .ach-head { gap: 6px; }
-  .ach.plank .ach-head b { font-size: 14px; letter-spacing: 0; white-space: nowrap; }
-  .ach.plank .small { font-size: 12px; line-height: 1.2; }
-  .ach.plank .ach-bar { margin-top: 3px; }
-  .ach.plank .ach-reward { font-size: 11.5px; line-height: 1.15; }
-  .ach.plank > .btn { padding: 4px 14px; }
-
   /* ---- wardrobe: the hero on top, both shelves next to each other below */
   .modal.home .modal-body > .tab-panel:has(.lo-room) { padding: 10px 12px 26px; }
   .lo-room { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px 10px; }

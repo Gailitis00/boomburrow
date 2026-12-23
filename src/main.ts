@@ -3,6 +3,7 @@ import { preloadSvgCritters } from './render/svgCritters';
 import './styles.css';
 import './workbench.css';
 import './inventory.css';
+import './achievements.css';
 import './homeNav.css';
 import './homeUpright.css';
 import './turnPhone.css';
