@@ -3,6 +3,7 @@ import { preloadSvgCritters } from './render/svgCritters';
 import './styles.css';
 import './workbench.css';
 import './homeNav.css';
+import './homeUpright.css';
 import { loadProfile, purgeExpired, saveProfile } from './rpg/profile';
 import { spendBattleToken } from './rpg/tokens';
 import { showLevelUp } from './ui/levelUp';
