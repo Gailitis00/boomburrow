@@ -55,7 +55,8 @@ export class Camera {
     return { x: (wx - this.x) * this.zoom + this.viewW / 2, y: (wy - this.y) * this.zoom + this.viewH / 2 };
   }
 
+  /** added on top of the current transform, which holds the screen's pixel density */
   apply(ctx: CanvasRenderingContext2D, shakeX = 0, shakeY = 0): void {
-    ctx.setTransform(this.zoom, 0, 0, this.zoom, this.viewW / 2 - this.x * this.zoom + shakeX, this.viewH / 2 - this.y * this.zoom + shakeY);
+    ctx.transform(this.zoom, 0, 0, this.zoom, this.viewW / 2 - this.x * this.zoom + shakeX, this.viewH / 2 - this.y * this.zoom + shakeY);
   }
 }
