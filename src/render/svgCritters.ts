@@ -12,6 +12,7 @@ import stoneSvg from '../assets/stoneborn.svg?raw';
 import crowSvg from '../assets/crow.svg?raw';
 import dragonSvg from '../assets/dragon.svg?raw';
 import samuraiSvg from '../assets/mask-samurai.svg?raw';
+import panamaSvg from '../assets/mask-panama.svg?raw';
 import { shade } from './critters';
 import type { CharacterLook } from '../data/types';
 
@@ -59,7 +60,7 @@ export const FROG_BODY = ART.bogling!.body, FROG_BELLY = ART.bogling!.belly;
  * Masks drawn on the same template (by item id). Their costume_back and costume_front groups go into the
  * wearer's groups of the same name, and the wearer's groups listed in data-hides are left out.
  */
-const SVG_MASKS: Record<string, string> = { mask_skarn: samuraiSvg };
+const SVG_MASKS: Record<string, string> = { mask_skarn: samuraiSvg, panama: panamaSvg };
 export const hasSvgMask = (id?: string): boolean => !!id && id in SVG_MASKS;
 
 type Layer = 'tail' | 'hand_back' | 'base' | 'hand_front';
