@@ -20,7 +20,7 @@ export const RACES: RaceDef[] = [
   { id: 'delver', name: 'Delver', unlockLevel: 7, cost: { coins: 2300 }, stats: { hp: 40, armor: 2 }, abilities: ['dig'],
     passives: [],
     perks: ['Tunnels straight through terrain by walking', '+40 HP', '+2 armor'],
-    look: { body: '#5a4a44', belly: '#b89a88', species: 'delver' }, lore: 'Nothing stands in a Delver\u2019s way for long.' },
+    look: { body: '#765f8c', belly: '#f0dccb', species: 'delver' }, lore: 'Nothing stands in a Delver\u2019s way for long.' },
   { id: 'stoneborn', name: 'Stoneborn', unlockLevel: 9, cost: { coins: 2800, gems: 5 }, stats: { armor: 7, hp: 30, mobility: -0.12 }, abilities: [],
     passives: [{ id: 'knockback_resist', value: 0.8, text: '-80% knockback taken' }, { id: 'freeze_resist', value: 1, text: 'Cannot be frozen' }],
     perks: ['+7 armor and +30 HP (but 12% slower)', 'Barely moved by blasts: -80% knockback', 'Cannot be frozen'],

@@ -385,7 +385,7 @@ function paintGear(g: CanvasRenderingContext2D, look: CharacterLook, pose: Critt
 }
 
 export function pawColor(look: CharacterLook): string {
-  return look.species === 'burrower' ? '#e2918f' : look.species === 'bogling' ? '#e2923f' : look.species === 'felid' ? shade(look.body, -32) : look.species === 'stoneborn' ? '#6a665e' : shade(look.body, -8);
+  return look.species === 'burrower' ? '#e2918f' : look.species === 'bogling' ? '#e2923f' : look.species === 'delver' ? '#e79a88' : look.species === 'felid' ? shade(look.body, -32) : look.species === 'stoneborn' ? '#6a665e' : shade(look.body, -8);
 }
 
 /** A small paw with two finger lines, centred at (x, y). */
@@ -792,6 +792,6 @@ export function portraitURL(look: CharacterLook, size = 64, zoom = 0.3): string 
   drawCritterBody(g, look, { facing: 1, t: 0 });
   const url = c.toDataURL();
   // the cat's SVG may still be loading: draw it again next time instead of keeping the stand-in
-  if (!['felid', 'burrower', 'bogling'].includes(look.species) || svgReady(look)) portraitCache.set(key, url);
+  if (!['felid', 'burrower', 'bogling', 'delver'].includes(look.species) || svgReady(look)) portraitCache.set(key, url);
   return url;
 }

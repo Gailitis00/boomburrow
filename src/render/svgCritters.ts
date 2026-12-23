@@ -1,5 +1,5 @@
 /**
- * The Felid (cat), the Burrower (rat) and the Bogling (frog) are drawn from hand-made SVGs (src/assets) instead of canvas paths.
+ * The Felid (cat), the Burrower (rat), the Bogling (frog) and the Delver (mole) are drawn from hand-made SVGs (src/assets) instead of canvas paths.
  * Each file is split into layers (tail, back hand, body, front hand) so the game can wag the tail,
  * hide a paw while it holds a weapon, and put masks and artifacts between the layers.
  * Other colours (bots, bosses, minions) are made by swapping the fur and belly palette.
@@ -7,6 +7,7 @@
 import felidSvg from '../assets/felid.svg?raw';
 import ratSvg from '../assets/rat.svg?raw';
 import frogSvg from '../assets/frog.svg?raw';
+import moleSvg from '../assets/mole.svg?raw';
 import { shade } from './critters';
 import type { CharacterLook } from '../data/types';
 
@@ -20,6 +21,10 @@ const ART: Partial<Record<CharacterLook['species'], SpeciesArt>> = {
     svg: frogSvg, body: '#78a84e', belly: '#f6edbd',
     palette: (body, belly) => ({ '#78a84e': body, '#bfe07f': shade(body, 50), '#5d8d54': shade(body, -18), '#41706c': shade(body, -42), '#33535f': shade(body, -62), '#f6edbd': belly, '#cfa997': shade(belly, -38) }),
   },
+  delver: {
+    svg: moleSvg, body: '#765f8c', belly: '#f0dccb',
+    palette: (body, belly) => ({ '#765f8c': body, '#b7a0cb': shade(body, 50), '#614d78': shade(body, -16), '#463a6e': shade(body, -36), '#3a2a50': shade(body, -55), '#f0dccb': belly, '#b898ac': shade(belly, -40) }),
+  },
   burrower: {
     svg: ratSvg, body: '#9094b0', belly: '#f1ebf2',
     palette: (body, belly) => ({ '#9094b0': body, '#c9cfe2': shade(body, 50), '#777a9e': shade(body, -22), '#5f5a8c': shade(body, -45), '#463a66': shade(body, -70), '#f1ebf2': belly, '#b9a8cc': shade(belly, -35) }),
@@ -28,6 +33,7 @@ const ART: Partial<Record<CharacterLook['species'], SpeciesArt>> = {
 /** the cat's and the rat's own colours, as drawn */
 export const FELID_BODY = ART.felid!.body, FELID_BELLY = ART.felid!.belly;
 export const RAT_BODY = ART.burrower!.body, RAT_BELLY = ART.burrower!.belly;
+export const MOLE_BODY = ART.delver!.body, MOLE_BELLY = ART.delver!.belly;
 export const FROG_BODY = ART.bogling!.body, FROG_BELLY = ART.bogling!.belly;
 
 type Layer = 'tail' | 'hand_back' | 'base' | 'hand_front';
@@ -86,6 +92,7 @@ function sprite(look: CharacterLook): Sprite | null {
 export function preloadSvgCritters(): void {
   sprite({ species: 'felid', body: FELID_BODY, belly: FELID_BELLY, size: 15 });
   sprite({ species: 'burrower', body: RAT_BODY, belly: RAT_BELLY, size: 15 });
+  sprite({ species: 'delver', body: MOLE_BODY, belly: MOLE_BELLY, size: 15 });
   sprite({ species: 'bogling', body: FROG_BODY, belly: FROG_BELLY, size: 15 });
 }
 
