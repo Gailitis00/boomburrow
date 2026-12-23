@@ -492,7 +492,8 @@ function paintBossExtras(g: CanvasRenderingContext2D, look: CharacterLook, _pose
 // ------------------------------------------------------------------ masks
 /** Head-gear, drawn on the head with contact shadows so it sits on the head instead of floating over it. */
 export function drawMask(g: CanvasRenderingContext2D, maskId: string, s: number, by: number, tint?: string): void {
-  if (drawSvgMaskAlone(g, maskId, s, by + s)) return;
+  // item icons pass their own colour: other masks that share this icon keep their old drawing
+  if ((!tint || tint === getItem(maskId)?.color) && drawSvgMaskAlone(g, maskId, s, by + s)) return;
   const it = getItem(maskId);
   const tc = tint ?? it?.color ?? '#888888';
   g.save();
