@@ -65,7 +65,7 @@
 .ar-frame { position: absolute; left: 9px; top: -6px; width: 102px; height: 102px; border: 6px solid var(--ink); border-radius: 50%; overflow: hidden; background: #ffe9b8; box-shadow: inset 0 0 0 5px #c98a50; }
 .ar-frame img { position: absolute; left: -7px; top: -5px; width: 104px; height: 104px; }
 .ar-name { position: absolute; left: 50%; top: 93px; transform: translateX(-50%); font-size: 21px; line-height: 24px; white-space: nowrap; color: var(--text); paint-order: stroke fill; -webkit-text-stroke: 6px var(--ink); }
-/* the map is brown ink on parchment; red ink marks how far you are */
+/* the map is brown ink on parchment; the bosses are coloured in, and red ink marks how far you are */
 .ar-node .ar-sketch { position: absolute; left: -9px; top: -31px; width: 138px; height: 138px; visibility: hidden; } .ar-node .ar-sketch.inked { visibility: visible; }
 .ar-node .ar-name { top: 97px; color: #5a3426; -webkit-text-stroke-color: #f0d9a4; }
 .ar-ring { position: absolute; left: 2px; top: -16px; width: 116px; height: 114px; border: 4px solid transparent; border-radius: 52% 48% 55% 45% / 48% 54% 46% 52%; }

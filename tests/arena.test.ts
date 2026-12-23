@@ -4,7 +4,7 @@ import { BOSS_NODES, BOSSES, BOSSES_PER_PAGE } from '../src/data/bosses';
 import { getItem } from '../src/data/items';
 import { newProfile } from '../src/rpg/profile';
 import { mapPoint, nodeUnlocked } from '../src/ui/bossMap';
-import { inkPixels, MAP_INK, MAP_PAPER } from '../src/render/inkPortrait';
+import { inkPixels, MAP_INK } from '../src/render/inkPortrait';
 import { repeatReward, trophyTime } from '../src/ui/arenaParts';
 
 describe('treasure map on the war table', () => {
@@ -51,12 +51,13 @@ describe('wanted poster', () => {
 });
 
 describe('ink sketches on the map', () => {
-  it('uses only the two colours of the map, with an outline, and leaves the outside clear', () => {
+  it('draws an ink outline, keeps the colours inside, and leaves the outside clear', () => {
     const W = 60, px = new Uint8ClampedArray(W * W * 4);
-    for (let y = 12; y < 48; y++) for (let x = 12; x < 48; x++) px.set(x < 30 ? [250, 220, 180, 255] : [90, 160, 80, 255], (y * W + x) * 4);
+    for (let y = 12; y < 48; y++) for (let x = 12; x < 48; x++) px.set([90, 160, 80, 255], (y * W + x) * 4);
     const out = inkPixels(px, W, W), seen = new Set<string>();
     for (let i = 0; i < out.length; i += 4) seen.add(out[i + 3] ? [...out.slice(i, i + 3)].join() : 'clear');
-    expect([...seen].sort()).toEqual([MAP_PAPER.join(), MAP_INK.join(), 'clear'].sort());
-    expect(out[3]).toBe(0);
+    expect(seen.has(MAP_INK.join()) && seen.has('clear')).toBe(true);
+    const [r, g, b] = out.slice((30 * W + 30) * 4);
+    expect(g).toBeGreaterThan(r); expect(g).toBeGreaterThan(b);
   });
 });

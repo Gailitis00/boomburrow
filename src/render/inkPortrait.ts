@@ -1,12 +1,12 @@
 /**
- * Portraits for the treasure map: a character's own picture, redrawn as a brown ink sketch on parchment.
- * Outlines stay solid ink, a line is drawn around the figure and wherever two colours meet, dark areas are hatched, and everything wobbles a little.
+ * Portraits for the treasure map: a character's own picture, redrawn by hand: brown ink lines filled in with coloured pencil.
+ * Outlines stay solid ink, a line is drawn around the figure and wherever two colours meet, the colours are laid on in slanting strokes, and everything wobbles a little.
  */
 
 /** The two colours of the map (same as in the drawing of the table and in arena.css). */
 export const MAP_PAPER = [240, 217, 164] as const, MAP_INK = [90, 52, 38] as const;
 
-/** RGBA pixels of a W x H picture → the same size in two colours (transparent stays transparent). */
+/** RGBA pixels of a W x H picture → the same size as a coloured sketch (transparent stays transparent). */
 export function inkPixels(src: Uint8ClampedArray, W: number, H: number): Uint8ClampedArray {
   const out = new Uint8ClampedArray(src.length), u = W / 300; // line sizes are for a 300px picture
   const at = (x: number, y: number) => (Math.min(H - 1, Math.max(0, Math.round(y))) * W + Math.min(W - 1, Math.max(0, Math.round(x)))) * 4;
@@ -19,12 +19,11 @@ export function inkPixels(src: Uint8ClampedArray, W: number, H: number): Uint8Cl
     const i = at(sx, sy), o = (y * W + x) * 4;
     if (src[i + 3] < 200) continue; // outside, or the soft shadow on the ground
     const outline = Math.abs(src[i] - 42) + Math.abs(src[i + 1] - 26) + Math.abs(src[i + 2] - 46) < 34;
-    const light = src[i] * 0.3 + src[i + 1] * 0.59 + src[i + 2] * 0.11;
-    const edge = !outline && (far(at(sx - r, sy), at(sx + r, sy)) > 125 || far(at(sx, sy - r), at(sx, sy + r)) > 125);
+    const edge = !outline && (far(at(sx - r, sy), at(sx + r, sy)) > 150 || far(at(sx, sy - r), at(sx, sy + r)) > 150);
     const rim = [[-1, 0], [1, 0], [0, -1], [0, 1]].some(([dx, dy]) => src[at(sx + dx * 4 * u, sy + dy * 4 * u) + 3] < 200);
-    const a = (X + Y) % 13, b = (X - Y + 1300) % 13;
-    const hatched = (light < 105 && a < 3.4) || (light < 48 && b < 3.4);
-    const c = outline || edge || rim || hatched ? MAP_INK : MAP_PAPER;
+    // coloured pencil: the paper shows through a little, and more between the strokes
+    const paper = (X + Y + 2 * Math.sin(X * 0.09)) % 11 < 3.2 ? 0.36 : 0.08;
+    const c = outline || edge || rim ? MAP_INK : MAP_PAPER.map((p, k) => { const v = Math.min(255, src[i + k] * 1.12 + 10); return v + (p - v) * paper; });
     out[o] = c[0]; out[o + 1] = c[1]; out[o + 2] = c[2]; out[o + 3] = 255;
   }
   return out;
@@ -32,7 +31,7 @@ export function inkPixels(src: Uint8ClampedArray, W: number, H: number): Uint8Cl
 
 const cache = new Map<string, string>();
 
-/** Turn the picture in this <img> into an ink sketch as soon as it has loaded. It has the class "inked" once that is done. */
+/** Turn the picture in this <img> into a coloured sketch as soon as it has loaded. It has the class "inked" once that is done. */
 export function inkImage(img: HTMLImageElement): HTMLImageElement {
   const known = cache.get(img.src);
   if (known) { img.src = known; img.classList.add('inked'); return img; }
