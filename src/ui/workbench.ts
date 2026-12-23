@@ -6,11 +6,12 @@
 import { getItem } from '../data/items';
 import { RECIPES } from '../data/recipes';
 import type { Item, Recipe } from '../data/types';
-import { craft, craftState, discardCrafted, usesText, type Pay } from '../rpg/shop';
+import { achievementsReady, craft, craftState, discardCrafted, usesText, type Pay } from '../rpg/shop';
 import { hadItem, owns } from '../rpg/progression';
 import { clear, h, toast } from './dom';
 import type { AppCtx } from './context';
 import { renderForge } from './forge';
+import { homeNav, type HomeTab } from './homeNav';
 import { shortestFit } from './numbers';
 import { hideTip } from './widgets';
 import { benchCard, cardRow, itemTip, payButtons } from './workbenchParts';
@@ -52,7 +53,8 @@ export function pathTip(inventory: AppCtx['profile']['inventory'], root: string)
 
 const from = (id: string): Recipe[] => RECIPES.filter((r) => r.inputs[0] === id);
 
-export function openWorkbench(ctx: AppCtx, onClose: () => void): void {
+/** `onClose` gets the Home screen the player picked, or nothing for the close button. */
+export function openWorkbench(ctx: AppCtx, onClose: (to?: HomeTab) => void): void {
   let tab: Tab = 'weapon';
   const picked: Partial<Record<Tab, string>> = {};
   let branch: string | null = null; // chosen upgrade when a weapon can go two ways
@@ -61,11 +63,13 @@ export function openWorkbench(ctx: AppCtx, onClose: () => void): void {
   const level = h('b', { class: 'wbs-level', title: 'Level' }), coins = h('b', { class: 'wbs-coins', title: 'Coins' }), gems = h('b', { class: 'wbs-gems', title: 'Gems' });
   const paper = h('div', { class: 'wbs-paper' });
   const strip = h('div', { class: 'wbs-tabs', role: 'tablist' });
+  const nav = h('div', {});
   const smith = document.importNode(new DOMParser().parseFromString(smithSvg, 'image/svg+xml').documentElement, true);
   smith.setAttribute('class', 'wbs-smith');
   const stage = h('div', { class: 'wbs' },
     h('img', { class: 'wbs-room', src: roomUrl, alt: '' }),
     h('div', { class: 'wbs-hud' }, level, coins, gems),
+    nav,
     h('button', { class: 'wbs-close', 'aria-label': 'Close', title: 'Close (Esc)', onclick: () => close() }),
     h('div', { class: 'wbs-panel' }, paper, strip),
     smith);
@@ -85,7 +89,7 @@ export function openWorkbench(ctx: AppCtx, onClose: () => void): void {
     for (const [k, v] of Object.entries({ left: -x / s, top: -y / s, right: 1280 - (W - x) / s, w: W / s, h: H / s })) stage.style.setProperty(`--${k}`, `${v}px`);
   };
   const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); close(); } };
-  const close = () => { hideTip(); root.remove(); window.removeEventListener('resize', fit); document.removeEventListener('keydown', esc, true); onClose(); };
+  const close = (to?: HomeTab) => { hideTip(); root.remove(); window.removeEventListener('resize', fit); document.removeEventListener('keydown', esc, true); onClose(to); };
 
   // ---- drawing ----
   const S = 122;
@@ -213,6 +217,7 @@ export function openWorkbench(ctx: AppCtx, onClose: () => void): void {
     level.textContent = String(p.level);
     shortestFit(coins, p.coins, 78);
     shortestFit(gems, p.gems, 54);
+    nav.replaceChildren(homeNav('workbench', achievementsReady(p), close)); // crafting can complete an achievement
     clear(strip);
     for (const [id, label] of TABS) strip.append(h('button', { class: `wbs-tab ${id === tab ? 'on' : ''}`, role: 'tab', 'data-tab': id, 'aria-selected': String(id === tab), onclick: () => { tab = id; branch = null; draw(); } }, label));
     clear(paper);

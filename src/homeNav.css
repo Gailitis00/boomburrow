@@ -1,0 +1,28 @@
+/* Picture buttons between the Home screens (src/ui/homeNav.ts). --nav = button size. */
+.home-nav { --nav: 54px; display: flex; gap: 8px; }
+.home-nav button { position: relative; flex: none; box-sizing: border-box; width: var(--nav); height: var(--nav); padding: 0; border: calc(var(--nav) * .09) solid #2a1a2e; border-radius: calc(var(--nav) * .28); cursor: pointer;
+  background: #a8683c; box-shadow: inset 0 calc(var(--nav) * -.1) 0 #74405a, inset 3px 3px 0 #d99a5c; }
+.home-nav img { position: absolute; left: 8%; top: 4%; width: 84%; height: 84%; pointer-events: none; }
+.home-nav button:hover { filter: brightness(1.12); }
+.home-nav button:active { transform: translateY(2px); }
+.home-nav button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+.home-nav button.on { cursor: default; filter: none; transform: none; background: #ffe58a; box-shadow: inset 0 calc(var(--nav) * -.1) 0 #f2a92f, inset 3px 3px 0 #fffbe0, 0 0 0 3px #ffe066, 0 0 16px 6px #ffc640; animation: home-nav-glow 1.6s ease-in-out infinite alternate; }
+@keyframes home-nav-glow { to { box-shadow: inset 0 calc(var(--nav) * -.1) 0 #f2a92f, inset 3px 3px 0 #fffbe0, 0 0 0 3px #fff0a0, 0 0 24px 11px #ffc640; } }
+.home-nav-dot { position: absolute; right: -9px; top: -9px; min-width: 20px; padding: 0 4px; box-sizing: border-box; border: 2px solid #2a1a2e; border-radius: 12px; background: #e8354a; color: #fff; font: 800 12px/17px system-ui, sans-serif; text-align: center; }
+@media (prefers-reduced-motion: reduce) { .home-nav button.on { animation: none; } }
+
+/* in the Home window: beside the close button */
+.modal.home .modal-head { gap: 14px; }
+.modal.home .modal-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.modal.home .modal-body { padding-top: 0; }
+.modal.home .modal-body > .tab-panel { border-top: 0; }
+@media (max-width: 620px) {
+  .modal.home .modal-head { padding: 10px; gap: 10px; }
+  .modal.home .modal-title { visibility: hidden; } /* no room: the glowing button says where you are */
+  .modal.home .home-nav { --nav: 38px; gap: 6px; }
+  .modal.home .home-nav button:not(.on) { box-shadow: inset 0 -4px 0 #74405a, inset 2px 2px 0 #d99a5c; }
+}
+@media (max-height: 480px) { .modal.home .modal-head { padding-top: 7px; padding-bottom: 7px; } .modal.home .home-nav { --nav: 40px; } }
+
+/* in the Workbench: same spot, in the corner of the window */
+.wbs .home-nav { position: absolute; z-index: 3; right: calc(var(--right) + 92px); top: calc(var(--top) + 17px); --nav: 56px; }

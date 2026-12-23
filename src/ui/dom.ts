@@ -45,7 +45,7 @@ export function modal(title: string, onClose?: () => void, cls = ''): { root: HT
 }
 
 /** Tab strip + panel. `render(id, panel)` fills the panel for the selected tab. */
-export function tabs<T extends string>(host: HTMLElement, list: [T, string][], start: T, render: (id: T, panel: HTMLElement) => void, badge?: (id: T) => string | number | null): { select: (id: T) => void; rerender: () => void } {
+export function tabs<T extends string>(host: HTMLElement, list: [T, string][], start: T, render: (id: T, panel: HTMLElement) => void): { select: (id: T) => void; rerender: () => void } {
   const strip = h('div', { class: 'tabs big' });
   const panel = h('div', { class: 'tab-panel' });
   host.append(strip, panel);
@@ -53,8 +53,7 @@ export function tabs<T extends string>(host: HTMLElement, list: [T, string][], s
   const draw = () => {
     clear(strip);
     for (const [id, label] of list) {
-      const b = badge?.(id);
-      strip.append(h('button', { class: `tab ${cur === id ? 'on' : ''}`, 'data-tab': id, onclick: () => { cur = id; draw(); } }, label, b ? h('span', { class: 'tab-badge' }, String(b)) : ''));
+      strip.append(h('button', { class: `tab ${cur === id ? 'on' : ''}`, 'data-tab': id, onclick: () => { cur = id; draw(); } }, label));
     }
     clear(panel);
     render(cur, panel);

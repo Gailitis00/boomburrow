@@ -1,6 +1,7 @@
-/** Home: Inventory, Workbench (a full screen of its own), Races, Achievements and Loadout. */
-import { modal, tabs } from './dom';
+/** Home: Weapons (inventory), Races, Wardrobe (loadout), Achievements and the Workshop (Workbench, a full screen of its own). */
+import { clear, h, modal } from './dom';
 import type { AppCtx } from './context';
+import { HOME_TABS, homeNav, type HomeTab } from './homeNav';
 import { renderInventory } from './inventory';
 import { openWorkbench } from './workbench';
 import { renderRaces } from './races';
@@ -8,21 +9,28 @@ import { renderAchievements } from './achievements';
 import { renderLoadout } from './loadout';
 import { achievementsReady } from '../rpg/shop';
 
-export type HomeTab = 'inventory' | 'workbench' | 'races' | 'achievements' | 'loadout';
-
 export function openHome(ctx: AppCtx, start: HomeTab = 'loadout'): void {
   const m = modal('Home', () => ctx.refresh(), 'home');
-  let last: HomeTab = start === 'workbench' ? 'loadout' : start; // where the Workbench returns to
-  const t = tabs<HomeTab>(m.body, [['inventory', 'Inventory'], ['workbench', 'Workbench'], ['races', 'Races'], ['achievements', 'Achievements'], ['loadout', 'Loadout']], start, (id, panel) => {
-    panel.dataset.room = id;
-    if (id === 'workbench') { openWorkbench(ctx, () => t.select(last)); return; }
+  const title = m.root.querySelector('.modal-title')!;
+  const nav = h('div', {});
+  title.after(nav);
+  const panel = h('div', { class: 'tab-panel' });
+  m.body.append(panel);
+  let last: HomeTab = 'loadout'; // where the Workbench returns to
+  const show = (id: HomeTab) => {
+    if (id === 'workbench') { openWorkbench(ctx, (to) => show(to ?? last)); return; }
     last = id;
+    title.textContent = HOME_TABS.find((t) => t.id === id)!.name;
+    nav.replaceChildren(homeNav(id, achievementsReady(ctx.profile), show));
+    clear(panel);
+    panel.dataset.room = id;
     if (id === 'inventory') renderInventory(panel, ctx);
     else if (id === 'races') renderRaces(panel, ctx);
-    else if (id === 'achievements') renderAchievements(panel, ctx, () => t.rerender());
+    else if (id === 'achievements') renderAchievements(panel, ctx, () => show('achievements'));
     else renderLoadout(panel, ctx);
-  }, (id) => (id === 'achievements' ? achievementsReady(ctx.profile) || null : null));
-  fitRoom(m.body.querySelector('.tab-panel') as HTMLElement);
+  };
+  show(start);
+  fitRoom(panel);
 }
 
 /**
