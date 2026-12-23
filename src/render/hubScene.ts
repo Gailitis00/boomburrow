@@ -51,7 +51,7 @@ export class HubScene {
   private key = '';
   private snow: { x: number; y: number; r: number; s: number; d: number }[] = [];
   hover: Building | null = null;
-  look: CharacterLook = { body: '#a8825a', belly: '#d9c7a4', species: 'burrower', size: 13 };
+  look: CharacterLook = { body: '#9094b0', belly: '#f1ebf2', species: 'burrower', size: 13 };
 
   draw(g: CanvasRenderingContext2D, w: number, h: number, dt: number): void {
     this.t += dt;

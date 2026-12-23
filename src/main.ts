@@ -1,5 +1,5 @@
 /** App entry: owns the profile, switches between hub and battle, runs the fixed-step loop. */
-import { preloadFelid } from './render/felidSprite';
+import { preloadSvgCritters } from './render/svgCritters';
 import './styles.css';
 import { loadProfile, purgeExpired, saveProfile } from './rpg/profile';
 import { spendBattleToken } from './rpg/tokens';
@@ -22,7 +22,7 @@ const g = canvas.getContext('2d')!;
 let profile: Profile = loadProfile();
 synth.enabled = profile.settings.sound;
 let battle: BattleView | null = null;
-preloadFelid();
+preloadSvgCritters();
 const hubScene = new HubScene();
 
 function resize() {

@@ -8,7 +8,7 @@ export const RACES: RaceDef[] = [
   { id: 'burrower', name: 'Burrower', unlockLevel: 1, cost: {}, stats: { hp: 20 }, abilities: [],
     passives: [{ id: 'knockback_resist', value: 0.15, text: '-15% knockback taken' }],
     perks: ['+20 HP', 'Steady footing: -15% knockback', 'The all-rounder every soldier starts as'],
-    look: { body: '#a8825a', belly: '#d9c7a4', species: 'burrower' }, lore: 'Hardy diggers of the ruin valleys.' },
+    look: { body: '#9094b0', belly: '#f1ebf2', species: 'burrower' }, lore: 'Hardy diggers of the ruin valleys.' },
   { id: 'felid', name: 'Felid', unlockLevel: 3, cost: { coins: 1200 }, stats: { critChance: 0.05, mobility: 0.1 }, abilities: ['wall_climb'],
     passives: [{ id: 'jump_bonus', value: 0.25, text: '+25% jump height' }],
     perks: ['Double-tap Jump to climb: walk on walls and ceilings', '+25% jump height', '+5% crit, +10% speed'],

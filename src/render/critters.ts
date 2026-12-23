@@ -4,7 +4,7 @@
  * layer and then lit as ONE object (key light, shadow side, rim light), so masks,
  * artifacts and fur share the same lighting and read as part of the body, not stickers.
  */
-import { drawFelidLayer, felidReady } from './felidSprite';
+import { drawSvgLayer, svgReady } from './svgCritters';
 import type { Character, CharacterLook } from '../data/types';
 import { getItem } from '../data/items';
 import { climbRotation } from '../physics/character';
@@ -167,7 +167,7 @@ function paintCritter(g: CanvasRenderingContext2D, look: CharacterLook, pose: Cr
   const hurt = (pose.hurt ?? 0) > 0;
 
   if (sp === 'drone') return paintDrone(g, look, pose);
-  if (sp === 'felid' && felidReady(look.body, look.belly)) return paintFelid(g, look, pose, s, by, bob);
+  if (svgReady(look)) return paintSvgCritter(g, look, pose, s, by, bob);
 
   // ---- behind the body: tails, wings
   const tailKind = sp === 'felid' ? 'thin' : sp === 'wyrmling' ? 'spiked' : sp === 'corvid' ? 'feather' : sp === 'bogling' || sp === 'stoneborn' || sp === 'mech' || sp === 'shadow' ? 'none' : sp === 'delver' ? 'thin' : 'fluffy';
@@ -351,18 +351,18 @@ function paintCritter(g: CanvasRenderingContext2D, look: CharacterLook, pose: Cr
   paintGear(g, look, pose, s, by, () => paw(g, look, s * 0.62, by + s * 0.5, s, -0.3));
 }
 
-/** The cat, from its SVG layers (see felidSprite.ts). */
-function paintFelid(g: CanvasRenderingContext2D, look: CharacterLook, pose: CritterPose, s: number, by: number, bob: number): void {
+/** The cat and the rat, from their SVG layers (see svgCritters.ts). */
+function paintSvgCritter(g: CanvasRenderingContext2D, look: CharacterLook, pose: CritterPose, s: number, by: number, bob: number): void {
   const o = { bob, tailWag: Math.sin(pose.t * 2.4) * 0.12 };
-  drawFelidLayer(g, 'tail', look.body, look.belly, s, o);
+  drawSvgLayer(g, 'tail', look, s, o);
   // the empty back paw sits behind the body (a paw holding an artifact is drawn in front)
-  if (!(look.artifact && !pose.holding)) drawFelidLayer(g, 'hand_back', look.body, look.belly, s, o);
-  drawFelidLayer(g, 'base', look.body, look.belly, s, o);
+  if (!(look.artifact && !pose.holding)) drawSvgLayer(g, 'hand_back', look, s, o);
+  drawSvgLayer(g, 'base', look, s, o);
   paintBossExtras(g, look, pose, s, by);
   g.lineWidth = Math.max(1.2, s * 0.1); g.strokeStyle = ink;
-  // the cat's far paw (right, at SVG 204,186) holds the artifact; its eyes sit a little further forward than the old cat's
-  const hand = { x: s * (204 - 128) / 82, y: bob + s * (186 - 236) / 82, paw: () => drawFelidLayer(g, 'hand_back', look.body, look.belly, s, o) };
-  paintGear(g, look, pose, s, by, () => drawFelidLayer(g, 'hand_front', look.body, look.belly, s, o), { hand, maskDx: s * 0.12 });
+  // the far paw (right, at SVG 204,186) holds the artifact; the eyes sit a little further forward than on the old drawings
+  const hand = { x: s * (204 - 128) / 82, y: bob + s * (186 - 236) / 82, paw: () => drawSvgLayer(g, 'hand_back', look, s, o) };
+  paintGear(g, look, pose, s, by, () => drawSvgLayer(g, 'hand_front', look, s, o), { hand, maskDx: s * 0.12 });
 }
 
 /** Worn mask, the artifact in the back paw, the resting front paw, and the frozen overlay. */
@@ -385,7 +385,7 @@ function paintGear(g: CanvasRenderingContext2D, look: CharacterLook, pose: Critt
 }
 
 export function pawColor(look: CharacterLook): string {
-  return look.species === 'stoneborn' ? '#6a665e' : look.species === 'bogling' ? shade(look.body, -10) : shade(look.body, -8);
+  return look.species === 'burrower' ? '#e2918f' : look.species === 'felid' ? shade(look.body, -32) : look.species === 'stoneborn' ? '#6a665e' : look.species === 'bogling' ? shade(look.body, -10) : shade(look.body, -8);
 }
 
 /** A small paw with two finger lines, centred at (x, y). */
@@ -792,6 +792,6 @@ export function portraitURL(look: CharacterLook, size = 64, zoom = 0.3): string 
   drawCritterBody(g, look, { facing: 1, t: 0 });
   const url = c.toDataURL();
   // the cat's SVG may still be loading: draw it again next time instead of keeping the stand-in
-  if (look.species !== 'felid' || felidReady(look.body, look.belly)) portraitCache.set(key, url);
+  if (look.species !== 'felid' && look.species !== 'burrower' || svgReady(look)) portraitCache.set(key, url);
   return url;
 }
