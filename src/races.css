@@ -1,0 +1,60 @@
+/* Races screen (src/ui/races.ts). The stage, close button and fonts come from workbench.css, the header bar from homeNav.css.
+   The sign and the board are drawn in perspective: whatever hangs on them leans by the same angle. */
+.rc-screen { background: #2a1a2e; }
+.rc-sign-art, .rc-board-art, .rc-barrel, .rc-hero, .rc-padlock, .rc-beam { position: absolute; pointer-events: none; }
+.rc-sign-art { left: 0; top: 90px; width: 400px; height: 600px; }
+.rc-board-art { left: 860px; top: 90px; width: 420px; height: 600px; }
+.rc-barrel { left: 470px; top: 390px; width: 340px; height: 210px; }
+
+/* middle: the character on the barrel, in the lamp's light */
+.rc-hero { left: 474px; top: 146px; width: 332px; height: 332px; filter: brightness(1.07) drop-shadow(0 0 13px #ffdf9ab0); }
+.rc-beam { left: 490px; top: 200px; width: 300px; height: 230px; background: linear-gradient(#ffe9a826, #ffe9a800); clip-path: polygon(43% 0, 57% 0, 100% 100%, 0 100%); mix-blend-mode: soft-light; }
+.rc-padlock { left: 598px; top: 456px; width: 84px; height: 84px; }
+.rc-padlock[hidden] { display: none; }
+.rc-name { position: absolute; left: 640px; top: 100px; min-width: 250px; height: 60px; margin: 0; padding: 0 28px; transform: translateX(-50%); border: 6px solid var(--ink); border-radius: 17px; background: var(--red); box-shadow: inset 0 -7px 0 var(--red-lo), inset 4px 4px 0 #ff9a8c, 0 5px 0 #14122c70;
+  font: inherit; font-size: 35px; line-height: 43px; letter-spacing: 1.5px; text-align: center; text-transform: uppercase; color: #fff8e2; paint-order: stroke fill; -webkit-text-stroke: 8px var(--ink); }
+.wbs .rc-arrow { position: absolute; left: 394px; top: 306px; width: 110px; height: 110px; }
+.wbs .rc-arrow.next { left: 776px; }
+.rc-arrow svg { display: block; width: 100%; height: 100%; filter: drop-shadow(0 5px 0 #14122c70); }
+.rc-arrow:hover { filter: brightness(1.1); } .rc-arrow:active { transform: scale(.93); }
+.rc-dots { position: absolute; left: 440px; top: 588px; width: 400px; display: flex; justify-content: center; }
+.wbs .rc-dots button { width: 30px; height: 30px; padding: 5px; }
+.rc-dots button::before { content: ""; display: block; width: 20px; height: 20px; border: 4px solid var(--ink); border-radius: 50%; background: #fbf0d6; }
+.rc-dots .locked::before { background: #8d899c; }
+.rc-dots .on::before { background: #ff5a4a; transform: scale(1.3); }
+.rc-play-row { position: absolute; left: 340px; top: 625px; width: 600px; display: flex; justify-content: center; }
+.wbs .rc-play { display: flex; align-items: center; justify-content: center; gap: 12px; min-width: 330px; height: 76px; padding: 0 28px 7px; border: 6px solid var(--ink); border-radius: 21px; background: var(--green); box-shadow: inset 0 -8px 0 var(--green-lo), inset 4px 4px 0 #c8f07a, 0 5px 0 #14122c70; font-size: 32px; letter-spacing: 1px; white-space: nowrap; color: #fff; paint-order: stroke fill; -webkit-text-stroke: 8px var(--ink); }
+.wbs .rc-play.on { background: #ffd052; box-shadow: inset 0 -8px 0 #d98a2c, inset 4px 4px 0 #fff0a8, 0 5px 0 #14122c70; }
+.wbs .rc-play:disabled, .wbs .rc-unlock.off { background: #9d98ab; box-shadow: inset 0 -8px 0 #6f6a82, inset 4px 4px 0 #c5c1d0, 0 5px 0 #14122c70; color: #ece9f2; }
+.rc-play:hover:not(:disabled), .rc-unlock:hover { filter: brightness(1.07); } .rc-play:active:not(:disabled), .rc-unlock:active { transform: translateY(2px); }
+.rc-play.on:hover { filter: none; } .rc-play.on:active { transform: none; }
+.rc-check { flex: none; width: 38px; height: 38px; } .rc-check svg { display: block; width: 100%; height: 100%; }
+
+/* left: level, price and UNLOCK on the hanging sign */
+.rc-sign { position: absolute; left: 86px; top: 184px; width: 246px; height: 315px; transform: skewY(-2.7deg); display: grid; grid-template-rows: 97px 110px 1fr; align-items: center; }
+.rc-level { display: flex; align-items: center; gap: 14px; padding-left: 8px; }
+.rc-level span { position: relative; flex: none; width: 82px; height: 82px; } .rc-level img { width: 100%; height: 100%; }
+.rc-level b { position: absolute; left: 0; right: 0; top: 29px; font-weight: 400; font-size: 33px; line-height: 36px; text-align: center; color: #fff8e2; paint-order: stroke fill; -webkit-text-stroke: 7px var(--ink); }
+.rc-level p { margin: 0; font-size: 25px; line-height: 28px; }
+.rc-level p, .rc-price > div { color: #fff8e2; paint-order: stroke fill; -webkit-text-stroke: 6px var(--ink); }
+.rc-price { text-align: center; }
+.rc-price > div { display: flex; align-items: center; justify-content: center; gap: 14px; font-size: 33px; line-height: 44px; }
+.rc-price span { display: flex; align-items: center; gap: 5px; } .rc-price img { width: 44px; height: 44px; }
+.rc-price small { display: block; margin-top: 3px; font-size: 17px; line-height: 20px; color: var(--ink); }
+.rc-sign .short, .rc-level.short p { color: #ff9486; }
+.wbs .rc-unlock { justify-self: center; width: 222px; height: 72px; padding-bottom: 7px; border: 6px solid var(--ink); border-radius: 19px; background: var(--green); box-shadow: inset 0 -8px 0 var(--green-lo), inset 4px 4px 0 #c8f07a, 0 5px 0 #14122c50; font-size: 32px; letter-spacing: 1px; color: #fff; paint-order: stroke fill; -webkit-text-stroke: 8px var(--ink); }
+.rc-owned { display: flex; align-items: center; justify-content: center; gap: 10px; font-size: 35px; letter-spacing: 1px; color: #fff8e2; paint-order: stroke fill; -webkit-text-stroke: 8px var(--ink); }
+.rc-owned .rc-check { width: 46px; height: 46px; }
+
+/* right: paper notes on the cork board */
+.rc-notes { position: absolute; left: 917px; top: 146px; width: 308px; height: 372px; display: flex; flex-direction: column; justify-content: space-evenly; }
+.rc-note { --lean: 2deg; --tilt: 0deg; --pin: var(--red); position: relative; display: flex; align-items: center; gap: 10px; min-height: 68px; padding: 9px 10px; border: 4px solid var(--ink); border-radius: 5px; background: #fff8e6; box-shadow: inset 0 -5px 0 #e3cc9c, 3px 5px 0 #6b3f3a80; transform: skewY(var(--lean)) rotate(var(--tilt)); }
+.rc-note::before { content: ""; position: absolute; left: 50%; top: -16px; width: 21px; height: 21px; margin-left: -10px; border: 4px solid var(--ink); border-radius: 50%; background: radial-gradient(circle at 33% 30%, #fff 0 2.5px, transparent 3px), var(--pin); box-shadow: 2px 3px 0 #2a1a2e50; }
+.rc-note img { flex: none; width: 48px; height: 48px; }
+.rc-note p { margin: 0; text-wrap: balance; font-size: 19px; line-height: 21px; color: #4c2c33; }
+.rc-note.title { --lean: .5deg; --tilt: -1.2deg; display: block; padding-top: 12px; text-align: center; background: #ffe9a8; box-shadow: inset 0 -5px 0 #e8b95c, 3px 5px 0 #6b3f3a80; }
+.rc-note.title p { font-size: 18px; line-height: 20px; }
+.rc-note.title b { font-weight: 400; font-size: 27px; line-height: 28px; letter-spacing: .5px; text-transform: uppercase; color: #b3262f; }
+.rc-note[data-i="1"] { --lean: 1.9deg; --tilt: 1.1deg; --pin: #4a9fe8; margin-left: 5px; }
+.rc-note[data-i="2"] { --lean: 3.2deg; --tilt: -1.3deg; --pin: var(--green); margin-right: 5px; }
+.rc-note[data-i="3"] { --lean: 4.3deg; --tilt: .8deg; --pin: #ffc02e; margin-left: 4px; }

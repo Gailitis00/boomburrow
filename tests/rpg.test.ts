@@ -110,10 +110,10 @@ describe('shop rules', () => {
     expect(createHero(p).ammo.plague_mortar).toBe(2);
     expect(craft(p, 'r_toxic_cluster').ok).toBe(false); // already done
   });
-  it('upgrades can be paid in gems: 50 coins = 1 gem, rounded up', () => {
-    expect(gemPrice(750)).toBe(15);
-    expect(gemPrice(751)).toBe(16);
-    const p = newProfile(); p.level = 8; p.coins = 0; p.gems = 14;
+  it('upgrades can be paid in gems: 100 coins = 1 gem, rounded up', () => {
+    expect(gemPrice(700)).toBe(7);
+    expect(gemPrice(701)).toBe(8);
+    const p = newProfile(); p.level = 8; p.coins = 0; p.gems = 7;
     p.inventory.cluster_mortar = { itemId: 'cluster_mortar', uses: 2 };
     expect(craftState(p, 'r_toxic_cluster')).toBe('funds');
     p.gems = 20;
@@ -121,7 +121,7 @@ describe('shop rules', () => {
     expect(craft(p, 'r_toxic_cluster', 'coins').ok).toBe(false);
     expect(p.gems).toBe(20);
     expect(craft(p, 'r_toxic_cluster', 'gems').ok).toBe(true);
-    expect(p.gems).toBe(5);
+    expect(p.gems).toBe(12);
     expect(p.coins).toBe(0);
     expect(p.inventory.toxic_cluster.uses).toBe(2);
   });
