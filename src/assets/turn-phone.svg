@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" stroke-linejoin="round" stroke-linecap="round">
+  <g id="phone" stroke="#2a1a2e">
+    <path d="M86 22 C106 19 150 19 170 22 C183 24 188 30 189 43 C191 90 191 166 189 213 C188 226 183 232 170 234 C150 237 106 237 86 234 C73 232 68 226 67 213 C65 166 65 90 67 43 C68 30 73 24 86 22 Z" fill="#e8483a" stroke-width="7"/>
+    <path d="M170 23 C182 25 186 31 187 43 C189 90 189 166 187 213 C186 225 182 231 170 233 C164 234 158 234 152 235 C168 231 173 224 174 212 C176 160 176 96 174 44 C173 32 168 25 152 21 Z" fill="#a82a48" stroke="none"/>
+    <path d="M78 52 C110 49 146 49 178 52 C180 100 180 156 178 204 C146 207 110 207 78 204 C76 156 76 100 78 52 Z" fill="#7cc4e8" stroke-width="5"/>
+    <path d="M114 36 L142 36" fill="none" stroke-width="6"/>
+    <path d="M120 221 C124 218 132 218 136 221 C138 224 134 227 128 227 C122 227 118 224 120 221 Z" fill="#ffe58a" stroke-width="3.5"/>
+    <path d="M77 44 C77 36 81 32 89 31" fill="none" stroke="#ffb09a" stroke-width="5"/>
+    <path d="M86 92 L122 58 M88 112 L108 93" fill="none" stroke="#d6f2ff" stroke-width="7"/>
+  </g>
+</svg>

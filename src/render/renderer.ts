@@ -56,7 +56,8 @@ export class BattleRenderer {
 
   draw(g: CanvasRenderingContext2D, view: ViewState): void {
     const b = this.b, cam = this.cam;
-    g.setTransform(1, 0, 0, 1, 0, 0);
+    // the caller scales to the screen's pixel density (2-3x on phones): build on that instead of resetting it
+    const screen = g.getTransform();
     this.parallax.draw(g, cam, this.time);
     const sx = b.shake ? (Math.random() - 0.5) * b.shake : 0;
     const sy = b.shake ? (Math.random() - 0.5) * b.shake : 0;
@@ -81,7 +82,7 @@ export class BattleRenderer {
     this.drawFloaters(g);
     if (view.debug) this.drawDebug(g, view);
 
-    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.setTransform(screen);
     this.drawHud(g, view);
   }
 
