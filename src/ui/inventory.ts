@@ -1,7 +1,7 @@
 /**
  * Inventory (Home > Weapons): a full screen of its own, in layers on one stage that is scaled to the window:
- * the armory room (SVG), the cabinet (SVG), and on top of it, in HTML, the weapons, their counts, the
- * details card and the "Equipped for battle" tray. Everything in HTML comes from the profile.
+ * the armory room (SVG), the cabinet (SVG), and on top of it, in HTML, the weapons, the details card
+ * and the "Equipped for battle" tray with its counts. Everything in HTML comes from the profile.
  */
 import { ITEMS, isWeapon, priceValue } from '../data/items';
 import type { Item } from '../data/types';
@@ -94,7 +94,7 @@ export function openInventory(ctx: AppCtx, onClose: (to?: HomeTab) => void): voi
       class: `inv-weapon ${it.id === selected ? 'sel' : ''}`, 'data-item': it.id, 'aria-label': `${it.name}, ${uses(it)}`,
       style: `left:${(i % COLS) * CELL_W}px;top:${Math.floor(i / COLS) * CELL_H}px`,
       onclick: () => select(it.id === selected ? null : it.id),
-    }, picture(it), weaponUses(ctx.profile, it.id) === -1 ? '' : count(it)); // no number = never runs out
+    }, picture(it));
 
   const slot = (it: Item | undefined): HTMLElement => {
     if (it) return h('button', { class: `inv-slot ${it.id === selected ? 'sel' : ''}`, 'data-item': it.id, 'aria-label': `Remove ${it.name}`, title: `Remove ${it.name}`, onclick: () => change(it.id, false) }, picture(it), count(it));
