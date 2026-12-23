@@ -4,7 +4,7 @@
  * layer and then lit as ONE object (key light, shadow side, rim light), so masks,
  * artifacts and fur share the same lighting and read as part of the body, not stickers.
  */
-import { drawSvgLayer, drawSvgMaskAlone, hasSvgMask, svgReady } from './svgCritters';
+import { drawSvgGear, drawSvgLayer, drawSvgMaskAlone, hasSvgMask, svgReady } from './svgCritters';
 import type { Character, CharacterLook } from '../data/types';
 import { getItem } from '../data/items';
 import { climbRotation } from '../physics/character';
@@ -410,6 +410,8 @@ function paintArtifact(g: CanvasRenderingContext2D, look: CharacterLook, s: numb
   // held in the back paw: icon first, then fingers over it. Shields are big and go in front of the paw.
   if (art.icon === 'core' || art.icon === 'core_titan') {
     drawPaw();
+    // template shields are drawn whole at the wearer's scale, grip on the front paw, bottom at the feet
+    if (hand && drawSvgGear(g, art.id, s, hand.y - s * (190 - 236) / 82)) return;
     g.save();
     // SVG characters: the shield's bottom edge rests at the feet
     // (a little smaller there, so it does not hide the eyes)

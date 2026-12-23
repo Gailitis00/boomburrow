@@ -19,6 +19,7 @@ import shamanSvg from '../assets/mask-shaman.svg?raw';
 import robotSvg from '../assets/mask-robot.svg?raw';
 import gasSvg from '../assets/mask-gas.svg?raw';
 import umbralSvg from '../assets/mask-umbral.svg?raw';
+import steelShieldSvg from '../assets/steel-shield.svg?raw';
 import { shade } from './critters';
 import type { CharacterLook } from '../data/types';
 
@@ -142,6 +143,7 @@ function sprite(look: CharacterLook): Sprite | null {
 /** Start loading the default cat and rat early so the first frame already has them. */
 export function preloadSvgCritters(): void {
   for (const id of Object.keys(SVG_MASKS)) drawSvgMaskAlone(document.createElement('canvas').getContext('2d')!, id, 15, 0);
+  for (const id of Object.keys(SVG_GEAR)) drawSvgGear(document.createElement('canvas').getContext('2d')!, id, 15, 0);
   sprite({ species: 'felid', body: FELID_BODY, belly: FELID_BELLY, size: 15 });
   sprite({ species: 'burrower', body: RAT_BODY, belly: RAT_BELLY, size: 15 });
   sprite({ species: 'delver', body: MOLE_BODY, belly: MOLE_BELLY, size: 15 });
@@ -174,17 +176,52 @@ export function svgReady(look: CharacterLook): boolean { return !!sprite(look); 
 
 /** A template mask on its own (item icons, and characters not drawn from an SVG), feet at `footY`. */
 const maskCache = new Map<string, { img: HTMLImageElement; ready: boolean }>();
-export function drawSvgMaskAlone(g: CanvasRenderingContext2D, id: string, s: number, footY: number): boolean {
-  if (!hasSvgMask(id) || typeof document === 'undefined') return false;
+
+/** Held gear drawn from template SVGs (weapon slot, pivot at the front paw), keyed by item id. */
+const SVG_GEAR: Record<string, string> = { heavy_core: steelShieldSvg };
+export const hasSvgGear = (id: string) => id in SVG_GEAR;
+
+function standalone(id: string, src: string) {
   let m = maskCache.get(id);
   if (!m) {
-    const doc = new DOMParser().parseFromString(stripMeta(SVG_MASKS[id]), 'image/svg+xml');
+    const doc = new DOMParser().parseFromString(stripMeta(src), 'image/svg+xml');
     doc.documentElement.setAttribute('width', String(256 * RES)); doc.documentElement.setAttribute('height', String(256 * RES));
     const entry = { img: new Image(), ready: false };
     entry.img.onload = () => { entry.ready = true; };
     entry.img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(doc));
     maskCache.set(id, entry); m = entry;
   }
+  return m;
+}
+
+/** Draw a gear SVG at the wearer's scale with the feet at (0, footY). */
+export function drawSvgGear(g: CanvasRenderingContext2D, id: string, s: number, footY: number): boolean {
+  if (!hasSvgGear(id) || typeof document === 'undefined') return false;
+  const m = standalone('gear:' + id, SVG_GEAR[id]);
+  if (!m.ready) return false;
+  const k = s / SVG_R;
+  g.save(); g.translate(0, footY); g.scale(k, k); g.translate(-SVG_FOOT.x, -SVG_FOOT.y);
+  g.drawImage(m.img, 0, 0, 256, 256);
+  g.restore();
+  return true;
+}
+
+/** Draw the viewBox rectangle (x, y, w, h) of a gear SVG into an S x S icon box. */
+export function drawSvgGearIcon(g: CanvasRenderingContext2D, id: string, box: [number, number, number, number], S: number): boolean {
+  if (!hasSvgGear(id) || typeof document === 'undefined') return false;
+  const m = standalone('gear:' + id, SVG_GEAR[id]);
+  if (!m.ready) return false;
+  const [x, y, w, h] = box, side = Math.max(w, h), pad = side * 0.04;
+  const k = S / (side + pad * 2);
+  g.save(); g.scale(k, k); g.translate(pad - x + (side - w) / 2, pad - y + (side - h) / 2);
+  g.drawImage(m.img, 0, 0, 256, 256);
+  g.restore();
+  return true;
+}
+
+export function drawSvgMaskAlone(g: CanvasRenderingContext2D, id: string, s: number, footY: number): boolean {
+  if (!hasSvgMask(id) || typeof document === 'undefined') return false;
+  const m = standalone(id, SVG_MASKS[id]);
   if (!m.ready) return false;
   const k = s / SVG_R;
   g.save(); g.translate(0, footY); g.scale(k, k); g.translate(-SVG_FOOT.x, -SVG_FOOT.y);

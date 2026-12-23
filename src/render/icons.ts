@@ -5,6 +5,8 @@
  */
 import type { IconKind, Item } from '../data/types';
 import { drawMask, roundRect, shade } from './critters';
+import { drawSvgGearIcon } from './svgCritters';
+import { getItem } from '../data/items';
 
 const ink = 'rgba(16,11,8,0.9)';
 
@@ -377,6 +379,7 @@ export function drawIcon(g: G, kind: IconKind, color: string, S: number): void {
       break;
     }
     case 'core': case 'core_titan': {
+      if (kind === 'core' && color === getItem('heavy_core')?.color && drawSvgGearIcon(g, 'heavy_core', [2, 102, 137, 136], S)) break;
       // shields: Heavy Shield (riveted iron) and Titan Shield (blue steel, gold trim, glowing heart-stone)
       shadowUnder(g, S);
       const titan = kind === 'core_titan';
