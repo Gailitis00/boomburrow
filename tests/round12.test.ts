@@ -6,7 +6,7 @@ import { PHYS } from '../src/physics/constants';
 import { computeStats } from '../src/rpg/progression';
 import { createHero } from '../src/game/factory';
 import { affixSlots, forgedStats, forgeReroll, forgeUpgrade, MAX_TIER, upgradeChance, upgradeCost } from '../src/rpg/forge';
-import { BOT_COUNTS, rollBots } from '../src/ui/bossMap';
+import { BOT_COUNTS, rollBots } from '../src/ui/arena';
 
 const bossFight = (bossId = 'scientist') => {
   const b = new Battle({ mode: 'boss', seed: 3, difficulty: 'medium', bossId }, newProfile());

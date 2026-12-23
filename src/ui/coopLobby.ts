@@ -1,18 +1,26 @@
-/** Arena > Co-op: create or join a room with a 5-letter code, pick a co-op boss, fight together. */
+/**
+ * Arena > Co-op: create or join a room with a 5-letter code, pick a co-op boss, fight together.
+ * Start: a stone plaque with the rules, two signboards and two characters. In a room: the room's board, the bosses and a wanted poster.
+ */
 import { BOSSES } from '../data/bosses';
 import { COOP_NODES, COOP_TROPHY_HOURS, coopUnlocked, type CoopNode } from '../data/coop';
 import { COOP_BOSS } from '../game/battle';
 import { getItem } from '../data/items';
 import { getRace } from '../data/races';
-import type { Profile, Reward } from '../data/types';
+import type { Profile } from '../data/types';
 import { CoopSession, netError, normCode, type NetMsg } from '../net/coop';
 import { portraitURL } from '../render/critters';
-import { iconURL } from '../render/icons';
 import { fightBlock } from '../rpg/tokens';
-import { repeatReward } from './bossMap';
+import { art, bossPortrait, repeatReward, rewardRow, trophyBox, whyNote } from './arenaParts';
+import { fitPoster } from './bossMap';
 import type { AppCtx } from './context';
 import { clear, h, toast } from './dom';
-import { coinImg, gemImg } from './widgets';
+import { uiPic } from './workbenchParts';
+import bannerUrl from '../assets/arena/banner.svg?url';
+import plaqueUrl from '../assets/arena/plaque.svg?url';
+import signUrl from '../assets/arena/signboard.svg?url';
+import roomBoardUrl from '../assets/arena/room-board.svg?url';
+import bossBoardUrl from '../assets/arena/boss-board.svg?url';
 
 interface Lobby { session: CoopSession; friend: Profile | null; host: Profile | null; bossId: string | null; status: string; started: boolean }
 let lobby: Lobby | null = null;
@@ -20,6 +28,8 @@ let redraw: (() => void) | null = null;
 let closeArena: (() => void) | null = null;
 
 const heroLook = (p: Profile) => ({ ...getRace(p.race).look, size: 15, mask: p.loadout.mask ?? undefined });
+const HERO_PX = 664, HERO_ZOOM = 0.232; // drawn at twice its size on the stage, so it stays sharp
+const figure = (side: 'left' | 'right', look: Parameters<typeof portraitURL>[0]): HTMLElement => art(`ar-buddy ${side}`, portraitURL(look, HERO_PX, HERO_ZOOM));
 
 /** Called when the arena closes: a lobby that never started is torn down. */
 export function leaveLobby(): void {
@@ -29,26 +39,20 @@ export function leaveLobby(): void {
   closeArena = null;
 }
 
-function rewardEl(r: Reward): HTMLElement {
-  return h('div', { class: 'reward-line' },
-    h('span', {}, coinImg(16), String(r.coins)), h('span', {}, `${r.xp} XP`),
-    r.gems ? h('span', {}, gemImg(16), String(r.gems)) : '',
-    ...Object.entries(r.materials).map(([m, n]) => h('span', { title: getItem(m)?.name ?? m }, h('img', { src: iconURL(getItem(m)!, 22), alt: '' }), `×${n}`)));
-}
-
 function playerCard(p: Profile, label: string): HTMLElement {
-  return h('div', { class: 'coop-player' }, h('img', { src: portraitURL(heroLook(p), 72), alt: '' }),
+  return h('div', { class: 'ar-player' }, h('span', {}, art('', portraitURL(heroLook(p), 200))),
     h('div', {}, h('small', {}, label), h('b', {}, p.name), h('small', {}, `Level ${p.level} ${getRace(p.race).name}`)));
 }
 
 export function renderCoop(host: HTMLElement, ctx: AppCtx, close: () => void): void {
-  const root = h('div', { class: 'coop-tab' });
+  const root = h('div', { class: 'ar-coop' });
   host.append(root);
   const draw = () => {
     clear(root);
+    root.classList.remove('guest');
     if (!lobby) drawStart(root, ctx);
     else if (lobby.session.role === 'host') drawHost(root, ctx, close);
-    else drawGuest(root);
+    else drawGuest(root, ctx);
   };
   redraw = draw;
   closeArena = close;
@@ -57,11 +61,11 @@ export function renderCoop(host: HTMLElement, ctx: AppCtx, close: () => void): v
 
 function drawStart(root: HTMLElement, ctx: AppCtx): void {
   const why = fightBlock(ctx.profile, 'coop');
-  const code = h('input', { class: 'code-input', maxlength: 5, placeholder: 'CODE', autocomplete: 'off', spellcheck: 'false' }) as HTMLInputElement;
+  const code = h('input', { class: 'ar-slate', 'aria-label': 'Room code', maxlength: 5, placeholder: 'CODE', autocomplete: 'off', spellcheck: 'false' }) as HTMLInputElement;
   code.addEventListener('input', () => { code.value = normCode(code.value); });
-  const status = h('div', { class: 'small center coop-status' });
-  const create = h('button', { class: 'btn big green', disabled: !!why }, 'Create room') as HTMLButtonElement;
-  const join = h('button', { class: 'btn big', disabled: !!why }, 'Join') as HTMLButtonElement;
+  const status = h('div', { class: 'ar-status', role: 'status' });
+  const create = h('button', { class: 'ar-btn', disabled: !!why }, 'CREATE ROOM') as HTMLButtonElement;
+  const join = h('button', { class: 'ar-btn', disabled: !!why }, 'JOIN') as HTMLButtonElement;
   create.onclick = async () => {
     create.disabled = join.disabled = true; status.textContent = 'Opening a room…';
     const ses = new CoopSession('host');
@@ -90,17 +94,21 @@ function drawStart(root: HTMLElement, ctx: AppCtx): void {
   join.onclick = doJoin;
   code.addEventListener('keydown', (e) => { if (e.key === 'Enter') void doJoin(); });
 
+  // your own character, and a friend of another kind
+  const me = heroLook(ctx.profile), friend = getRace(ctx.profile.race === 'felid' ? 'burrower' : 'felid').look;
   root.append(
-    h('div', { class: 'coop-intro' },
-      h('h3', {}, 'Fight bosses with a friend'),
+    art('ar-flag', bannerUrl), art('ar-flag right', bannerUrl),
+    figure('left', me), figure('right', { ...friend, size: 15 }),
+    art('ar-plaque-art', plaqueUrl),
+    h('div', { class: 'ar-plaque' },
+      h('h2', {}, 'Fight bosses with a friend'),
       h('p', {}, `Co-op bosses have ${COOP_BOSS.hp}× health, extra armor and hit ${Math.round((COOP_BOSS.damage - 1) * 100)}% harder. Turns go: host, friend, boss.`),
       h('p', {}, `A win pays 2.5× coins and XP, double gems, guaranteed rare materials, the boss's trophy mask for ${COOP_TROPHY_HOURS}h, and exclusive co-op masks you keep for good.`),
-      h('p', { class: 'small' }, 'Co-op v5. Each fight costs 1 battle token. One co-op boss win a day (co-op token). Both players need the game open in a normal browser tab.')),
-    h('div', { class: 'coop-cards' },
-      h('div', { class: 'coop-card' }, h('h4', {}, 'Host'), h('p', { class: 'small' }, 'Get a code and send it to your friend. You pick the boss.'), create),
-      h('div', { class: 'coop-card' }, h('h4', {}, 'Join'), h('p', { class: 'small' }, 'Type the code your friend sent you.'), h('div', { class: 'join-row' }, code, join))),
-    why ? h('div', { class: 'fight-block' }, why) : '',
-    status,
+      h('small', {}, 'Co-op v5. Each fight costs 1 battle token. One co-op boss win a day ', h('span', {}, '(co-op token).'), ' Both players need the game open in a normal browser tab.')),
+    art('ar-board-art host', signUrl), art('ar-board-art join', signUrl),
+    h('section', { class: 'ar-board host' }, h('h3', {}, 'HOST'), h('p', {}, 'Get a code and send it to your friend. You pick the boss.'), create),
+    h('section', { class: 'ar-board join' }, h('h3', {}, 'JOIN'), h('p', {}, 'Type the code your friend sent you.'), h('div', {}, code, join)),
+    why ? whyNote(why, 'coop') : status,
   );
 }
 
@@ -138,20 +146,20 @@ function drawHost(root: HTMLElement, ctx: AppCtx, close: () => void): void {
   const nodes = COOP_NODES;
   if (!l.bossId) l.bossId = (nodes.find((n) => coopUnlocked(p, n) && !(p.progress[n.id] ?? 0)) ?? nodes.find((n) => coopUnlocked(p, n)) ?? nodes[0]).bossId;
   const sel = nodes.find((n) => n.bossId === l.bossId)!;
-  const copy = h('button', { class: 'btn small', onclick: () => { void navigator.clipboard?.writeText(l.session.code).then(() => toast('Code copied', 'ok'), () => {}); } }, 'Copy');
-  const list = h('div', { class: 'coop-bosses' });
+  const list = h('div', { class: 'ar-bosses' });
   nodes.forEach((n, i) => {
     const def = BOSSES[n.bossId];
-    const open = coopUnlocked(p, n);
+    const open = coopUnlocked(p, n), times = p.progress[n.id] ?? 0;
     list.append(h('button', {
-      class: `coop-boss ${open ? '' : 'locked'} ${n.bossId === l.bossId ? 'sel' : ''}`, disabled: !open,
+      class: `${open ? '' : 'locked'} ${n.bossId === l.bossId ? 'on' : ''}`, disabled: !open, 'data-boss': n.bossId,
       title: open ? def.title : `Reach level ${n.requiredLevel} and beat co-op boss ${i} first`,
       onclick: () => { l.bossId = n.bossId; l.session.send({ t: 'lobby', host: p, bossId: n.bossId }); redraw?.(); },
-    }, h('img', { src: portraitURL({ body: def.body, belly: def.belly, species: def.species, size: 22, mask: def.maskId }, 56), alt: '' }),
-      h('span', {}, `${i + 1}. ${def.name}`), (p.progress[n.id] ?? 0) ? h('span', { class: 'x-mark' }, '✕') : '', n.exclusive ? h('span', { class: 'excl', title: 'Exclusive mask on first clear' }, '★') : ''));
+    }, h('span', { class: 'ar-frame' }, bossPortrait(def, '', 200)), h('span', { class: 'ar-name' }, `${i + 1}. ${def.name}`),
+      times ? h('i', { class: 'done', title: `Defeated ×${times}` }, '✕') : '', n.exclusive ? h('i', { class: 'star', title: 'Exclusive mask on first clear' }, '★') : '',
+      open ? '' : h('span', { class: 'ar-lock' }, uiPic('ui-lock', ''))));
   });
   const why = fightBlock(p, 'coop');
-  const start = h('button', { class: 'btn big green', disabled: !l.friend || !!why || !coopUnlocked(p, sel), onclick: () => {
+  const start = h('button', { class: 'ar-btn red', disabled: !l.friend || !!why || !coopUnlocked(p, sel), onclick: () => {
     if (!l.friend) return;
     l.started = true;
     const setup = { mode: 'boss' as const, bossId: sel.bossId, difficulty: 'medium' as const, seed: (Math.random() * 1e9) | 0, coop: { guest: l.friend } };
@@ -159,45 +167,53 @@ function drawHost(root: HTMLElement, ctx: AppCtx, close: () => void): void {
     lobby = null;
     close();
     ctx.startBattle(setup, { session: ses, guestHeroId: '' });
-  } }, 'Start fight');
+  } }, 'START FIGHT');
   root.append(
-    h('div', { class: 'coop-room' },
-      h('div', { class: 'code-box' }, h('small', {}, 'Room code'), h('b', { class: 'code' }, l.session.code), copy),
-      h('div', { class: 'coop-team' }, playerCard(p, 'You (host)'), l.friend ? playerCard(l.friend, 'Friend') : h('div', { class: 'coop-player waiting' }, h('div', { class: 'spinner' }), h('small', {}, 'Send the code to your friend'))),
-      h('div', { class: 'small center coop-status' }, l.status),
-      h('div', { class: 'small center coop-status' }, `Direct: ${l.session.info.direct}. Backup relay: ${l.session.info.relay}. (co-op v5)`)),
-    h('div', { class: 'coop-pick' },
-      list,
-      coopSide(sel, (p.progress[sel.id] ?? 0) > 0),
-    ),
-    h('div', { class: 'fight-wrap' }, start, why ? h('div', { class: 'fight-block' }, why) : h('div', { class: 'small center' }, l.friend ? 'Costs 1 battle token each. A win uses the co-op token for today.' : 'Waiting for your friend to join.')),
-    h('button', { class: 'btn', onclick: () => { l.session.close(); lobby = null; redraw?.(); } }, 'Close room'),
-  );
+    ...roomBoard(l, 'Room code', playerCard(p, 'You (host)'), l.friend ? playerCard(l.friend, 'Friend') : waiting('Send the code to your friend'), 'CLOSE ROOM'),
+    art('ar-bosses-art', bossBoardUrl), list,
+    coopPoster(sel, (p.progress[sel.id] ?? 0) > 0, h('div', { class: 'ar-fight' }, start,
+      why ? whyNote(why, 'coop') : h('div', { class: 'ar-cost' }, l.friend ? 'Costs 1 battle token each. A win uses the co-op token for today.' : 'Waiting for your friend to join.'))));
+  fitPosterIn(root);
 }
 
-function coopSide(n: CoopNode, beaten = false): HTMLElement {
-  const def = BOSSES[n.bossId];
+const waiting = (text: string): HTMLElement => h('div', { class: 'ar-player waiting' }, h('span', {}, '?'), h('div', {}, h('small', {}, text)));
+
+/** The board on the left while you are in a room: the code on a slate, both players, the connection, and the way out. */
+function roomBoard(l: Lobby, title: string, one: HTMLElement, two: HTMLElement, leave: string): HTMLElement[] {
+  const copy = h('button', { class: 'ar-btn small', onclick: () => { void navigator.clipboard?.writeText(l.session.code).then(() => toast('Code copied', 'ok'), () => {}); } }, 'COPY');
+  return [art('ar-room-art', roomBoardUrl), h('section', { class: 'ar-room' },
+    h('h3', {}, title), h('div', { class: 'ar-code' }, h('b', { class: 'ar-slate' }, l.session.code), copy),
+    one, two,
+    h('p', { role: 'status' }, l.status), h('small', {}, `Direct: ${l.session.info.direct}. Backup relay: ${l.session.info.relay}. (co-op v5)`),
+    h('button', { class: 'ar-btn small grey', onclick: () => { l.session.close(); lobby = null; redraw?.(); } }, leave))];
+}
+
+function fitPosterIn(root: HTMLElement): void {
+  const el = root.querySelector<HTMLElement>('.ar-poster');
+  if (el) fitPoster(el);
+}
+
+function coopPoster(n: CoopNode, beaten: boolean, action: HTMLElement | string): HTMLElement {
+  const def = BOSSES[n.bossId], mask = getItem(def.maskId)!;
   const ex = n.exclusive ? getItem(n.exclusive) : null;
-  return h('div', { class: 'coop-side' },
-    h('img', { class: 'boss-portrait', src: portraitURL({ body: def.body, belly: def.belly, species: def.species, size: 22, mask: def.maskId }, 120), alt: '' }),
-    h('h3', {}, `${def.name} (co-op)`), h('div', { class: 'subtitle' }, def.title),
-    h('div', { class: 'small center' }, `${Math.round((def.baseHp + (getItem(def.maskId)?.stats.hp ?? 0)) * COOP_BOSS.hp)} HP · +${COOP_BOSS.armor} armor · level ${n.requiredLevel}+`),
-    h('h4', {}, 'Victory reward (each player)'), rewardEl(beaten ? repeatReward(n.reward) : n.reward),
-    beaten ? h('div', { class: 'small repeat-note' }, 'Already beaten: half rewards, no gems. The mask is the same.') : '',
-    h('div', { class: 'small' }, `${getItem(def.maskId)?.name} for ${COOP_TROPHY_HOURS}h`),
-    ex ? h('div', { class: 'trophy' }, h('img', { src: iconURL(ex, 64), alt: '' }), h('div', {}, h('b', {}, `First clear: ${ex.name}`), h('small', {}, ex.passiveEffect?.text ?? ''), h('small', {}, 'Co-op exclusive, yours for good'))) : '',
-  );
+  return h('div', { class: 'ar-poster' },
+    h('h2', {}, 'WANTED'),
+    h('div', { class: 'ar-who' }, h('div', { class: 'ar-photo' }, bossPortrait(def, '', 420)),
+      h('div', {}, h('h3', {}, def.name), h('em', {}, def.title), h('small', {}, `${Math.round((def.baseHp + (mask.stats.hp ?? 0)) * COOP_BOSS.hp)} HP`), h('small', {}, `+${COOP_BOSS.armor} armor · level ${n.requiredLevel}+`))),
+    h('h4', {}, 'Victory reward (each player)'), rewardRow(beaten ? repeatReward(n.reward) : n.reward),
+    beaten ? h('small', { class: 'ar-again' }, 'Already beaten: half rewards, no gems. The mask is the same.') : '',
+    trophyBox(mask, `Trophy: ${mask.name}`, mask.passiveEffect?.text ?? mask.description, `Yours for ${COOP_TROPHY_HOURS}h`),
+    ex ? trophyBox(ex, `First clear: ${ex.name}`, ex.passiveEffect?.text ?? '', 'Co-op exclusive, yours for good') : '',
+    action);
 }
 
-function drawGuest(root: HTMLElement): void {
+function drawGuest(root: HTMLElement, ctx: AppCtx): void {
   const l = lobby!;
   const n = l.bossId ? COOP_NODES.find((x) => x.bossId === l.bossId) : null;
   root.append(
-    h('div', { class: 'coop-room' },
-      h('div', { class: 'code-box' }, h('small', {}, 'Room'), h('b', { class: 'code' }, l.session.code)),
-      h('div', { class: 'coop-team' }, l.host ? playerCard(l.host, 'Host') : h('div', { class: 'coop-player waiting' }, h('div', { class: 'spinner' }))),
-      h('div', { class: 'small center coop-status' }, l.status)),
-    n ? h('div', { class: 'coop-pick guest' }, coopSide(n)) : '',
-    h('button', { class: 'btn', onclick: () => { l.session.close(); lobby = null; redraw?.(); } }, 'Leave room'),
-  );
+    ...roomBoard(l, 'Room', l.host ? playerCard(l.host, 'Host') : waiting('Waiting for the host'), playerCard(ctx.profile, 'You'), 'LEAVE ROOM'),
+    ...(l.host ? [figure('left', heroLook(l.host))] : []), figure('right', heroLook(ctx.profile)),
+    n ? coopPoster(n, false, h('div', { class: 'ar-cost' }, 'The host picks the boss and starts the fight.')) : '');
+  root.classList.add('guest');
+  fitPosterIn(root);
 }
