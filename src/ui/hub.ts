@@ -52,21 +52,36 @@ function el<K extends keyof SVGElementTagNameMap>(tag: K, attrs: Record<string, 
   return e;
 }
 
-const short = (n: number) => n >= 1e6 ? `${+(n / 1e6).toFixed(n < 1e7 ? 1 : 0)}M` : n >= 1e5 ? `${Math.floor(n / 1e3)}K` : n.toLocaleString('en-US');
+/** Ways to write a number, longest first: 99,981 → 99.9K → 99K. */
+function forms(n: number): string[] {
+  const out = [n.toLocaleString('en-US')];
+  for (const [d, u] of [[1e3, 'K'], [1e6, 'M'], [1e9, 'B']] as const) {
+    if (n < d) break;
+    const v = Math.floor(n / d * 10) / 10;
+    if (v < 1000) out.push(`${v}${u}`);
+    if (Math.floor(n / d) < 1000) out.push(`${Math.floor(n / d)}${u}`);
+  }
+  return [...new Set(out)];
+}
 
-/** Replace a drawn example number with a live one, squeezed to fit its panel. */
-function setValue(svg: SVGSVGElement, id: string, value: string, cx: number, cy: number, size: number, maxW: number) {
+const VALUE_SIZE = 46; // one size for every counter, letters never squeezed
+const fitters: (() => void)[] = [];
+
+/** Replace a drawn example number with a live one: the longest form that fits its panel at natural width. */
+function setValue(svg: SVGSVGElement, id: string, n: number, cx: number, cy: number, maxW: number) {
   const g = svg.getElementById(id) as SVGGElement | null;
   if (!g) return;
   g.replaceChildren();
-  const est = value.length * size * 0.6;
-  const attrs: Record<string, string | number> = {
-    x: cx, y: cy, 'text-anchor': 'middle', 'dominant-baseline': 'central', 'font-size': size, 'font-weight': 900,
+  const t = el('text', {
+    x: cx, y: cy, 'text-anchor': 'middle', 'dominant-baseline': 'central', 'font-size': VALUE_SIZE, 'font-weight': 900,
     'font-family': "'Baloo 2', 'Arial Rounded MT Bold', 'Trebuchet MS', system-ui, sans-serif",
-    fill: '#fff8e2', stroke: '#2a1a2e', 'stroke-width': size * 0.2, 'paint-order': 'stroke', 'stroke-linejoin': 'round',
-  };
-  if (est > maxW) { attrs.textLength = maxW; attrs.lengthAdjust = 'spacingAndGlyphs'; }
-  g.append(el('text', attrs, value));
+    fill: '#fff8e2', stroke: '#2a1a2e', 'stroke-width': VALUE_SIZE * 0.2, 'paint-order': 'stroke', 'stroke-linejoin': 'round',
+  }, String(n));
+  g.append(t);
+  const options = forms(n);
+  fitters.push(() => {
+    for (const f of options) { t.textContent = f; if (t.getComputedTextLength() <= maxW) return; }
+  });
 }
 
 /** The player's own animal and gear, drawn by the game's renderer into an image standing on the arena ledge. */
@@ -144,9 +159,10 @@ export function renderHub(root: HTMLElement, ctx: AppCtx): void {
   svg.setAttribute('role', 'img');
   svg.setAttribute('aria-label', 'Village: Arena, Shop and Home');
 
-  setValue(svg, 'level_value', String(p.level), 82, 87, p.level >= 100 ? 40 : 50, 66);
-  setValue(svg, 'coin_value', short(p.coins), 322, 80, 46, 104);
-  setValue(svg, 'gem_value', short(p.gems), 562, 80, 46, 66);
+  fitters.length = 0;
+  setValue(svg, 'level_value', p.level, 82, 85, 64);
+  setValue(svg, 'coin_value', p.coins, 330, 80, 134);
+  setValue(svg, 'gem_value', p.gems, 571, 80, 80);
   svg.getElementById('level_badge')?.prepend(el('title', {}, `Level ${p.level}: ${p.xp}/${xpToNext(p.level)} XP`));
   svg.getElementById('coin_counter')?.prepend(el('title', {}, `Coins: ${p.coins.toLocaleString('en-US')}`));
   svg.getElementById('gem_counter')?.prepend(el('title', {}, `Gems (rare): ${p.gems.toLocaleString('en-US')}`));
@@ -170,4 +186,7 @@ export function renderHub(root: HTMLElement, ctx: AppCtx): void {
   }
 
   root.append(svg, fxLayer(svg));
+  const fit = () => fitters.forEach((f) => f());
+  fit();
+  document.fonts?.ready.then(fit);
 }
