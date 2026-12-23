@@ -28,7 +28,7 @@ export const RACES: RaceDef[] = [
   { id: 'corvid', name: 'Corvid', unlockLevel: 12, cost: { coins: 3400, gems: 7 }, stats: { critChance: 0.1, damage: 0.05 }, abilities: ['glide'],
     passives: [{ id: 'aim_assist', value: 1, text: 'Longer trajectory preview' }],
     perks: ['Glides: hold Up in the air to fall slowly', '+10% crit, +5% damage', 'Longer aim preview'],
-    look: { body: '#2e3038', belly: '#6a6e7a', species: 'corvid' }, lore: 'Sharp-eyed scouts of the high spires.' },
+    look: { body: '#454d70', belly: '#b3bedb', species: 'corvid' }, lore: 'Sharp-eyed scouts of the high spires.' },
   { id: 'wyrmling', name: 'Wyrmling', unlockLevel: 15, cost: { coins: 4500, gems: 12 }, stats: { damage: 0.1, hp: 20 }, abilities: ['flight'],
     passives: [{ id: 'burn_resist', value: 0.5, text: '50% fire protection' }],
     perks: ['Flies: hold Up for 2.5 s of flight every turn', '+50% fire protection', '+10% damage, +20 HP'],
