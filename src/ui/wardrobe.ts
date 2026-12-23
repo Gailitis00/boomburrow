@@ -41,7 +41,7 @@ export const hoursLeft = (expiresAt: number, now = Date.now()): string => `${Mat
 const CROSS = '<svg viewBox="0 0 28 28" fill="none" stroke-linecap="round"><path d="M5 5L23 23M23 5L5 23" stroke="#2a1a2e" stroke-width="12"/><path d="M5 5L23 23M23 5L5 23" stroke="#fff" stroke-width="6"/></svg>';
 const arrowSvg = (d: string, lit: string) => `<svg viewBox="0 0 44 44" stroke-linejoin="round" stroke-linecap="round"><path d="${d}" fill="currentColor" stroke="#2a1a2e" stroke-width="7"/><path d="${lit}" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="4"/></svg>`;
 const PREV = arrowSvg('M34 6V38L8 22Z', 'M28 15L18 21'), NEXT = arrowSvg('M10 6V38L36 22Z', 'M15 15V25');
-const HERO_PX = 832, HERO_ZOOM = 0.232; // drawn at twice its size on the stage, so it stays sharp
+const HERO_PX = 664, HERO_ZOOM = 0.232; // drawn at twice its size on the stage, so it stays sharp
 
 /** The page each cabinet was left on. */
 const pages = { mask: 0, artifact: 0 };
