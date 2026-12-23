@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Boomburrow animation test</title>
+    <meta name="claude:search" content="A test page for the character animations of the cartoon artillery game Boomburrow. A cat, a rat and a frog stand side by side on a grassy hill, with buttons for walk, jump, backflip, taking damage, low HP and idle. You can put masks and held items on them, slow the motion down, turn them around, and bring in all seven characters." />
+  </head>
+  <body>
+    <main>
+      <canvas id="stage" aria-label="The characters"></canvas>
+      <section id="panel" aria-label="Animation controls">
+        <div class="moves" id="moves"></div>
+        <div class="extras">
+          <label>Mask <select id="mask"></select></label>
+          <label>Item <select id="item"></select></label>
+          <label>Speed <select id="speed"><option value="1">Normal</option><option value="0.5">Half</option><option value="0.2">Slow motion</option></select></label>
+          <button id="turn" aria-pressed="false">Face left</button>
+          <button id="everyone" aria-pressed="false">All seven</button>
+        </div>
+      </section>
+    </main>
+    <script type="module" src="/src/anim/testPage.ts"></script>
+  </body>
+</html>
