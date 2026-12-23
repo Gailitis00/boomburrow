@@ -641,7 +641,6 @@ details.admin summary { cursor: pointer; font-family: var(--serif); letter-spaci
 .shelf-arrow:hover:not(:disabled) { transform: translateY(-1px); background: linear-gradient(#72e46a, #34a034); }
 .shelf-arrow:active:not(:disabled) { transform: translateY(3px); box-shadow: inset 0 3px 0 rgba(220,255,200,.4), 0 1px 0 #1a3a0a; }
 .shelf-arrow:disabled { opacity: .35; cursor: default; }
-.big-shelf { width: min(900px, 100%); }
 
 /* centre stage: spotlight, the hero, and a round patch of ground */
 .lo-stage { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; padding-bottom: 6px; min-height: 420px; }

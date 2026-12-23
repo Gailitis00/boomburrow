@@ -1,8 +1,8 @@
-/** Home: Weapons (inventory), Races, Wardrobe (loadout), Achievements and the Workshop (Workbench, a full screen of its own). */
+/** Home: Races, Wardrobe (loadout) and Achievements, plus two full screens of their own: Weapons (inventory) and the Workshop (Workbench). */
 import { clear, h, modal } from './dom';
 import type { AppCtx } from './context';
 import { HOME_TABS, homeNav, type HomeTab } from './homeNav';
-import { renderInventory } from './inventory';
+import { openInventory } from './inventory';
 import { openWorkbench } from './workbench';
 import { renderRaces } from './races';
 import { renderAchievements } from './achievements';
@@ -16,16 +16,16 @@ export function openHome(ctx: AppCtx, start: HomeTab = 'loadout'): void {
   title.after(nav);
   const panel = h('div', { class: 'tab-panel' });
   m.body.append(panel);
-  let last: HomeTab = 'loadout'; // where the Workbench returns to
+  let last: HomeTab = 'loadout'; // where the full screens return to
   const show = (id: HomeTab) => {
     if (id === 'workbench') { openWorkbench(ctx, (to) => show(to ?? last)); return; }
+    if (id === 'inventory') { openInventory(ctx, (to) => show(to ?? last)); return; }
     last = id;
     title.textContent = HOME_TABS.find((t) => t.id === id)!.name;
     nav.replaceChildren(homeNav(id, achievementsReady(ctx.profile), show));
     clear(panel);
     panel.dataset.room = id;
-    if (id === 'inventory') renderInventory(panel, ctx);
-    else if (id === 'races') renderRaces(panel, ctx);
+    if (id === 'races') renderRaces(panel, ctx);
     else if (id === 'achievements') renderAchievements(panel, ctx, () => show('achievements'));
     else renderLoadout(panel, ctx);
   };

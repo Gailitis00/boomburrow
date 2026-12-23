@@ -95,7 +95,7 @@ interface BossDef { id; name; title; baseHp; armor; damageMult; maskId; weapons;
 interface BossNode { id; bossId; x; y; requires?; requiredLevel; reward }
 interface Profile { version; level; xp; statPoints; allocated; race; races; achievements; stats; coins; gems; materials;
   inventory: Record<id, { itemId; expiresAt? /* 24h boss masks */ }>;
-  loadout: { mask; artifact; quickBar: [up to 8] }; progress: Record<nodeId, wins>; settings; stats }
+  loadout: { mask; artifact; quickBar: [up to 7] }; progress: Record<nodeId, wins>; settings; stats }
 ```
 
 ## How the main systems work

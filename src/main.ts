@@ -2,6 +2,7 @@
 import { preloadSvgCritters } from './render/svgCritters';
 import './styles.css';
 import './workbench.css';
+import './inventory.css';
 import './homeNav.css';
 import './homeUpright.css';
 import { loadProfile, purgeExpired, saveProfile } from './rpg/profile';
