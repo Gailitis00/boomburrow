@@ -134,8 +134,8 @@ export function respec(p: Profile): Result {
 export type CraftState = 'ok' | 'owned' | 'branch' | 'level' | 'inputs' | 'funds';
 export type Pay = 'coins' | 'gems';
 
-/** Workbench prices can be paid in gems instead: 50 coins = 1 gem, rounded up. */
-export const COINS_PER_GEM = 50;
+/** Workbench prices can be paid in gems instead: 100 coins = 1 gem, rounded up. */
+export const COINS_PER_GEM = 100;
 export const gemPrice = (coins: number): number => Math.ceil(coins / COINS_PER_GEM);
 export const canPay = (p: Profile, coins: number, pay: Pay): boolean => (pay === 'coins' ? p.coins >= coins : p.gems >= gemPrice(coins));
 
