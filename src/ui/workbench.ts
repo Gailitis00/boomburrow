@@ -53,10 +53,10 @@ export function pathTip(inventory: AppCtx['profile']['inventory'], root: string)
 
 const from = (id: string): Recipe[] => RECIPES.filter((r) => r.inputs[0] === id);
 
-/** `onClose` gets the Home screen the player picked, or nothing for the close button. */
-export function openWorkbench(ctx: AppCtx, onClose: (to?: HomeTab) => void): void {
+/** `onClose` gets the Home screen the player picked, or nothing for the close button. `weapon` = the upgrade path to show first. */
+export function openWorkbench(ctx: AppCtx, onClose: (to?: HomeTab) => void, weapon?: string): void {
   let tab: Tab = 'weapon';
-  const picked: Partial<Record<Tab, string>> = {};
+  const picked: Partial<Record<Tab, string>> = weapon ? { weapon } : {};
   let branch: string | null = null; // chosen upgrade when a weapon can go two ways
   let scroll: Partial<Record<Tab, number>> = {};
 

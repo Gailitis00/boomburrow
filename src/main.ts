@@ -7,6 +7,7 @@ import './achievements.css';
 import './homeNav.css';
 import './wardrobe.css';
 import './races.css';
+import './shop.css';
 import './turnPhone.css';
 import { loadProfile, purgeExpired, saveProfile } from './rpg/profile';
 import { spendBattleToken } from './rpg/tokens';

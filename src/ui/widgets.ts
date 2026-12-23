@@ -1,33 +1,7 @@
-/** Shared UI widgets: item cards, cost labels, stat tables, tooltips. */
-import type { Cost, Item, Profile, StatBlock } from '../data/types';
-import { priceGrade } from '../data/items';
+/** Shared UI widgets: stat tables, currency icons, tooltips. */
+import type { Item, StatBlock } from '../data/types';
 import { h } from './dom';
 import { iconURL } from '../render/icons';
-import { canAfford } from '../rpg/shop';
-
-export function costEl(c: Cost, p: Profile): HTMLElement {
-  const ok = canAfford(p, c);
-  const parts: (HTMLElement | string)[] = [];
-  if (c.coins) parts.push(coinImg(16), String(c.coins), ' ');
-  if (c.gems) parts.push(gemImg(16), String(c.gems), ' ');
-  if (!parts.length) parts.push('Free');
-  return h('span', { class: `cost ${ok ? 'ok' : 'no'}` }, ...parts);
-}
-
-export function itemCard(it: Item, p: Profile, opts: { badge?: string; onclick?: () => void; selected?: boolean; dim?: boolean; showCost?: boolean; owned?: boolean } = {}): HTMLElement {
-  const lvlLocked = p.level < it.requiredLevel && !opts.owned;
-  return h('button', {
-    class: `card ${opts.selected ? 'sel' : ''} ${opts.dim || lvlLocked ? 'dim' : ''} ${opts.owned ? 'owned' : ''}`,
-    onclick: opts.onclick as EventListener,
-    'data-item': it.id,
-  },
-    it.category === 'weapon' ? h('div', { class: 'grade' }, priceGrade(it)) : '',
-    h('img', { src: iconURL(it, 128), alt: '' }),
-    h('div', { class: 'nm' }, it.name),
-    opts.badge ? h('div', { class: 'badge' }, opts.badge) : '',
-    opts.owned ? h('div', { class: 'own' }, 'Owned') : lvlLocked ? h('div', { class: 'lock' }, `Requires Lv ${it.requiredLevel}`) : opts.showCost ? costEl(it.cost, p) : '',
-  );
-}
 
 export const STAT_LABEL: Record<string, string> = {
   maxHp: 'HP', hp: 'HP', armor: 'Armor', damageMult: 'Damage', damage: 'Damage', critChance: 'Crit', mobility: 'Mobility',

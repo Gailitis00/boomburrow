@@ -106,10 +106,10 @@ export const ITEMS: Item[] = [
   { id: 'plasma_bazooka', name: 'Plasma Launcher', category: 'weapon', subCategory: 'long_range', cost: { coins: 0 }, requiredLevel: 5, stats: {}, icon: 'bazooka', color: '#d05aff', shopHidden: true,
     description: 'Crafted. Bigger blast, less wind drift.',
     weapon: W({ kind: 'rocket', damage: 90, radius: 62, speed: 1050, windFactor: 0.6, knockback: 420, uses: 3 }) },
-  { id: 'homing_missile', name: 'Homing Missile', category: 'weapon', subCategory: 'long_range', cost: { coins: 520, gems: 2 }, requiredLevel: 4, stats: {}, icon: 'homing', color: '#ff8a3a',
+  { id: 'homing_missile', name: 'Homing Missile', category: 'weapon', subCategory: 'long_range', cost: { coins: 520 }, requiredLevel: 4, stats: {}, icon: 'homing', color: '#ff8a3a',
     description: 'Locks onto the nearest enemy after a short boost. The further it flies, the harder it hits (up to +60%).',
     weapon: W({ kind: 'homing', damage: 55, radius: 40, speed: 700, windFactor: 0.3, knockback: 300, uses: 3, rangeBonus: 0.6, rangeByPath: true }) },
-  { id: 'airstrike', name: 'Airstrike', category: 'weapon', subCategory: 'long_range', cost: { coins: 650, gems: 3 }, requiredLevel: 5, stats: {}, icon: 'airstrike', color: '#7a8aa0',
+  { id: 'airstrike', name: 'Airstrike', category: 'weapon', subCategory: 'long_range', cost: { coins: 650 }, requiredLevel: 5, stats: {}, icon: 'airstrike', color: '#7a8aa0',
     description: 'Click a spot: five bombs drop from the sky.',
     weapon: W({ kind: 'airstrike', damage: 34, radius: 32, speed: 0, windFactor: 0.5, knockback: 220, count: 5, targeted: true, uses: 3 }) },
 
@@ -127,7 +127,7 @@ export const ITEMS: Item[] = [
     passiveEffect: { id: 'aim_assist', value: 1, text: 'Longer trajectory preview' } },
   { id: 'horned_helm', name: 'Horned Helm', category: 'mask', cost: { coins: 420 }, requiredLevel: 4,
     stats: { armor: 6, hp: 30 }, icon: 'mask_horn', color: '#c9b48a', description: 'Heavy, sturdy, intimidating.' },
-  { id: 'storm_crown', name: 'Storm Crown', category: 'mask', cost: { coins: 900, gems: 4 }, requiredLevel: 5,
+  { id: 'storm_crown', name: 'Storm Crown', category: 'mask', cost: { coins: 900 }, requiredLevel: 5,
     stats: { damage: 0.15, critChance: 0.05, hp: 20 }, icon: 'mask_crown', color: '#ffd23a', description: 'A crown of storm-forged bronze.',
     passiveEffect: { id: 'freeze_resist', value: 1, text: 'Cannot be frozen' } },
 
@@ -215,10 +215,10 @@ export const ITEMS: Item[] = [
   { id: 'wind_feather', name: 'Wind Feather', category: 'artifact', cost: { coins: 220 }, requiredLevel: 1,
     stats: { mobility: 0.15 }, icon: 'feather', color: '#bfe8ff', description: 'Light on your feet.',
     passiveEffect: { id: 'jump_bonus', value: 0.35, text: '+35% jump height' } },
-  { id: 'thorn_idol', name: 'Thorn Idol', category: 'artifact', cost: { coins: 520, gems: 4 }, requiredLevel: 5,
+  { id: 'thorn_idol', name: 'Thorn Idol', category: 'artifact', cost: { coins: 520 }, requiredLevel: 5,
     stats: { armor: 2 }, icon: 'skull', color: '#7a9a3a', description: 'Attackers get pricked.',
     passiveEffect: { id: 'thorns', value: 0.1, text: 'Reflect 10% of damage taken' } },
-  { id: 'shadow_eye', name: 'Shadow Eye', category: 'artifact', cost: { coins: 1100, gems: 5 }, requiredLevel: 6,
+  { id: 'shadow_eye', name: 'Shadow Eye', category: 'artifact', cost: { coins: 1100 }, requiredLevel: 6,
     stats: { critChance: 0.12, damage: 0.08 }, icon: 'eye', color: '#b06aff', description: 'A cold, watchful gem from the Umbral Spires.' },
 
   // Workbench-crafted artifacts
@@ -326,7 +326,7 @@ export const STARTER_ITEMS = ['bazooka', 'grapple', 'grenade', 'shotgun', 'hunti
 
 /** Price in coin-equivalents (1 gem = 150 coins), used to rank items from cheap to premium. */
 export const priceValue = (it: Item): number => {
-  const base = (it.cost.coins ?? 0) + (it.cost.gems ?? 0) * 150;
+  const base = it.cost.coins ?? 0;
   // workshop-only weapons have no shop price; rank them above everything they are built from
   return base || (it.shopHidden && it.category === 'weapon' ? 1000 + (it.weapon?.uses ?? 0) * 100 : 0);
 };
