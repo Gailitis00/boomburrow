@@ -20,6 +20,7 @@ import robotSvg from '../assets/mask-robot.svg?raw';
 import gasSvg from '../assets/mask-gas.svg?raw';
 import umbralSvg from '../assets/mask-umbral.svg?raw';
 import steelShieldSvg from '../assets/steel-shield.svg?raw';
+import titanShieldSvg from '../assets/titan-shield.svg?raw';
 import { shade } from './critters';
 import type { CharacterLook } from '../data/types';
 
@@ -178,7 +179,7 @@ export function svgReady(look: CharacterLook): boolean { return !!sprite(look); 
 const maskCache = new Map<string, { img: HTMLImageElement; ready: boolean }>();
 
 /** Held gear drawn from template SVGs (weapon slot, pivot at the front paw), keyed by item id. */
-const SVG_GEAR: Record<string, string> = { heavy_core: steelShieldSvg };
+const SVG_GEAR: Record<string, string> = { heavy_core: steelShieldSvg, titan_core: titanShieldSvg };
 export const hasSvgGear = (id: string) => id in SVG_GEAR;
 
 function standalone(id: string, src: string) {

@@ -380,6 +380,7 @@ export function drawIcon(g: G, kind: IconKind, color: string, S: number): void {
     }
     case 'core': case 'core_titan': {
       if (kind === 'core' && color === getItem('heavy_core')?.color && drawSvgGearIcon(g, 'heavy_core', [2, 102, 137, 136], S)) break;
+      if (kind === 'core_titan' && color === getItem('titan_core')?.color && drawSvgGearIcon(g, 'titan_core', [2, 54, 120, 184], S)) break;
       // shields: Heavy Shield (riveted iron) and Titan Shield (blue steel, gold trim, glowing heart-stone)
       shadowUnder(g, S);
       const titan = kind === 'core_titan';
