@@ -1,6 +1,6 @@
 # Boomburrow: turn-based artillery
 
-A 2D singleplayer, turn-based artillery RPG for the browser, inspired by the genre of Wormix-style games (but with its own critters, names, art and UI). The main menu is a snowy 3D-style village: the **Shop** (left), the **Arena** fortress (centre, with Bots and Bosses tabs) and your **Home** (right, with Inventory, Workbench, Races, Achievements and Loadout tabs). The top bar shows only your level, coins, gems and a settings gear.
+A 2D singleplayer, turn-based artillery RPG for the browser, inspired by the genre of Wormix-style games (but with its own critters, names, art and UI). The main menu is a snowy 3D-style village: the **Shop** (left), the **Arena** fortress (centre, with Bots and Bosses tabs) and your **Home** (right, with picture buttons at the top right for Weapons, Races, Wardrobe, Achievements and the Workshop). The top bar shows only your level, coins, gems and a settings gear.
 
 * HTML5 Canvas + TypeScript + Vite. No physics engine, no image or audio assets: terrain, critters, icons and sounds are generated in code.
 * Fixed timestep (`1/120 s`, frame time clamped), so the physics are identical at 60, 120 and 144 Hz.

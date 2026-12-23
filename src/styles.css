@@ -261,7 +261,6 @@ kbd { background: linear-gradient(#3a3226, #221d16); color: var(--text); border:
 
 /* tabs */
 .tabs.big .tab { font-size: 15px; padding: 10px 18px; position: relative; }
-.tab-badge { display: inline-block; margin-left: 6px; min-width: 18px; padding: 0 5px; border-radius: 9px; background: #b8302a; color: #fff; font-family: var(--sans); font-size: 11px; line-height: 18px; }
 .tab-panel { min-height: 300px; }
 .tab-panel .tabs { margin-top: -4px; }
 .modal.home { width: min(1220px, 97vw); }
@@ -717,11 +716,6 @@ details.admin summary { cursor: pointer; font-family: var(--serif); letter-spaci
 .ach.plank .tier-tag.t0 { background: #a8642c; } .ach.plank .tier-tag.t1 { background: #7a8088; } .ach.plank .tier-tag.t2 { background: #c8901a; }
 .ach.plank .medal { opacity: .45; } .ach.plank .medal.got { opacity: 1; }
 
-/* sub-tabs inside a room are painted on the wall */
-.modal.home .modal-body > .tab-panel .tabs { border-bottom-color: rgba(255,230,190,.3); }
-.modal.home .modal-body > .tab-panel .tab { color: #f4ddb0; text-shadow: 0 2px 2px rgba(20,8,2,.9); }
-.modal.home .modal-body > .tab-panel .tab:hover { color: #fff; }
-.modal.home .modal-body > .tab-panel .tab.on { color: #ffd04a; border-bottom-color: #ffd04a; }
 
 /* ================= Home rooms never scroll: fixed-size modal, content zoomed to fit ================= */
 .modal.home { height: min(880px, 95vh); }
