@@ -8,9 +8,7 @@ import type { Profile } from './data/types';
 import type { BattleSetup } from './game/battle';
 import { startLoop } from './core/loop';
 import { BattleView, type CoopLink } from './ui/battleView';
-import { HubScene } from './render/hubScene';
 import { renderHub } from './ui/hub';
-import { getRace } from './data/races';
 import { clear, toast } from './ui/dom';
 import { synth } from './audio/synth';
 import type { AppCtx } from './ui/context';
@@ -22,13 +20,14 @@ const g = canvas.getContext('2d')!;
 let profile: Profile = loadProfile();
 synth.enabled = profile.settings.sound;
 let battle: BattleView | null = null;
+let hubDirty = true;
 preloadSvgCritters();
-const hubScene = new HubScene();
 
 function resize() {
   const dpr = window.devicePixelRatio || 1;
   canvas.width = Math.floor(window.innerWidth * dpr);
   canvas.height = Math.floor(window.innerHeight * dpr);
+  hubDirty = true;
 }
 window.addEventListener('resize', resize);
 resize();
@@ -44,11 +43,9 @@ const ctx: AppCtx = {
 function showHub() {
   if (purgeExpired(profile)) { saveProfile(profile); toast('A boss trophy mask has expired.', 'info'); }
   clear(ui);
+  hubDirty = true;
   ui.className = 'hub';
-  const race = getRace(profile.race);
-  hubScene.look = { ...race.look, size: 13, mask: profile.loadout.mask ?? undefined, artifact: profile.loadout.artifact ?? undefined };
-  hubScene.hover = null;
-  renderHub(ui, ctx, hubScene);
+  renderHub(ui, ctx);
   if (profile.pendingLevelUp) showLevelUp(ctx);
 }
 
@@ -87,9 +84,11 @@ startLoop(
     if (battle) {
       battle.frame(frameDt);
       battle.render(g, frameDt);
-    } else {
-      g.setTransform(window.devicePixelRatio || 1, 0, 0, window.devicePixelRatio || 1, 0, 0);
-      hubScene.draw(g, window.innerWidth, window.innerHeight, frameDt);
+    } else if (hubDirty) {
+      // the menu is an SVG over the canvas: clear what the last battle left once, then stay idle
+      hubDirty = false;
+      g.setTransform(1, 0, 0, 1, 0, 0);
+      g.fillStyle = '#141a33'; g.fillRect(0, 0, canvas.width, canvas.height);
     }
   },
 );

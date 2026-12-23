@@ -1,59 +1,173 @@
-/** Main menu: minimal top bar (level, coins, gems, settings) over the 3D village; buildings are the navigation. */
-import { h, clear } from './dom';
+/** Main menu: the 2.5D winter village (a template SVG). Buildings and the gear are the navigation. */
+import { clear } from './dom';
 import { xpToNext } from '../rpg/progression';
 import type { AppCtx } from './context';
 import { openShop } from './shop';
 import { openHome } from './home';
 import { openArena } from './bossMap';
 import { openSettings } from './settings';
-import { coinImg, gemImg } from './widgets';
-import { hubHotspots, type Building, type HubScene } from '../render/hubScene';
 import { achievementsReady } from '../rpg/shop';
+import { drawCritterBody } from '../render/critters';
+import { svgReady } from '../render/svgCritters';
+import { getRace } from '../data/races';
+import type { CharacterLook } from '../data/types';
+import menuSvg from '../assets/main-menu.svg?raw';
 
-const GEAR_SVG = `<svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path fill="currentColor" d="M19.4 13a7.8 7.8 0 0 0 0-2l2.1-1.6a.5.5 0 0 0 .1-.6l-2-3.5a.5.5 0 0 0-.6-.2l-2.5 1a7.4 7.4 0 0 0-1.7-1L14.5 2.4a.5.5 0 0 0-.5-.4h-4a.5.5 0 0 0-.5.4l-.4 2.7a7.4 7.4 0 0 0-1.7 1l-2.5-1a.5.5 0 0 0-.6.2l-2 3.5a.5.5 0 0 0 .1.6L4.6 11a7.8 7.8 0 0 0 0 2l-2.1 1.6a.5.5 0 0 0-.1.6l2 3.5c.1.2.4.3.6.2l2.5-1c.5.4 1.1.7 1.7 1l.4 2.7c0 .2.2.4.5.4h4c.3 0 .5-.2.5-.4l.4-2.7c.6-.3 1.2-.6 1.7-1l2.5 1c.2.1.5 0 .6-.2l2-3.5a.5.5 0 0 0-.1-.6L19.4 13zM12 15.5A3.5 3.5 0 1 1 12 8.5a3.5 3.5 0 0 1 0 7z"/></svg>`;
+const NS = 'http://www.w3.org/2000/svg';
+const PLAYER_FOOT = { x: 1016, y: 606 }, PLAYER_R = 82 * 0.36; // body radius in menu units
 
-let placer: (() => void) | null = null;
+/** Moving bits live in their own small layer on top, so the big scene is drawn once and never repainted. */
+const FX_CSS = `
+.hub-scene, .hub-fx { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+.hub-scene { z-index: 0; contain: strict; }
+.hub-fx { z-index: 1; pointer-events: none !important; }
+#ui.hub > .hub-fx { pointer-events: none; }
+.hub-scene .building, .hub-scene #settings_button { transition: filter .2s; outline: none; }
+.hub-scene .building:hover, .hub-scene .building:focus-visible, .hub-scene #settings_button:hover, .hub-scene #settings_button:focus-visible { filter: brightness(1.15) drop-shadow(0 0 10px rgba(255,220,140,.7)); }
+.hub-fx .snow-fall { animation: hub-snow 42s linear infinite; }
+@keyframes hub-snow { from { transform: translateY(-1080px); } to { transform: translateY(0); } }
+.hub-fx .puff { transform-box: fill-box; transform-origin: 50% 100%; animation: hub-puff 5s ease-in infinite; }
+@keyframes hub-puff { 0% { transform: translateY(18px) scale(.7); opacity: 0; } 25% { opacity: 1; } 100% { transform: translateY(-40px) scale(1.15); opacity: 0; } }
+.hub-fx .flame { transform-box: fill-box; transform-origin: 50% 100%; animation: hub-flame .45s ease-in-out infinite alternate; }
+@keyframes hub-flame { from { transform: scale(1, .9); } to { transform: scale(.94, 1.08); } }
+.hub-fx .flag { transform-box: fill-box; transform-origin: 0 50%; animation: hub-flag 1.6s ease-in-out infinite alternate; }
+@keyframes hub-flag { from { transform: scaleX(1); } to { transform: scaleX(.88) skewY(3deg); } }
+.hub-fx .spark { transform-box: fill-box; transform-origin: 50% 50%; animation: hub-spark .9s ease-in-out infinite alternate; }
+@keyframes hub-spark { from { transform: scale(.8) rotate(0deg); opacity: .7; } to { transform: scale(1.15) rotate(25deg); opacity: 1; } }
+.hub-player { transform-box: fill-box; transform-origin: 50% 100%; animation: hub-breathe 2.4s ease-in-out infinite; }
+@keyframes hub-breathe { 50% { transform: scale(1.03, .97); } }
+@media (prefers-reduced-motion: reduce) { .hub-fx *, .hub-player { animation: none !important; } }
+`;
 
-export function renderHub(root: HTMLElement, ctx: AppCtx, scene?: HubScene): void {
+let parsed: Document | null = null;
+function scene(): SVGSVGElement {
+  parsed ??= new DOMParser().parseFromString(menuSvg.replace(/<metadata[\s\S]*?<\/metadata>/g, ''), 'image/svg+xml');
+  return document.importNode(parsed.documentElement, true) as unknown as SVGSVGElement;
+}
+
+function el<K extends keyof SVGElementTagNameMap>(tag: K, attrs: Record<string, string | number>, text?: string): SVGElementTagNameMap[K] {
+  const e = document.createElementNS(NS, tag);
+  for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, String(v));
+  if (text !== undefined) e.textContent = text;
+  return e;
+}
+
+const short = (n: number) => n >= 1e6 ? `${+(n / 1e6).toFixed(n < 1e7 ? 1 : 0)}M` : n >= 1e5 ? `${Math.floor(n / 1e3)}K` : n.toLocaleString('en-US');
+
+/** Replace a drawn example number with a live one, squeezed to fit its panel. */
+function setValue(svg: SVGSVGElement, id: string, value: string, cx: number, cy: number, size: number, maxW: number) {
+  const g = svg.getElementById(id) as SVGGElement | null;
+  if (!g) return;
+  g.replaceChildren();
+  const est = value.length * size * 0.6;
+  const attrs: Record<string, string | number> = {
+    x: cx, y: cy, 'text-anchor': 'middle', 'dominant-baseline': 'central', 'font-size': size, 'font-weight': 900,
+    'font-family': "'Baloo 2', 'Arial Rounded MT Bold', 'Trebuchet MS', system-ui, sans-serif",
+    fill: '#fff8e2', stroke: '#2a1a2e', 'stroke-width': size * 0.2, 'paint-order': 'stroke', 'stroke-linejoin': 'round',
+  };
+  if (est > maxW) { attrs.textLength = maxW; attrs.lengthAdjust = 'spacingAndGlyphs'; }
+  g.append(el('text', attrs, value));
+}
+
+/** The player's own animal and gear, drawn by the game's renderer into an image standing on the arena ledge. */
+function placePlayer(svg: SVGSVGElement, look: CharacterLook) {
+  const g = svg.getElementById('player') as SVGGElement | null;
+  if (!g) return;
+  g.removeAttribute('transform');
+  g.replaceChildren();
+  const S = 64, W = S * 6, H = S * 5.4, fx = W / 2, fy = S * 4.6; // canvas px; feet at (fx, fy)
+  const k = PLAYER_R / S;
+  const img = el('image', { x: PLAYER_FOOT.x - fx * k, y: PLAYER_FOOT.y - fy * k, width: W * k, height: H * k, class: 'hub-player' });
+  g.append(img);
+  const paint = (tries: number) => {
+    const cv = document.createElement('canvas');
+    cv.width = W; cv.height = H;
+    const c = cv.getContext('2d')!;
+    c.translate(fx, fy);
+    drawCritterBody(c, { ...look, size: S }, { facing: 1, t: 0 });
+    img.setAttribute('href', cv.toDataURL());
+    // SVG art, masks and shields load a moment after start-up: draw again once they are in
+    if (tries > 0 && (!svgReady({ ...look, size: S }) || tries > 2)) setTimeout(() => { if (img.isConnected) paint(tries - 1); }, 350);
+  };
+  paint(4);
+}
+
+function onActivate(node: Element | null, fn: () => void) {
+  if (!node) return;
+  node.addEventListener('click', fn);
+  node.addEventListener('keydown', (e) => {
+    const k = (e as KeyboardEvent).key;
+    if (k === 'Enter' || k === ' ') { e.preventDefault(); fn(); }
+  });
+}
+
+/** Snow, smoke, torches, flags and sparks move to the top layer, which has the same viewBox and fit. */
+function fxLayer(svg: SVGSVGElement): SVGSVGElement {
+  const fx = el('svg', { viewBox: '0 0 1920 1080', class: 'hub-fx', 'aria-hidden': 'true' });
+  fx.append(el('style', {}, FX_CSS));
+  const snow = svg.getElementById('snowfall');
+  if (snow) {
+    const fall = el('g', { class: 'snow-fall' });
+    const top = snow.cloneNode(true) as SVGGElement;
+    top.removeAttribute('id'); top.setAttribute('transform', 'translate(0 1080)');
+    snow.removeAttribute('id');
+    fall.append(snow, top);
+    fx.append(fall);
+  }
+  const smoke = svg.getElementById('smoke');
+  if (smoke) {
+    smoke.querySelectorAll('.puff').forEach((p, i) => (p as SVGElement).style.animationDelay = `${-i}s`);
+    fx.append(smoke);
+  }
+  for (const sel of ['.flag', '.flame', '.spark']) {
+    svg.querySelectorAll(sel).forEach((n, i) => {
+      // keep the element's place in the world: carry its ancestors' transforms along
+      let t = '';
+      for (let a = n.parentElement; a && a !== svg as unknown as Element; a = a.parentElement) {
+        const tr = a.getAttribute('transform');
+        if (tr) t = `${tr} ${t}`;
+      }
+      const w = el('g', t ? { transform: t } : {});
+      (n as SVGElement).style.animationDelay = `${-i * 0.37}s`;
+      w.append(n);
+      fx.append(w);
+    });
+  }
+  return fx;
+}
+
+export function renderHub(root: HTMLElement, ctx: AppCtx): void {
   clear(root);
   const p = ctx.profile;
-  const frac = Math.max(0, Math.min(1, p.xp / xpToNext(p.level)));
-  const R = 27, C = 2 * Math.PI * R;
-  const badge = h('div', { class: 'lvl-badge', title: `Level ${p.level}: ${p.xp}/${xpToNext(p.level)} XP` });
-  badge.innerHTML = `<svg viewBox="0 0 64 64" width="64" height="64"><defs><radialGradient id="lb" cx="40%" cy="35%"><stop offset="0" stop-color="#3a4a66"/><stop offset="1" stop-color="#121a2a"/></radialGradient></defs>
-    <circle cx="32" cy="32" r="${R}" fill="url(#lb)" stroke="#0a0e16" stroke-width="7"/>
-    <circle cx="32" cy="32" r="${R}" fill="none" stroke="#f0c45a" stroke-width="6" stroke-linecap="round" stroke-dasharray="${(C * frac).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 32 32)"/>
-    <circle cx="32" cy="32" r="${R - 4}" fill="none" stroke="rgba(255,255,255,.12)" stroke-width="1"/></svg>`;
-  badge.append(h('span', {}, String(p.level)));
-  const top = h('div', { class: 'hud-top' },
-    h('div', { class: 'hud-left' },
-      badge,
-      h('div', { class: 'hud-cur', title: 'Coins' }, coinImg(26), h('b', {}, p.coins.toLocaleString('en-US'))),
-      h('div', { class: 'hud-cur gems', title: 'Gems (rare)' }, gemImg(26), h('b', {}, p.gems.toLocaleString('en-US'))),
-    ),
-  );
-  const gear = h('button', { class: 'gear-btn', title: 'Settings', 'aria-label': 'Settings', onclick: () => openSettings(ctx) });
-  gear.innerHTML = GEAR_SVG;
-  top.append(gear);
+  const svg = scene();
+  svg.setAttribute('class', 'hub-scene');
+  svg.setAttribute('role', 'img');
+  svg.setAttribute('aria-label', 'Village: Arena, Shop and Home');
 
-  const hot: Record<Building, HTMLButtonElement> = {
-    shop: h('button', { class: 'hotspot', 'aria-label': 'Shop', onclick: () => openShop(ctx) }),
-    arena: h('button', { class: 'hotspot', 'aria-label': 'Arena', onclick: () => openArena(ctx) }),
-    home: h('button', { class: 'hotspot', 'aria-label': 'Home', onclick: () => openHome(ctx) }),
-  };
+  setValue(svg, 'level_value', String(p.level), 82, 87, p.level >= 100 ? 40 : 50, 66);
+  setValue(svg, 'coin_value', short(p.coins), 322, 80, 46, 104);
+  setValue(svg, 'gem_value', short(p.gems), 562, 80, 46, 66);
+  svg.getElementById('level_badge')?.prepend(el('title', {}, `Level ${p.level}: ${p.xp}/${xpToNext(p.level)} XP`));
+  svg.getElementById('coin_counter')?.prepend(el('title', {}, `Coins: ${p.coins.toLocaleString('en-US')}`));
+  svg.getElementById('gem_counter')?.prepend(el('title', {}, `Gems (rare): ${p.gems.toLocaleString('en-US')}`));
+
+  const race = getRace(p.race);
+  placePlayer(svg, { ...race.look, mask: p.loadout.mask ?? undefined, artifact: p.loadout.artifact ?? undefined, size: 13 });
+
+  onActivate(svg.getElementById('arena'), () => openArena(ctx));
+  onActivate(svg.getElementById('shop'), () => openShop(ctx));
+  onActivate(svg.getElementById('home'), () => openHome(ctx));
+  onActivate(svg.getElementById('settings_button'), () => openSettings(ctx));
+
   const ready = achievementsReady(p);
-  if (ready) hot.home.append(h('span', { class: 'hot-dot', title: `${ready} achievement reward${ready > 1 ? 's' : ''} to claim` }, String(ready)));
-  for (const [b, el] of Object.entries(hot) as [Building, HTMLButtonElement][]) {
-    el.addEventListener('mouseenter', () => { if (scene) scene.hover = b; });
-    el.addEventListener('mouseleave', () => { if (scene && scene.hover === b) scene.hover = null; });
+  const home = svg.getElementById('home');
+  if (ready && home) {
+    const dot = el('g', { 'pointer-events': 'none' });
+    dot.append(el('title', {}, `${ready} achievement reward${ready > 1 ? 's' : ''} to claim`),
+      el('circle', { cx: 1712, cy: 770, r: 22, fill: '#e8354a', stroke: '#2a1a2e', 'stroke-width': 5 }),
+      el('text', { x: 1712, y: 771, 'text-anchor': 'middle', 'dominant-baseline': 'central', 'font-size': 26, 'font-weight': 900, fill: '#fff', 'font-family': 'system-ui, sans-serif' }, String(ready)));
+    home.append(dot);
   }
-  const place = () => {
-    const r = hubHotspots(window.innerWidth, window.innerHeight);
-    for (const [b, el] of Object.entries(hot) as [Building, HTMLButtonElement][]) Object.assign(el.style, { left: `${r[b].x}px`, top: `${r[b].y}px`, width: `${r[b].w}px`, height: `${r[b].h}px` });
-  };
-  place();
-  if (placer) window.removeEventListener('resize', placer);
-  placer = place;
-  window.addEventListener('resize', place);
-  root.append(top, hot.shop, hot.arena, hot.home);
+
+  root.append(svg, fxLayer(svg));
 }
