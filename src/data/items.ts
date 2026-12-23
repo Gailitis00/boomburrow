@@ -330,10 +330,3 @@ export const priceValue = (it: Item): number => {
   // workshop-only weapons have no shop price; rank them above everything they are built from
   return base || (it.shopHidden && it.category === 'weapon' ? 1000 + (it.weapon?.uses ?? 0) * 100 : 0);
 };
-
-/** Quality grade shown in UI, derived only from price (no rarity system). */
-export function priceGrade(it: Item): 'Basic' | 'Standard' | 'Advanced' | 'Elite' {
-  const v = priceValue(it);
-  if (it.shopHidden && it.category === 'weapon') return 'Elite';
-  return v < 375 ? 'Basic' : v < 750 ? 'Standard' : v < 1250 ? 'Advanced' : 'Elite';
-}

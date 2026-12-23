@@ -5,7 +5,7 @@
  * Buy-only: items unlock permanently, and every price can be paid in coins or in gems.
  */
 import type { Item, Profile } from '../data/types';
-import { ITEMS, isWeapon, maxUses, priceGrade, priceValue, startUses, SUBCATEGORY_LABEL } from '../data/items';
+import { ITEMS, isWeapon, maxUses, priceValue, startUses, SUBCATEGORY_LABEL } from '../data/items';
 import { buy, buyState, canBuyMoreUses, canPay, compareEquip, equip, gemPrice, shopPrice, unequip, usesText, type Pay } from '../rpg/shop';
 import { owns, weaponUses } from '../rpg/progression';
 import { iconURL, maskURL } from '../render/icons';
@@ -39,11 +39,9 @@ const STRIP_W = 664; // width of the shelves between the posts
 
 export const itemsFor = (t: ShopTab): Item[] => ITEMS.filter((i) => !i.shopHidden && (isWeapon(i) ? i.subCategory === t : i.category === t)).sort((a, b) => priceValue(a) - priceValue(b));
 
-/** Two shelves. Few items get wider places; at most 4 columns (8 items) show at once, and the rest scroll in from the side. */
-export function shelfLayout(count: number): { columns: number; visible: number } {
-  const columns = Math.max(2, Math.ceil(count / 2));
-  return { columns, visible: Math.min(4, columns) };
-}
+/** Two shelves with 3 items each; longer lists get more columns, which scroll in from the side. */
+export const PER_SHELF = 3;
+export const shelfColumns = (count: number): number => Math.max(PER_SHELF, Math.ceil(count / 2));
 
 /** Uses per battle: "∞", or what you have (or would get with the first purchase) out of the most you can buy. */
 export const usesBadge = (it: Item, p: Profile): string =>
@@ -124,7 +122,7 @@ export function openShop(ctx: AppCtx, startTab: ShopTab = 'close_range', startIt
     next.disabled = strip.scrollLeft > end - 4;
   };
   strip.addEventListener('scroll', sync);
-  strip.addEventListener('wheel', (e) => { if (e.deltaY && !e.deltaX) { e.preventDefault(); strip.scrollBy({ left: Math.sign(e.deltaY) * STRIP_W / 4 }); } }, { passive: false });
+  strip.addEventListener('wheel', (e) => { if (e.deltaY && !e.deltaX) { e.preventDefault(); strip.scrollBy({ left: Math.sign(e.deltaY) * STRIP_W / PER_SHELF }); } }, { passive: false });
 
   const picture = (it: Item): HTMLElement[] =>
     isWeapon(it) ? [art('sp-ic', benchIcon(it))]
@@ -140,7 +138,7 @@ export function openShop(ctx: AppCtx, startTab: ShopTab = 'close_range', startIt
   };
 
   const place = (it: Item, i: number, columns: number, width: number): HTMLElement => {
-    const p = ctx.profile, row = i < columns ? 0 : 1, grade = priceGrade(it);
+    const p = ctx.profile, row = i < columns ? 0 : 1;
     const locked = buyState(p, it) === 'level';
     return h('button', {
       class: `sp-item ${it.category} row${row} ${it.id === selected ? 'on' : ''}`, 'data-item': it.id, 'aria-pressed': String(it.id === selected), 'aria-label': it.name,
@@ -148,19 +146,17 @@ export function openShop(ctx: AppCtx, startTab: ShopTab = 'close_range', startIt
     },
     isWeapon(it) && row === 0 ? art('sp-hook', hookUrl) : '',
     h('span', { class: 'sp-pic' }, ...picture(it)),
-    isWeapon(it) ? h('b', { class: `sp-tier ${grade.toLowerCase()}` }, grade) : '',
     isWeapon(it) ? h('b', { class: `sp-uses ${it.weapon.uses === -1 ? 'endless' : ''}`, title: 'Uses per battle' }, usesBadge(it, p)) : '',
     locked ? h('b', { class: 'sp-lock' }, uiPic('ui-lock', ''), `Lv ${it.requiredLevel}`) : '',
     priceTag(it));
   };
 
   const drawShelves = (keepScroll: boolean) => {
-    const items = itemsFor(tab), { columns, visible } = shelfLayout(items.length), width = STRIP_W / visible;
+    const items = itemsFor(tab), columns = shelfColumns(items.length), width = STRIP_W / PER_SHELF;
     const at = keepScroll ? strip.scrollLeft : 0;
     display.src = tab === 'mask' || tab === 'artifact' ? shelvesUrl : rackUrl;
     strip.replaceChildren(...items.map((it, i) => place(it, i, columns, width)), h('span', { class: 'sp-end', style: `left:${columns * width - 1}px` }));
-    strip.classList.toggle('wide', visible < 4);
-    hiddenWidth = (columns - visible) * width;
+    hiddenWidth = (columns - PER_SHELF) * width;
     strip.scrollLeft = at;
     if (!keepScroll) strip.querySelector('.on')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     sync();
@@ -193,7 +189,7 @@ export function openShop(ctx: AppCtx, startTab: ShopTab = 'close_range', startIt
       h('div', { class: 'sp-head' },
         h('div', { class: `sp-thumb ${it.category}` }, ...(weapon ? [art('', benchIcon(it))] : it.category === 'mask' ? [art('', mannequinUrl), art('', maskURL(it, 280))] : [art('', iconURL(it, 280))])),
         h('div', {}, h('h2', {}, it.name),
-          h('div', { class: 'sp-kind' }, weapon ? `${priceGrade(it)} · ${usesText(it, p)} per battle` : it.category === 'mask' ? 'Mask (worn)' : 'Artifact (held in hand)'), alone ? ownedTag : '')),
+          h('div', { class: 'sp-kind' }, weapon ? `${usesText(it, p)} per battle` : it.category === 'mask' ? 'Mask (worn)' : 'Artifact (held in hand)'), alone ? ownedTag : '')),
       h('p', {}, it.description),
       bonuses.length ? h('div', { class: 'sp-bonuses' }, ...bonuses.map(([k, v]) => h('span', { class: v < 0 ? 'down' : '' }, `${STAT_LABEL[k] ?? k} ${fmtStat(k, v, true)}`))) : '',
       it.passiveEffect ? h('div', { class: 'sp-effect' }, it.passiveEffect.text) : '',

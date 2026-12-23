@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { getItem, ITEMS } from '../src/data/items';
 import { newProfile } from '../src/rpg/profile';
 import { buy, buyState, equip, gemPrice, shopPrice } from '../src/rpg/shop';
-import { itemsFor, sheetButtons, shelfLayout, usesBadge } from '../src/ui/shop';
+import { itemsFor, sheetButtons, PER_SHELF, shelfColumns, type ShopTab, usesBadge } from '../src/ui/shop';
 
 const item = (id: string) => getItem(id)!;
 const player = (coins: number, gems: number, level = 10) => Object.assign(newProfile(), { coins, gems, level });
@@ -36,10 +36,10 @@ describe('shop prices', () => {
 });
 
 describe('shop screen', () => {
-  it('shows at most 8 items at once and scrolls the rest', () => {
-    expect(shelfLayout(4)).toEqual({ columns: 2, visible: 2 });
-    expect(shelfLayout(5)).toEqual({ columns: 3, visible: 3 });
-    expect(shelfLayout(itemsFor('special').length)).toEqual({ columns: 6, visible: 4 });
+  it('has 3 items on a shelf and scrolls the rest', () => {
+    expect(PER_SHELF).toBe(3);
+    expect(['close_range', 'long_range', 'mask', 'artifact'].map((t) => shelfColumns(itemsFor(t as ShopTab).length))).toEqual([3, 3, 3, 3]);
+    expect(shelfColumns(itemsFor('special').length)).toBe(6);
   });
   it('sells the same items as before, cheapest first', () => {
     expect(itemsFor('close_range').map((i) => i.id)).toEqual(['wrench', 'shotgun', 'sawed_off', 'hammer']);

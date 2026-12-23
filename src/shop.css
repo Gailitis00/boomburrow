@@ -18,7 +18,7 @@
 .sp-tab:hover { filter: brightness(1.1); }
 .wbs .sp-tab.on { height: 54px; margin: 0 2px; padding: 0 18px 6px; font-size: 23px; background: #ffc93c; box-shadow: inset 0 -6px 0 #e08a2a, inset 3px 3px 0 #fff3b0, 0 0 0 3px #ffe066, 0 0 20px 7px #ffc640; filter: none; cursor: default; }
 
-/* items: two rows in a strip that scrolls sideways when there are more than eight */
+/* items: two rows in a strip that scrolls sideways when there are more than six */
 .sp-strip { position: absolute; left: 143px; top: 204px; width: 664px; height: 430px; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x proximity; scrollbar-width: none; }
 .sp-strip::-webkit-scrollbar { display: none; }
 .sp-end { position: absolute; top: 0; width: 1px; height: 1px; }
@@ -33,20 +33,14 @@
 .sp-hook { position: absolute; left: 50%; top: 8px; width: 120px; height: 120px; margin-left: -60px; }
 .sp-item.artifact .sp-ic { left: 17%; top: 0; width: 66%; height: 66%; }
 .sp-pedestal { position: absolute; left: 7%; bottom: -5px; width: 86%; }
-/* wide places: bigger pictures, with the tags beside them */
-.sp-strip.wide .weapon .sp-pic { width: 144px; height: 144px; margin-left: -72px; }
-.sp-strip.wide .sp-tier { margin-left: -112px; bottom: 60px; } .sp-strip.wide .sp-uses { margin-left: 50px; }
+.sp-item.weapon .sp-pic { width: 144px; height: 144px; margin-left: -72px; }
 .sp-item:hover .sp-pic { transform: translateY(-3px); } .sp-item:active .sp-pic { transform: scale(.96); }
 /* the chosen item: warm light behind it and around it */
 .sp-item.on::before { content: ""; position: absolute; left: 50%; top: -8px; width: 190px; height: 186px; margin-left: -95px; background: radial-gradient(closest-side, #ffdf8acc, #ffc85a66 55%, #ffc85a00); }
 .sp-item.on .sp-pic { filter: drop-shadow(0 0 3px #fff3b0) drop-shadow(0 0 9px #ffd45a); }
 
-.sp-tier, .sp-uses, .sp-lock { position: absolute; border: 4px solid var(--ink); font-weight: 400; white-space: nowrap; }
-.sp-tier { left: 50%; bottom: 50px; margin-left: -80px; padding: 0 8px 1px 17px; border-radius: 12px 6px 6px 12px; transform: rotate(-7deg); font-size: 15px; line-height: 19px; letter-spacing: .5px; text-transform: uppercase; color: #fff; paint-order: stroke fill; -webkit-text-stroke: 4px var(--ink); background: var(--c); box-shadow: inset 0 -3px 0 var(--lo); }
-.sp-tier::before { content: ""; position: absolute; left: 5px; top: 6px; width: 7px; height: 7px; border-radius: 50%; background: var(--ink); }
-.sp-tier::after { content: ""; position: absolute; left: 7px; top: -17px; width: 4px; height: 25px; border-radius: 2px; background: #f0dfbd; transform: rotate(16deg); }
-.sp-tier.basic { --c: #8d93b0; --lo: #5f5a8c; } .sp-tier.standard { --c: #4a9fe8; --lo: #2f5fb8; } .sp-tier.advanced { --c: #f2902e; --lo: #b0502a; } .sp-tier.elite { --c: #a45ae0; --lo: #6f34a4; }
-.sp-uses { left: 50%; top: 22px; margin-left: 30px; min-width: 42px; padding: 0 7px; border-radius: 13px; background: #fff8e6; box-shadow: inset 0 -3px 0 #e3cc9c; font-size: 20px; line-height: 24px; text-align: center; color: var(--ink); }
+.sp-uses, .sp-lock { position: absolute; border: 4px solid var(--ink); font-weight: 400; white-space: nowrap; }
+.sp-uses { left: 50%; top: 22px; margin-left: 50px; min-width: 42px; padding: 0 7px; border-radius: 13px; background: #fff8e6; box-shadow: inset 0 -3px 0 #e3cc9c; font-size: 20px; line-height: 24px; text-align: center; color: var(--ink); }
 .sp-uses.endless { font: 900 31px/24px system-ui, sans-serif; }
 .sp-lock { left: 50%; bottom: 52px; margin-left: 16px; display: flex; align-items: center; gap: 2px; padding: 0 7px 0 3px; border-radius: 11px; background: #bdbac6; box-shadow: inset 0 -3px 0 #8d899c; font-size: 16px; line-height: 21px; color: var(--ink); }
 .sp-lock img { width: 21px; height: 21px; }
