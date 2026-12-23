@@ -32,7 +32,7 @@ export const RACES: RaceDef[] = [
   { id: 'wyrmling', name: 'Wyrmling', unlockLevel: 15, cost: { coins: 4500, gems: 12 }, stats: { damage: 0.1, hp: 20 }, abilities: ['flight'],
     passives: [{ id: 'burn_resist', value: 0.5, text: '50% fire protection' }],
     perks: ['Flies: hold Up for 2.5 s of flight every turn', '+50% fire protection', '+10% damage, +20 HP'],
-    look: { body: '#7a3a2e', belly: '#d8a066', species: 'wyrmling' }, lore: 'Young dragons, already dangerous.' },
+    look: { body: '#b4283f', belly: '#f6cf96', species: 'wyrmling' }, lore: 'Young dragons, already dangerous.' },
 ];
 
 const BY_ID = new Map(RACES.map((r) => [r.id, r]));
