@@ -21,6 +21,11 @@ import gasSvg from '../assets/mask-gas.svg?raw';
 import umbralSvg from '../assets/mask-umbral.svg?raw';
 import steelShieldSvg from '../assets/steel-shield.svg?raw';
 import titanShieldSvg from '../assets/titan-shield.svg?raw';
+import fangSvg from '../assets/artifacts/vampire_fang.svg?raw';
+import featherSvg from '../assets/artifacts/wind_feather.svg?raw';
+import thornSvg from '../assets/artifacts/thorn_idol.svg?raw';
+import eyeSvg from '../assets/artifacts/shadow_eye.svg?raw';
+import bloodSvg from '../assets/artifacts/blood_idol.svg?raw';
 import { shade } from './critters';
 import type { CharacterLook } from '../data/types';
 
@@ -145,6 +150,7 @@ function sprite(look: CharacterLook): Sprite | null {
 export function preloadSvgCritters(): void {
   for (const id of Object.keys(SVG_MASKS)) drawSvgMaskAlone(document.createElement('canvas').getContext('2d')!, id, 15, 0);
   for (const id of Object.keys(SVG_GEAR)) drawSvgGear(document.createElement('canvas').getContext('2d')!, id, 15, 0);
+  for (const id of Object.keys(SVG_ARTIFACTS)) standalone('art:' + id, SVG_ARTIFACTS[id]);
   sprite({ species: 'felid', body: FELID_BODY, belly: FELID_BELLY, size: 15 });
   sprite({ species: 'burrower', body: RAT_BODY, belly: RAT_BELLY, size: 15 });
   sprite({ species: 'delver', body: MOLE_BODY, belly: MOLE_BELLY, size: 15 });
@@ -181,6 +187,7 @@ export function lookReady(look: CharacterLook): boolean {
   if (!isSvgSpecies(look.species)) return true;
   if (!svgReady(look)) return false;
   if (look.artifact && hasSvgGear(look.artifact)) return gearReady(look.artifact);
+  if (look.artifact && look.artifact in SVG_ARTIFACTS) return standalone('art:' + look.artifact, SVG_ARTIFACTS[look.artifact]).ready;
   return true;
 }
 function gearReady(id: string): boolean {
@@ -194,6 +201,20 @@ const maskCache = new Map<string, { img: HTMLImageElement; ready: boolean }>();
 /** Held gear drawn from template SVGs (weapon slot, pivot at the front paw), keyed by item id. */
 const SVG_GEAR: Record<string, string> = { heavy_core: steelShieldSvg, titan_core: titanShieldSvg };
 export const hasSvgGear = (id: string) => id in SVG_GEAR;
+
+/** Artifacts small enough to sit in a paw, keyed by item id: one picture for the shelf, the shop and the hand. */
+const SVG_ARTIFACTS: Record<string, string> = { vampire_fang: fangSvg, wind_feather: featherSvg, thorn_idol: thornSvg, shadow_eye: eyeSvg, blood_idol: bloodSvg };
+
+/** Draw an artifact picture into an S x S box. Returns false if there is none, or while it is loading. */
+export function drawSvgArtifact(g: CanvasRenderingContext2D, id: string, S: number): boolean {
+  if (!(id in SVG_ARTIFACTS) || typeof document === 'undefined') return false;
+  const m = standalone('art:' + id, SVG_ARTIFACTS[id]);
+  if (m.ready) g.drawImage(m.img, 0, 0, S, S);
+  return m.ready;
+}
+
+/** Have all masks and artifacts that were asked for finished loading? */
+export const artReady = (): boolean => [...maskCache.values()].every((m) => m.ready);
 
 function standalone(id: string, src: string) {
   let m = maskCache.get(id);

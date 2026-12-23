@@ -5,7 +5,7 @@
  */
 import type { IconKind, Item } from '../data/types';
 import { drawMask, roundRect, shade } from './critters';
-import { drawSvgGearIcon } from './svgCritters';
+import { artReady, drawSvgArtifact, drawSvgGearIcon } from './svgCritters';
 import { getItem } from '../data/items';
 
 const ink = 'rgba(16,11,8,0.9)';
@@ -53,7 +53,16 @@ function gemShape(g: G, cx: number, cy: number, r: number, base: string) {
   g.fillStyle = 'rgba(255,255,255,0.9)'; g.beginPath(); g.moveTo(cx - r * 0.25, top + r * 0.12); g.lineTo(cx - r * 0.18, top + r * 0.28); g.lineTo(cx - r * 0.33, top + r * 0.2); g.fill();
 }
 
+/** The mask that each mask icon is drawn from. */
+const MASK_ART: Partial<Record<IconKind, string>> = { mask_gas: 'gas_mask', mask_medic: 'medic_cap', mask_visor: 'tactician_visor', mask_horn: 'horned_helm', mask_crown: 'storm_crown',
+  mask_goggles: 'mask_fizzwick', mask_feathers: 'mask_moss', mask_mech: 'mask_grind', mask_hood: 'mask_nyx', mask_plague: 'plague_visage', mask_warlord: 'warlord_helm', mask_panama: 'panama', mask_samurai: 'mask_skarn' };
+
+/** Artifacts drawn from their own SVG (src/assets/artifacts), unless recoloured. */
+const ARTIFACT_ART: Partial<Record<IconKind, string>> = { fang: 'vampire_fang', feather: 'wind_feather', skull: 'thorn_idol', eye: 'shadow_eye', idol_blood: 'blood_idol' };
+
 export function drawIcon(g: G, kind: IconKind, color: string, S: number): void {
+  const artifact = ARTIFACT_ART[kind];
+  if (artifact && color === getItem(artifact)?.color && drawSvgArtifact(g, artifact, S)) return;
   g.save();
   g.lineJoin = 'round'; g.lineCap = 'round';
   g.strokeStyle = ink;
@@ -345,8 +354,7 @@ export function drawIcon(g: G, kind: IconKind, color: string, S: number): void {
     }
     case 'mask_gas': case 'mask_medic': case 'mask_visor': case 'mask_horn': case 'mask_crown':
     case 'mask_goggles': case 'mask_feathers': case 'mask_mech': case 'mask_hood': case 'mask_plague': case 'mask_warlord': case 'mask_panama': case 'mask_samurai': {
-      const maskId = ({ mask_gas: 'gas_mask', mask_medic: 'medic_cap', mask_visor: 'tactician_visor', mask_horn: 'horned_helm', mask_crown: 'storm_crown',
-        mask_goggles: 'mask_fizzwick', mask_feathers: 'mask_moss', mask_mech: 'mask_grind', mask_hood: 'mask_nyx', mask_plague: 'plague_visage', mask_warlord: 'warlord_helm', mask_panama: 'panama', mask_samurai: 'mask_skarn' } as Record<string, string>)[kind];
+      const maskId = MASK_ART[kind]!;
       // a carved wooden display bust, so masks are shown worn
       const s = S * 0.27;
       g.translate(c - s * 0.15, c + s * 1.05);
@@ -561,6 +569,20 @@ export function iconURL(it: Pick<Item, 'icon' | 'color'>, size = 64): string {
   cv.width = size; cv.height = size;
   drawIcon(cv.getContext('2d')!, it.icon, it.color, size);
   const url = cv.toDataURL();
-  cache.set(key, url);
+  if (artReady()) cache.set(key, url); // drawn from an SVG that is still loading: draw it again next time
+  return url;
+}
+
+/** A mask without its display bust, in the same box as its icon, so it can be laid over the Wardrobe's mannequin. */
+export function maskURL(it: Item, size = 64): string {
+  const key = `alone|${it.id}|${size}`, hit = cache.get(key);
+  if (hit) return hit;
+  const cv = document.createElement('canvas');
+  cv.width = size; cv.height = size;
+  const g = cv.getContext('2d')!, s = size * 0.27;
+  g.translate(size / 2 - s * 0.15, size / 2 + s * 1.05);
+  drawMask(g, MASK_ART[it.icon] ?? it.id, s, -s, it.color);
+  const url = cv.toDataURL();
+  if (artReady()) cache.set(key, url);
   return url;
 }

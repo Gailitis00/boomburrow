@@ -53,7 +53,7 @@ export function openAchievements(ctx: AppCtx, onClose: (to?: HomeTab) => void): 
   const stage = h('div', { class: 'wbs ach' },
     art('wbs-room', roomUrl),
     h('div', { class: 'ach-scroll' }, wall),
-    h('header', { class: 'ach-bar' }, art('ach-trophy', trophyUrl), h('h1', {}, 'ACHIEVEMENTS')),
+    h('header', { class: 'home-bar' }, art('home-bar-pic', trophyUrl), h('h1', {}, 'ACHIEVEMENTS')),
     nav, closeButton);
   const root = h('div', { class: 'wbs-screen ach-screen', role: 'dialog', 'aria-label': 'Achievements' }, stage);
 

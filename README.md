@@ -68,7 +68,7 @@ src/
   rpg/profile.ts          localStorage save, versioned migration guard
   rpg/rewards.ts          battle payout, crate materials, boss trophy mask, progress
   render/*                camera, parallax, terrain canvas (destination-out craters + rim tint), critters, icons, battle renderer + canvas HUD
-  ui/*                    hub, shop, loadout, workbench, boss map, arena, settings, battle dock + arsenal grid + results
+  ui/*                    hub, shop, wardrobe, workbench, boss map, arena, settings, battle dock + arsenal grid + results
   audio/synth.ts          Web Audio synth effects
 tests/                    physics, solver, RPG rules, full bot-vs-bot battles, every-weapon test
 scripts/                  headless Chrome smoke test and boss autoplay (puppeteer-core)
