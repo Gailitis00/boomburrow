@@ -1,0 +1,60 @@
+/* Wardrobe screen (src/ui/wardrobe.ts). The stage, close button and fonts come from workbench.css, the header bar from
+   homeNav.css. Items stand at the spots measured from the cabinet drawings; --s is how far away a spot is. */
+.wr-screen { background: #2a1a2e; }
+.wr-cabinet { position: absolute; left: 0; top: 90px; width: 440px; height: 540px; pointer-events: none; }
+.wr-cabinet.right { left: 840px; }
+/* red signs, leaning with the top of each cabinet */
+.wr-sign { position: absolute; left: 218px; top: 108px; margin: 0; padding: 0 20px; height: 40px; transform: translateX(-50%) skewY(1.6deg); border: 5px solid var(--ink); border-radius: 13px; background: var(--red); box-shadow: inset 0 -5px 0 var(--red-lo), 0 4px 0 #2a1a2e70;
+  font: inherit; font-size: 22px; line-height: 27px; letter-spacing: 1px; color: #fff8e2; paint-order: stroke fill; -webkit-text-stroke: 5px var(--ink); }
+.wr-sign.right { left: 1062px; transform: translateX(-50%) skewY(-1.6deg); }
+
+/* the hero: feet on the pedestal, and the lamp's light over it */
+.wr-hero { position: absolute; left: 474px; top: 180px; width: 332px; height: 332px; pointer-events: none; filter: brightness(1.07) drop-shadow(0 0 13px #ffdf9ab0); }
+.wr-beam { position: absolute; left: 490px; top: 142px; width: 300px; height: 330px; pointer-events: none; background: linear-gradient(#ffe9a84d, #ffe9a800); clip-path: polygon(43% 0, 57% 0, 100% 100%, 0 100%); mix-blend-mode: soft-light; }
+
+/* a mask or an artifact; its bottom middle stands on the shelf */
+.wbs .wr-item { position: absolute; width: 122px; height: 122px; margin: -114px 0 0 -61px; transform: scale(var(--s)); transform-origin: 50% 114px; }
+.wr-item::before { content: ""; position: absolute; left: 14px; bottom: 0; width: 100px; height: 17px; border-radius: 50%; background: var(--ink); opacity: .42; }
+.wr-pic { position: absolute; left: 2px; bottom: 6px; width: 118px; height: 118px; transition: transform .12s; }
+.wr-pic img { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.wr-item.artifact .wr-pic { left: 11px; width: 100px; height: 100px; }
+.wr-item:hover .wr-pic { transform: translateY(-4px); }
+.wr-item:active .wr-pic { transform: scale(.95); }
+.wr-item.on .wr-pic { filter: drop-shadow(3px 0 0 #a6f03c) drop-shadow(-3px 0 0 #a6f03c) drop-shadow(0 3px 0 #a6f03c) drop-shadow(0 -3px 0 #a6f03c) drop-shadow(0 0 9px #8cff3a); }
+.wr-badge, .wr-held { position: absolute; padding: 0 7px; border: 4px solid var(--ink); border-radius: 11px; font-weight: 400; font-size: 20px; line-height: 23px; color: var(--ink); background: #ffd052; box-shadow: inset 0 -3px 0 #d98a2c; }
+.wr-badge { right: 2px; top: -5px; }
+.wr-badge.time { background: #fff8e6; box-shadow: inset 0 -3px 0 #e3cc9c; }
+.wr-held { left: 50%; bottom: -12px; transform: translateX(-50%); font-size: 18px; line-height: 21px; color: #fff; background: var(--green); box-shadow: inset 0 -3px 0 var(--green-lo); paint-order: stroke fill; -webkit-text-stroke: 4px var(--ink); }
+.wr-empty { position: absolute; left: 90px; top: 290px; width: 250px; margin: 0; font-size: 21px; line-height: 1.2; text-align: center; color: #fff8e2; paint-order: stroke fill; -webkit-text-stroke: 5px var(--ink); }
+.wr-empty.artifact { left: 940px; }
+
+/* page arrows, on the floor in front of each cabinet */
+.wr-pages { position: absolute; left: 118px; top: 572px; width: 200px; display: flex; align-items: center; justify-content: center; gap: 12px; }
+.wr-pages.artifact { left: 962px; }
+.wr-pages b { min-width: 54px; font-weight: 400; font-size: 25px; text-align: center; color: #fff8e2; paint-order: stroke fill; -webkit-text-stroke: 6px var(--ink); }
+.wbs .wr-arrow { width: 48px; height: 48px; color: var(--green); }
+.wr-arrow svg { display: block; width: 100%; height: 100%; }
+.wr-arrow:hover:not(:disabled) { filter: brightness(1.12); }
+.wr-arrow:active:not(:disabled) { transform: scale(.92); }
+.wr-arrow:disabled { color: #a59a92; opacity: .7; }
+
+/* name plate and XP, under the pedestal */
+.wr-plate { position: absolute; left: 460px; top: 530px; width: 360px; }
+.wr-name { display: flex; align-items: center; gap: 8px; height: 56px; padding: 0 10px 5px 12px; border: 6px solid var(--ink); border-radius: 18px; background: #b9743f; box-shadow: inset 0 -7px 0 #7d4742, inset 4px 4px 0 #e3a566, 0 5px 0 #14122c70; }
+.wr-name input { flex: 1; min-width: 0; height: 40px; margin: 0; padding: 0 4px; border: 0; border-radius: 8px; background: none; box-shadow: none; font: inherit; font-size: 27px; letter-spacing: .5px; text-transform: uppercase; color: #fff8e2; paint-order: stroke fill; -webkit-text-stroke: 6px var(--ink); user-select: text; }
+.wr-name input:hover { background: #2a1a2e26; } .wr-name input:focus { outline: 0; background: #2a1a2e4d; }
+.wr-name span { flex: none; padding: 0 10px; border: 4px solid var(--ink); border-radius: 11px; background: var(--paper); box-shadow: inset 0 -3px 0 var(--paper-lo); font-size: 17px; line-height: 24px; }
+.wr-xp { position: relative; height: 30px; margin: 5px 10px 0; border: 5px solid var(--ink); border-radius: 15px; background: #5a3036; overflow: hidden; }
+.wr-xp div { height: 100%; background: #4a9fe8; box-shadow: inset 0 -6px 0 #2f5fb8, inset 0 3px 0 #a8dcff; }
+.wr-xp b { position: absolute; inset: 0; font-weight: 400; font-size: 17px; line-height: 20px; text-align: center; color: #fff8e2; paint-order: stroke fill; -webkit-text-stroke: 5px var(--ink); }
+
+/* stats */
+.wr-stats { position: absolute; left: 0; right: 0; top: 638px; display: flex; justify-content: center; gap: 12px; }
+.wr-stat, .wr-points, .wbs .wr-reset { position: relative; height: 68px; border: 6px solid var(--ink); border-radius: 18px; }
+.wr-stat { min-width: 122px; padding: 2px 14px 0; background: var(--paper); box-shadow: inset 0 -6px 0 var(--paper-lo), inset 4px 4px 0 #fffaf0, 0 5px 0 #14122c70; display: grid; grid-template-columns: 1fr auto; column-gap: 10px; align-content: center; text-align: center; }
+.wr-stat small { font-size: 16px; line-height: 18px; color: #8a5a48; } .wr-stat b { grid-column: 1; font-weight: 400; font-size: 26px; line-height: 27px; }
+.wr-stat .wr-plus { grid-area: 1 / 2 / 3 / 3; align-self: center; width: 42px; height: 42px; margin: 0 -5px 4px 0; border: 5px solid var(--ink); border-radius: 13px; background: var(--green); box-shadow: inset 0 -5px 0 var(--green-lo), inset 2px 2px 0 #c8f07a; font-size: 30px; line-height: 26px; color: #fff; paint-order: stroke fill; -webkit-text-stroke: 5px var(--ink); }
+.wr-plus:hover, .wr-reset:hover { filter: brightness(1.08); } .wr-plus:active, .wr-reset:active { transform: translateY(2px); }
+.wr-points { padding: 0 16px; background: #502e35; box-shadow: inset 0 -6px 0 #371f30, inset 4px 4px 0 #7d4742, 0 5px 0 #14122c70; font-size: 21px; line-height: 52px; white-space: nowrap; color: #fff8e2; }
+.wr-points.some { background: #ffd052; box-shadow: inset 0 -6px 0 #d98a2c, inset 4px 4px 0 #fff0a8, 0 5px 0 #14122c70; color: var(--ink); }
+.wbs .wr-reset { width: 146px; background: var(--red); box-shadow: inset 0 -6px 0 var(--red-lo), inset 4px 4px 0 #ff9a8c, 0 5px 0 #14122c70; padding-bottom: 5px; font-size: 18px; line-height: 21px; color: #fff; paint-order: stroke fill; -webkit-text-stroke: 5px var(--ink); }

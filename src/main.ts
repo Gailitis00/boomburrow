@@ -5,7 +5,7 @@ import './workbench.css';
 import './inventory.css';
 import './achievements.css';
 import './homeNav.css';
-import './homeUpright.css';
+import './wardrobe.css';
 import './turnPhone.css';
 import { loadProfile, purgeExpired, saveProfile } from './rpg/profile';
 import { spendBattleToken } from './rpg/tokens';
