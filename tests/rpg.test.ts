@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { importProfile, migrate, newProfile, purgeExpired } from '../src/rpg/profile';
-import { buy, buyState, craft, craftState, equip, compareEquip, grantTimedMask } from '../src/rpg/shop';
+import { buy, buyState, craft, craftState, equip, compareEquip, gemPrice, grantTimedMask } from '../src/rpg/shop';
 import { createHero } from '../src/game/factory';
 import { applyXp, computeStats, owns } from '../src/rpg/progression';
 import { ITEMS, getItem, isWeapon, priceValue } from '../src/data/items';
@@ -91,23 +91,39 @@ describe('shop rules', () => {
     equip(p, 'horned_helm');
     expect(computeStats(p).maxHp).toBe(hp0 + 30);
   });
-  it('upgrading needs the previous weapon, materials and coins, replaces it and keeps its uses', () => {
+  it('upgrading needs the previous weapon and coins but no materials, replaces it and keeps its uses', () => {
     const p = newProfile(); p.coins = 1e5; p.level = 8;
     buy(p, 'cluster_mortar'); buy(p, 'cluster_mortar'); // 2 uses
-    expect(craft(p, 'r_toxic_cluster').ok).toBe(false); // no materials yet
-    p.materials.toxin = 15; p.materials.powder = 9; p.materials.oil = 5; p.materials.core = 2; p.materials.crystal = 9; p.materials.storm = 2;
+    p.materials.toxin = 15;
+    const coins = p.coins;
     expect(craft(p, 'r_toxic_cluster').ok).toBe(true);
     expect(owns(p, 'toxic_cluster')).toBe(true);
     expect(owns(p, 'cluster_mortar')).toBe(false);
     expect(buyState(p, getItem('cluster_mortar')!)).toBe('upgraded');
     expect(p.loadout.quickBar).not.toContain('cluster_mortar');
     expect(createHero(p).ammo.toxic_cluster).toBe(2);
-    expect(p.materials.toxin).toBe(12);
+    expect(p.coins).toBe(coins - 750);
+    expect(p.materials.toxin).toBe(15); // kept for the Forge
     // pick one route: plague or frost
     expect(craft(p, 'r_plague_mortar').ok).toBe(true);
     expect(craftState(p, 'r_frost_mortar')).toBe('branch');
     expect(createHero(p).ammo.plague_mortar).toBe(2);
     expect(craft(p, 'r_toxic_cluster').ok).toBe(false); // already done
+  });
+  it('upgrades can be paid in gems: 50 coins = 1 gem, rounded up', () => {
+    expect(gemPrice(750)).toBe(15);
+    expect(gemPrice(751)).toBe(16);
+    const p = newProfile(); p.level = 8; p.coins = 0; p.gems = 14;
+    p.inventory.cluster_mortar = { itemId: 'cluster_mortar', uses: 2 };
+    expect(craftState(p, 'r_toxic_cluster')).toBe('funds');
+    p.gems = 20;
+    expect(craftState(p, 'r_toxic_cluster')).toBe('ok');
+    expect(craft(p, 'r_toxic_cluster', 'coins').ok).toBe(false);
+    expect(p.gems).toBe(20);
+    expect(craft(p, 'r_toxic_cluster', 'gems').ok).toBe(true);
+    expect(p.gems).toBe(5);
+    expect(p.coins).toBe(0);
+    expect(p.inventory.toxic_cluster.uses).toBe(2);
   });
   it('boss trophy mask lasts 24 hours', () => {
     const p = newProfile();

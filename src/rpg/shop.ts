@@ -130,7 +130,13 @@ export function respec(p: Profile): Result {
 
 // ---------------- Crafting ----------------
 
-export type CraftState = 'ok' | 'owned' | 'branch' | 'level' | 'inputs' | 'materials' | 'coins';
+export type CraftState = 'ok' | 'owned' | 'branch' | 'level' | 'inputs' | 'funds';
+export type Pay = 'coins' | 'gems';
+
+/** Workbench prices can be paid in gems instead: 50 coins = 1 gem, rounded up. */
+export const COINS_PER_GEM = 50;
+export const gemPrice = (coins: number): number => Math.ceil(coins / COINS_PER_GEM);
+export const canPay = (p: Profile, coins: number, pay: Pay): boolean => (pay === 'coins' ? p.coins >= coins : p.gems >= gemPrice(coins));
 
 export function craftState(p: Profile, recipeId: string): CraftState {
   const r = RECIPES.find((x) => x.id === recipeId);
@@ -141,8 +147,7 @@ export function craftState(p: Profile, recipeId: string): CraftState {
   if (via && via !== r.output) return 'branch';
   if (p.level < r.requiredLevel) return 'level';
   if (!r.inputs.every((id) => owns(p, id))) return 'inputs';
-  for (const [m, n] of Object.entries(r.materials)) if ((p.materials[m] ?? 0) < n) return 'materials';
-  if (p.coins < r.coins) return 'coins';
+  if (!canPay(p, r.coins, 'coins') && !canPay(p, r.coins, 'gems')) return 'funds';
   return 'ok';
 }
 
@@ -150,7 +155,7 @@ export function craftState(p: Profile, recipeId: string): CraftState {
  * Upgrade at the Workbench. The items used are consumed: the new item replaces them
  * (same quick-bar slot / equipped slot). Weapons keep the uses per battle of the one they replace.
  */
-export function craft(p: Profile, recipeId: string): Result {
+export function craft(p: Profile, recipeId: string, pay: Pay = 'coins'): Result {
   const r = RECIPES.find((x) => x.id === recipeId);
   if (!r) return fail('Unknown recipe.');
   const st = craftState(p, recipeId);
@@ -158,10 +163,9 @@ export function craft(p: Profile, recipeId: string): Result {
   if (st === 'branch') return fail('You already took the other upgrade path.');
   if (st === 'level') return fail(`Requires level ${r.requiredLevel}.`);
   if (st === 'inputs') return fail('You need to own the base weapons.');
-  if (st === 'materials') return fail('Missing materials (find them in supply crates during fights).');
-  if (st === 'coins') return fail('Not enough coins.');
-  for (const [m, n] of Object.entries(r.materials)) p.materials[m] -= n;
-  p.coins -= r.coins;
+  if (!canPay(p, r.coins, pay)) return fail(`Not enough ${pay}.`);
+  if (pay === 'coins') p.coins -= r.coins;
+  else p.gems -= gemPrice(r.coins);
   const out = getItem(r.output)!;
   const prevUses = isWeapon(out) ? weaponUses(p, r.inputs[0]) : 0;
   p.inventory[out.id] = isWeapon(out) && out.weapon.uses !== -1 ? { itemId: out.id, uses: Math.max(1, prevUses) } : { itemId: out.id };
@@ -184,7 +188,7 @@ export function craft(p: Profile, recipeId: string): Result {
 
 /**
  * Throw away a weapon made at the Workbench (and anything upgraded from it) so the other upgrade
- * path opens again. The weapon it was made from comes back; coins and materials are not refunded.
+ * path opens again. The weapon it was made from comes back; the price is not refunded.
  */
 export function discardCrafted(p: Profile, itemId: string): Result {
   const r = RECIPES.find((x) => x.output === itemId);

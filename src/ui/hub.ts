@@ -6,6 +6,7 @@ import { openShop } from './shop';
 import { openHome } from './home';
 import { openArena } from './bossMap';
 import { openSettings } from './settings';
+import { numberForms } from './numbers';
 import { achievementsReady } from '../rpg/shop';
 import { drawCritterBody } from '../render/critters';
 import { lookReady } from '../render/svgCritters';
@@ -52,18 +53,6 @@ function el<K extends keyof SVGElementTagNameMap>(tag: K, attrs: Record<string, 
   return e;
 }
 
-/** Ways to write a number, longest first: 99,981 → 99.9K → 99K. */
-function forms(n: number): string[] {
-  const out = [n.toLocaleString('en-US')];
-  for (const [d, u] of [[1e3, 'K'], [1e6, 'M'], [1e9, 'B']] as const) {
-    if (n < d) break;
-    const v = Math.floor(n / d * 10) / 10;
-    if (v < 1000) out.push(`${v}${u}`);
-    if (Math.floor(n / d) < 1000) out.push(`${Math.floor(n / d)}${u}`);
-  }
-  return [...new Set(out)];
-}
-
 const VALUE_SIZE = 46; // one size for every counter, letters never squeezed
 const fitters: (() => void)[] = [];
 
@@ -78,7 +67,7 @@ function setValue(svg: SVGSVGElement, id: string, n: number, cx: number, cy: num
     fill: '#fff8e2', stroke: '#2a1a2e', 'stroke-width': VALUE_SIZE * 0.2, 'paint-order': 'stroke', 'stroke-linejoin': 'round',
   }, String(n));
   g.append(t);
-  const options = forms(n);
+  const options = numberForms(n);
   fitters.push(() => {
     for (const f of options) { t.textContent = f; if (t.getComputedTextLength() <= maxW) return; }
   });

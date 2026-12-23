@@ -151,9 +151,8 @@ export interface Item {
 export interface Recipe {
   id: string;
   output: string;
-  /** items you must own (they are kept) */
+  /** items you must own (the new item replaces them) */
   inputs: string[];
-  materials: Record<string, number>;
   coins: number;
   requiredLevel: number;
 }

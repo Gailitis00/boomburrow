@@ -58,13 +58,12 @@ describe('round 4', () => {
     expect(new Set(all).size).toBe(all.length);
     expect(upgradeRoots('artifact').length).toBeGreaterThan(0);
   });
-  it('weapon upgrades take one weapon; mask and artifact upgrades take no materials', async () => {
+  it('weapon upgrades take one weapon; masks and artifacts merge two and cost more', async () => {
     const { RECIPES } = await import('../src/data/recipes');
     for (const r of RECIPES) {
       const cat = getItem(r.output)!.category;
       if (cat === 'weapon') expect(r.inputs.length).toBe(1);
-      else { expect(Object.keys(r.materials).length).toBe(0); expect(r.coins).toBeGreaterThanOrEqual(3000); expect(r.coins).toBeLessThanOrEqual(7000); }
-      for (const m of Object.keys(r.materials)) expect(getItem(m)?.category).toBe('material');
+      else { expect(r.inputs.length).toBe(2); expect(r.coins).toBeGreaterThanOrEqual(3000); expect(r.coins).toBeLessThanOrEqual(7000); }
     }
   });
   it('there are 10 materials and crate odds add up', async () => {
