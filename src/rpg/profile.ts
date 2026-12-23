@@ -132,7 +132,7 @@ export function sanitize(s: AnyObj, now = Date.now()): Profile {
     loadout: {
       mask: maskOk(owned(s.loadout?.mask)),
       artifact: artOk(owned(s.loadout?.artifact)),
-      quickBar: (Array.isArray(s.loadout?.quickBar) ? s.loadout.quickBar : d.loadout.quickBar).filter((id: unknown) => typeof id === 'string' && !!inv[id as string] && !inv[id as string].replacedBy && getItem(id as string)?.category === 'weapon').slice(0, 8),
+      quickBar: (Array.isArray(s.loadout?.quickBar) ? s.loadout.quickBar : d.loadout.quickBar).filter((id: unknown) => typeof id === 'string' && !!inv[id as string] && !inv[id as string].replacedBy && getItem(id as string)?.category === 'weapon').slice(0, 7), // QUICKBAR_MAX (rpg/shop.ts)
     },
     progress,
     settings: { sound: s.settings?.sound !== false, debug: !!s.settings?.debug, keys: sanitizeKeys(s.settings?.keys), ...(s.settings?.allBosses ? { allBosses: true } : {}) },

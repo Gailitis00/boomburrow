@@ -16,7 +16,8 @@ export type Result = { ok: true; msg: string } | { ok: false; msg: string };
 const ok = (msg: string): Result => ({ ok: true, msg });
 const fail = (msg: string): Result => ({ ok: false, msg });
 
-export const QUICKBAR_MAX = 8;
+/** Weapons on the battle quick bar = slots in the Inventory's tray. */
+export const QUICKBAR_MAX = 7;
 
 export function canAfford(p: Profile, c: Cost): boolean {
   return (c.coins ?? 0) <= p.coins && (c.gems ?? 0) <= p.gems;
