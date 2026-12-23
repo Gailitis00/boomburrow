@@ -30,6 +30,9 @@ export function costText(c: Cost): string {
   return parts.join(' + ') || 'Free';
 }
 
+/** Shop price in coins; it can be paid in gems instead (see gemPrice). 0 = free. */
+export const shopPrice = (it: Item): number => it.cost.coins ?? 0;
+
 export type BuyState = 'ok' | 'level' | 'funds' | 'owned' | 'hidden' | 'upgraded';
 
 /** Limited weapons can be bought again (up to MAX_BUY_USES times) for +1 use per battle each. */
@@ -41,12 +44,13 @@ export function buyState(p: Profile, it: Item): BuyState {
   if (p.inventory[it.id]?.replacedBy) return 'upgraded';
   if (owns(p, it.id) && !canBuyMoreUses(p, it)) return 'owned';
   if (p.level < it.requiredLevel) return 'level';
-  if (!canAfford(p, it.cost)) return 'funds';
+  const price = shopPrice(it);
+  if (!canPay(p, price, 'coins') && !canPay(p, price, 'gems')) return 'funds';
   return 'ok';
 }
 
-/** Buy an item once; it is yours permanently. Weapons join the quick bar if there is room. */
-export function buy(p: Profile, id: string): Result {
+/** Buy an item once, with coins or with gems; it is yours permanently. Weapons join the quick bar if there is room. */
+export function buy(p: Profile, id: string, pay: Pay = 'coins'): Result {
   const it = getItem(id);
   if (!it) return fail('Unknown item.');
   const st = buyState(p, it);
@@ -54,9 +58,10 @@ export function buy(p: Profile, id: string): Result {
   if (st === 'owned') return fail(isWeapon(it) && it.weapon.uses !== -1 ? `Already at ${maxUses(it)} use${maxUses(it) === 1 ? '' : 's'} per battle.` : 'You already own this.');
   if (st === 'upgraded') return fail('You upgraded this at the Workbench.');
   if (st === 'level') return fail(`Requires level ${it.requiredLevel}.`);
-  if (st === 'funds') return fail('Not enough coins or gems.');
-  p.coins -= it.cost.coins ?? 0;
-  p.gems -= it.cost.gems ?? 0;
+  const price = shopPrice(it);
+  if (!canPay(p, price, pay)) return fail(`Not enough ${pay}.`);
+  if (pay === 'coins') p.coins -= price;
+  else p.gems -= gemPrice(price);
   if (owns(p, id) && isWeapon(it)) {
     p.inventory[id].uses = weaponUses(p, id) + 1;
     return ok(`${it.name}: now ${usesText(it, p)} per battle.`);
@@ -134,7 +139,7 @@ export function respec(p: Profile): Result {
 export type CraftState = 'ok' | 'owned' | 'branch' | 'level' | 'inputs' | 'funds';
 export type Pay = 'coins' | 'gems';
 
-/** Workbench prices can be paid in gems instead: 100 coins = 1 gem, rounded up. */
+/** Shop and Workbench prices can be paid in gems instead: 100 coins = 1 gem, rounded up. */
 export const COINS_PER_GEM = 100;
 export const gemPrice = (coins: number): number => Math.ceil(coins / COINS_PER_GEM);
 export const canPay = (p: Profile, coins: number, pay: Pay): boolean => (pay === 'coins' ? p.coins >= coins : p.gems >= gemPrice(coins));
