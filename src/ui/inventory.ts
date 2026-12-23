@@ -1,12 +1,12 @@
 /**
  * Inventory (Home > Weapons): a full screen of its own, in layers on one stage that is scaled to the window:
  * the armory room (SVG), the cabinet (SVG), and on top of it, in HTML, the weapons, the details card
- * and the "Equipped for battle" tray with its counts. Everything in HTML comes from the profile.
+ * and the "Equipped for battle" tray. Everything in HTML comes from the profile.
  */
 import { ITEMS, isWeapon, priceValue } from '../data/items';
 import type { Item } from '../data/types';
 import { achievementsReady, equip, QUICKBAR_MAX, unequip, usesText } from '../rpg/shop';
-import { owns, weaponUses } from '../rpg/progression';
+import { owns } from '../rpg/progression';
 import { h, toast } from './dom';
 import type { AppCtx } from './context';
 import { homeNav, type HomeTab } from './homeNav';
@@ -28,7 +28,6 @@ const FEET: Record<string, number> = {
   shock_orb: 0.92, shotgun: 0.9, sniper: 0.94, storm_orb: 0.96, toxic_cluster: 0.86, wrench: 0.83,
 };
 
-const INFINITY = '<svg viewBox="0 0 44 26" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M22 13C17 6 14 5 11 5A8 8 0 0 0 11 21C14 21 17 20 22 13C27 6 30 5 33 5A8 8 0 0 1 33 21C30 21 27 20 22 13Z" stroke="#2a1a2e" stroke-width="10"/><path d="M22 13C17 6 14 5 11 5A8 8 0 0 0 11 21C14 21 17 20 22 13C27 6 30 5 33 5A8 8 0 0 1 33 21C30 21 27 20 22 13Z" stroke="#fff8e2" stroke-width="4.5"/></svg>';
 const CROSS = '<svg viewBox="0 0 28 28" fill="none" stroke-linecap="round"><path d="M5 5L23 23M23 5L5 23" stroke="#2a1a2e" stroke-width="12"/><path d="M5 5L23 23M23 5L5 23" stroke="#fff" stroke-width="6"/></svg>';
 const PLUS = '<svg viewBox="0 0 40 40" fill="none" stroke-linecap="round"><path d="M20 7V33M7 20H33" stroke="currentColor" stroke-width="9"/></svg>';
 
@@ -80,12 +79,6 @@ export function openInventory(ctx: AppCtx, onClose: (to?: HomeTab) => void): voi
   stage.addEventListener('click', (e) => { if (selected && !(e.target as Element).closest('button, .inv-card')) select(null); });
 
   // ---- drawing ----
-  const count = (it: Item): HTMLElement => {
-    const n = weaponUses(ctx.profile, it.id);
-    const el = h('b', { class: 'inv-count' }, n === -1 ? '' : String(n));
-    if (n === -1) el.innerHTML = INFINITY;
-    return el;
-  };
   const picture = (it: Item) => h('img', { src: benchIcon(it), alt: '', draggable: 'false', style: `--feet:${FEET[it.id] ?? 0.92}` });
   const uses = (it: Item) => usesText(it, ctx.profile);
 
@@ -97,7 +90,7 @@ export function openInventory(ctx: AppCtx, onClose: (to?: HomeTab) => void): voi
     }, picture(it));
 
   const slot = (it: Item | undefined): HTMLElement => {
-    if (it) return h('button', { class: `inv-slot ${it.id === selected ? 'sel' : ''}`, 'data-item': it.id, 'aria-label': `Remove ${it.name}`, title: `Remove ${it.name}`, onclick: () => change(it.id, false) }, picture(it), count(it));
+    if (it) return h('button', { class: `inv-slot ${it.id === selected ? 'sel' : ''}`, 'data-item': it.id, 'aria-label': `Remove ${it.name}`, title: `Remove ${it.name}`, onclick: () => change(it.id, false) }, picture(it));
     const el = h('button', { class: 'inv-slot empty', 'aria-label': 'Empty slot', onclick: () => {
       if (!selected) toast('Tap a weapon on the shelf first.');
       else if (!ctx.profile.loadout.quickBar.includes(selected)) change(selected, true);
