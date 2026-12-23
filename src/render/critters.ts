@@ -4,6 +4,7 @@
  * layer and then lit as ONE object (key light, shadow side, rim light), so masks,
  * artifacts and fur share the same lighting and read as part of the body, not stickers.
  */
+import { drawFelidLayer, felidReady } from './felidSprite';
 import type { Character, CharacterLook } from '../data/types';
 import { getItem } from '../data/items';
 import { climbRotation } from '../physics/character';
@@ -166,6 +167,7 @@ function paintCritter(g: CanvasRenderingContext2D, look: CharacterLook, pose: Cr
   const hurt = (pose.hurt ?? 0) > 0;
 
   if (sp === 'drone') return paintDrone(g, look, pose);
+  if (sp === 'felid' && felidReady(look.body, look.belly)) return paintFelid(g, look, pose, s, by, bob);
 
   // ---- behind the body: tails, wings
   const tailKind = sp === 'felid' ? 'thin' : sp === 'wyrmling' ? 'spiked' : sp === 'corvid' ? 'feather' : sp === 'bogling' || sp === 'stoneborn' || sp === 'mech' || sp === 'shadow' ? 'none' : sp === 'delver' ? 'thin' : 'fluffy';
@@ -346,14 +348,33 @@ function paintCritter(g: CanvasRenderingContext2D, look: CharacterLook, pose: Cr
     paintBossExtras(g, look, pose, s, by);
   }
 
-  // ---- held artifact (off hand) and worn mask, then frozen overlay
+  paintGear(g, look, pose, s, by, () => paw(g, look, s * 0.62, by + s * 0.5, s, -0.3));
+}
+
+/** The cat, from its SVG layers (see felidSprite.ts). */
+function paintFelid(g: CanvasRenderingContext2D, look: CharacterLook, pose: CritterPose, s: number, by: number, bob: number): void {
+  const o = { bob, tailWag: Math.sin(pose.t * 2.4) * 0.12 };
+  drawFelidLayer(g, 'tail', look.body, look.belly, s, o);
+  // the empty back paw sits behind the body (a paw holding an artifact is drawn in front)
+  if (!(look.artifact && !pose.holding)) drawFelidLayer(g, 'hand_back', look.body, look.belly, s, o);
+  drawFelidLayer(g, 'base', look.body, look.belly, s, o);
+  paintBossExtras(g, look, pose, s, by);
+  g.lineWidth = Math.max(1.2, s * 0.1); g.strokeStyle = ink;
+  // the cat's far paw (right, at SVG 204,186) holds the artifact; its eyes sit a little further forward than the old cat's
+  const hand = { x: s * (204 - 128) / 82, y: bob + s * (186 - 236) / 82, paw: () => drawFelidLayer(g, 'hand_back', look.body, look.belly, s, o) };
+  paintGear(g, look, pose, s, by, () => drawFelidLayer(g, 'hand_front', look.body, look.belly, s, o), { hand, maskDx: s * 0.12 });
+}
+
+/** Worn mask, the artifact in the back paw, the resting front paw, and the frozen overlay. */
+function paintGear(g: CanvasRenderingContext2D, look: CharacterLook, pose: CritterPose, s: number, by: number, frontPaw: () => void, felid?: { hand: { x: number; y: number; paw: () => void }; maskDx: number }): void {
+  const sp = look.species;
   // the mask goes on first, then both arms over it, so paws are never hidden by a face guard
-  if (look.mask) drawMask(g, look.mask, s, by);
+  if (look.mask) { g.save(); g.translate(felid?.maskDx ?? 0, 0); drawMask(g, look.mask, s, by); g.restore(); }
   if (sp !== 'shadow') {
     // back arm: holds the artifact unless a weapon is out
-    if (look.artifact && !pose.holding) paintArtifact(g, look, s, by);
+    if (look.artifact && !pose.holding) paintArtifact(g, look, s, by, felid?.hand);
     // front arm: rests on the belly; when a weapon is out the weapon drawing adds the gripping paw
-    if (!pose.holding) paw(g, look, s * 0.62, by + s * 0.5, s, -0.3);
+    if (!pose.holding) frontPaw();
   }
   if (pose.frozen) {
     const fg = g.createLinearGradient(-s, by - s, s, by + s); fg.addColorStop(0, 'rgba(220,245,255,0.6)'); fg.addColorStop(1, 'rgba(120,200,240,0.4)');
@@ -379,28 +400,26 @@ export function paw(g: CanvasRenderingContext2D, look: CharacterLook, x: number,
   g.restore();
 }
 
-function paintArtifact(g: CanvasRenderingContext2D, look: CharacterLook, s: number, by: number) {
+function paintArtifact(g: CanvasRenderingContext2D, look: CharacterLook, s: number, by: number, hand?: { x: number; y: number; paw: () => void }) {
   const art = getItem(look.artifact!);
   if (!art) return;
-  g.save();
+  const hx = hand ? hand.x : -s * 0.8, hy = hand ? hand.y : by + s * 0.4;
+  const drawPaw = () => { if (hand) hand.paw(); else paw(g, look, hx, hy, s); };
   // held in the back paw: icon first, then fingers over it. Shields are big and go in front of the paw.
-  g.translate(-s * 0.8, by + s * 0.4);
   if (art.icon === 'core' || art.icon === 'core_titan') {
-    paw(g, look, 0, 0, s);
+    drawPaw();
     g.save();
-    g.translate(-s * 1.05, -s * 1.15);
+    g.translate(hx - s * (hand ? 0.8 : 1.05), hy - s * (hand ? 0.7 : 1.15));
     drawIcon(g, art.icon, art.color, s * 2.1);
-    g.restore();
     g.restore();
     return;
   }
   g.save();
-  g.translate(-s * 0.6, -s * 1.05);
+  g.translate(hx - s * 0.6, hy - s * 1.05);
   g.shadowColor = art.color; g.shadowBlur = s * 0.5;
   drawIcon(g, art.icon, art.color, s * 1.2);
   g.restore();
-  paw(g, look, 0, 0, s);
-  g.restore();
+  drawPaw();
 }
 
 function paintDrone(g: CanvasRenderingContext2D, look: CharacterLook, pose: CritterPose) {
@@ -772,6 +791,7 @@ export function portraitURL(look: CharacterLook, size = 64, zoom = 0.3): string 
   g.fillStyle = 'rgba(0,0,0,0.3)'; g.beginPath(); g.ellipse(0, 0, look.size * 1.1, look.size * 0.18, 0, 0, Math.PI * 2); g.fill();
   drawCritterBody(g, look, { facing: 1, t: 0 });
   const url = c.toDataURL();
-  portraitCache.set(key, url);
+  // the cat's SVG may still be loading: draw it again next time instead of keeping the stand-in
+  if (look.species !== 'felid' || felidReady(look.body, look.belly)) portraitCache.set(key, url);
   return url;
 }

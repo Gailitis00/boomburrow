@@ -12,7 +12,7 @@ export const RACES: RaceDef[] = [
   { id: 'felid', name: 'Felid', unlockLevel: 3, cost: { coins: 1200 }, stats: { critChance: 0.05, mobility: 0.1 }, abilities: ['wall_climb'],
     passives: [{ id: 'jump_bonus', value: 0.25, text: '+25% jump height' }],
     perks: ['Double-tap Jump to climb: walk on walls and ceilings', '+25% jump height', '+5% crit, +10% speed'],
-    look: { body: '#6e6a70', belly: '#cfc8c0', species: 'felid' }, lore: 'Silent climbers of the old towers.' },
+    look: { body: '#bd7d49', belly: '#f8e6c4', species: 'felid' }, lore: 'Silent climbers of the old towers.' },
   { id: 'bogling', name: 'Bogling', unlockLevel: 5, cost: { coins: 1700 }, stats: { hp: 10 }, abilities: ['super_jump', 'swim_escape'],
     passives: [{ id: 'poison_resist', value: 0.5, text: '50% poison protection' }, { id: 'jump_bonus', value: 0.7, text: '+70% jump height' }],
     perks: ['Huge leaps: +70% jump height', 'Survives one fall into water per battle', '+50% poison protection'],
