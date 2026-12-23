@@ -11,6 +11,7 @@ import moleSvg from '../assets/mole.svg?raw';
 import stoneSvg from '../assets/stoneborn.svg?raw';
 import crowSvg from '../assets/crow.svg?raw';
 import dragonSvg from '../assets/dragon.svg?raw';
+import samuraiSvg from '../assets/mask-samurai.svg?raw';
 import { shade } from './critters';
 import type { CharacterLook } from '../data/types';
 
@@ -54,6 +55,13 @@ export const CROW_BODY = ART.corvid!.body, CROW_BELLY = ART.corvid!.belly;
 export const DRAGON_BODY = ART.wyrmling!.body, DRAGON_BELLY = ART.wyrmling!.belly;
 export const FROG_BODY = ART.bogling!.body, FROG_BELLY = ART.bogling!.belly;
 
+/**
+ * Masks drawn on the same template (by item id). Their costume_back and costume_front groups go into the
+ * wearer's groups of the same name, and the wearer's groups listed in data-hides are left out.
+ */
+const SVG_MASKS: Record<string, string> = { mask_skarn: samuraiSvg };
+export const hasSvgMask = (id?: string): boolean => !!id && id in SVG_MASKS;
+
 type Layer = 'tail' | 'hand_back' | 'base' | 'hand_front';
 interface Sprite { imgs: Record<Layer, HTMLImageElement>; ready: boolean }
 const cache = new Map<string, Sprite>();
@@ -73,9 +81,26 @@ function recolor(art: SpeciesArt, body: string, belly: string): string {
   return src.replace(/#[0-9a-fA-F]{6}/g, (m) => map[m.toLowerCase()] ?? m);
 }
 
-function build(art: SpeciesArt, body: string, belly: string): Sprite {
-  const src = recolor(art, body, belly).replace(/<metadata>[\s\S]*?<\/metadata>/, '');
+const stripMeta = (src: string) => src.replace(/<metadata>[\s\S]*?<\/metadata>/, '');
+
+/** Put a template mask into a character's SVG: its defs, its costume groups, and hide what it covers. */
+function wearMask(doc: Document, maskSrc: string): void {
+  const m = new DOMParser().parseFromString(stripMeta(maskSrc), 'image/svg+xml');
+  const root = doc.documentElement;
+  let defs = root.querySelector('defs');
+  if (!defs) { defs = doc.createElementNS('http://www.w3.org/2000/svg', 'defs'); root.prepend(defs); }
+  for (const d of Array.from(m.querySelectorAll('defs > *'))) defs.append(doc.importNode(d, true));
+  for (const slot of ['costume_back', 'costume_front']) {
+    const to = root.querySelector(`#${slot}`), from = m.querySelector(`#${slot}`);
+    if (to && from) for (const n of Array.from(from.childNodes)) to.append(doc.importNode(n, true));
+  }
+  for (const id of (m.documentElement.getAttribute('data-hides') ?? '').split(/\s+/).filter(Boolean)) root.querySelector(`#${id}`)?.remove();
+}
+
+function build(art: SpeciesArt, body: string, belly: string, mask?: string): Sprite {
+  const src = stripMeta(recolor(art, body, belly));
   const doc = new DOMParser().parseFromString(src, 'image/svg+xml');
+  if (mask && SVG_MASKS[mask]) wearMask(doc, SVG_MASKS[mask]);
   const root = doc.documentElement;
   root.setAttribute('width', String(256 * RES)); root.setAttribute('height', String(256 * RES));
   const keep: Record<Layer, (id: string) => boolean> = {
@@ -100,14 +125,16 @@ function build(art: SpeciesArt, body: string, belly: string): Sprite {
 function sprite(look: CharacterLook): Sprite | null {
   const art = ART[look.species];
   if (!art || typeof document === 'undefined' || typeof DOMParser === 'undefined') return null;
-  const key = look.species + look.body + look.belly;
+  const mask = hasSvgMask(look.mask) ? look.mask : undefined;
+  const key = look.species + look.body + look.belly + (mask ?? '');
   let s = cache.get(key);
-  if (!s) { s = build(art, look.body, look.belly); cache.set(key, s); }
+  if (!s) { s = build(art, look.body, look.belly, mask); cache.set(key, s); }
   return s.ready ? s : null;
 }
 
 /** Start loading the default cat and rat early so the first frame already has them. */
 export function preloadSvgCritters(): void {
+  for (const id of Object.keys(SVG_MASKS)) drawSvgMaskAlone(document.createElement('canvas').getContext('2d')!, id, 15, 0);
   sprite({ species: 'felid', body: FELID_BODY, belly: FELID_BELLY, size: 15 });
   sprite({ species: 'burrower', body: RAT_BODY, belly: RAT_BELLY, size: 15 });
   sprite({ species: 'delver', body: MOLE_BODY, belly: MOLE_BELLY, size: 15 });
@@ -137,3 +164,24 @@ export function drawSvgLayer(g: CanvasRenderingContext2D, layer: Layer, look: Ch
 
 /** Is this character drawn from an SVG, and is it loaded? */
 export function svgReady(look: CharacterLook): boolean { return !!sprite(look); }
+
+/** A template mask on its own (item icons, and characters not drawn from an SVG), feet at `footY`. */
+const maskCache = new Map<string, { img: HTMLImageElement; ready: boolean }>();
+export function drawSvgMaskAlone(g: CanvasRenderingContext2D, id: string, s: number, footY: number): boolean {
+  if (!hasSvgMask(id) || typeof document === 'undefined') return false;
+  let m = maskCache.get(id);
+  if (!m) {
+    const doc = new DOMParser().parseFromString(stripMeta(SVG_MASKS[id]), 'image/svg+xml');
+    doc.documentElement.setAttribute('width', String(256 * RES)); doc.documentElement.setAttribute('height', String(256 * RES));
+    const entry = { img: new Image(), ready: false };
+    entry.img.onload = () => { entry.ready = true; };
+    entry.img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(doc));
+    maskCache.set(id, entry); m = entry;
+  }
+  if (!m.ready) return false;
+  const k = s / SVG_R;
+  g.save(); g.translate(0, footY); g.scale(k, k); g.translate(-SVG_FOOT.x, -SVG_FOOT.y);
+  g.drawImage(m.img, 0, 0, 256, 256);
+  g.restore();
+  return true;
+}

@@ -4,7 +4,7 @@
  * layer and then lit as ONE object (key light, shadow side, rim light), so masks,
  * artifacts and fur share the same lighting and read as part of the body, not stickers.
  */
-import { drawSvgLayer, svgReady } from './svgCritters';
+import { drawSvgLayer, drawSvgMaskAlone, hasSvgMask, svgReady } from './svgCritters';
 import type { Character, CharacterLook } from '../data/types';
 import { getItem } from '../data/items';
 import { climbRotation } from '../physics/character';
@@ -362,7 +362,9 @@ function paintSvgCritter(g: CanvasRenderingContext2D, look: CharacterLook, pose:
   g.lineWidth = Math.max(1.2, s * 0.1); g.strokeStyle = ink;
   // the near (front) paw, at SVG 96,190, holds the artifact; the eyes sit a little further forward than on the old drawings
   const hand = { x: s * (96 - 128) / 82, y: bob + s * (190 - 236) / 82, paw: () => drawSvgLayer(g, 'hand_front', look, s, o) };
-  paintGear(g, look, pose, s, by, () => drawSvgLayer(g, 'hand_front', look, s, o), { hand, maskDx: s * 0.12 });
+  // a template mask is already part of the drawing (between the body and the eyes)
+  const gearLook = hasSvgMask(look.mask) ? { ...look, mask: undefined } : look;
+  paintGear(g, gearLook, pose, s, by, () => drawSvgLayer(g, 'hand_front', look, s, o), { hand, maskDx: s * 0.12 });
 }
 
 /** Worn mask, the artifact in the back paw, the resting front paw, and the frozen overlay. */
@@ -490,6 +492,7 @@ function paintBossExtras(g: CanvasRenderingContext2D, look: CharacterLook, _pose
 // ------------------------------------------------------------------ masks
 /** Head-gear, drawn on the head with contact shadows so it sits on the head instead of floating over it. */
 export function drawMask(g: CanvasRenderingContext2D, maskId: string, s: number, by: number, tint?: string): void {
+  if (drawSvgMaskAlone(g, maskId, s, by + s)) return;
   const it = getItem(maskId);
   const tc = tint ?? it?.color ?? '#888888';
   g.save();
