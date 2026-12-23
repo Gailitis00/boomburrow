@@ -355,13 +355,13 @@ function paintCritter(g: CanvasRenderingContext2D, look: CharacterLook, pose: Cr
 function paintSvgCritter(g: CanvasRenderingContext2D, look: CharacterLook, pose: CritterPose, s: number, by: number, bob: number): void {
   const o = { bob, tailWag: Math.sin(pose.t * 2.4) * 0.12 };
   drawSvgLayer(g, 'tail', look, s, o);
-  // the empty back paw sits behind the body (a paw holding an artifact is drawn in front)
-  if (!(look.artifact && !pose.holding)) drawSvgLayer(g, 'hand_back', look, s, o);
+  // the back paw always sits behind the body; the front paw holds the artifact
+  drawSvgLayer(g, 'hand_back', look, s, o);
   drawSvgLayer(g, 'base', look, s, o);
   paintBossExtras(g, look, pose, s, by);
   g.lineWidth = Math.max(1.2, s * 0.1); g.strokeStyle = ink;
-  // the far paw (right, at SVG 204,186) holds the artifact; the eyes sit a little further forward than on the old drawings
-  const hand = { x: s * (204 - 128) / 82, y: bob + s * (186 - 236) / 82, paw: () => drawSvgLayer(g, 'hand_back', look, s, o) };
+  // the near (front) paw, at SVG 96,190, holds the artifact; the eyes sit a little further forward than on the old drawings
+  const hand = { x: s * (96 - 128) / 82, y: bob + s * (190 - 236) / 82, paw: () => drawSvgLayer(g, 'hand_front', look, s, o) };
   paintGear(g, look, pose, s, by, () => drawSvgLayer(g, 'hand_front', look, s, o), { hand, maskDx: s * 0.12 });
 }
 
@@ -374,7 +374,7 @@ function paintGear(g: CanvasRenderingContext2D, look: CharacterLook, pose: Critt
     // back arm: holds the artifact unless a weapon is out
     if (look.artifact && !pose.holding) paintArtifact(g, look, s, by, felid?.hand);
     // front arm: rests on the belly; when a weapon is out the weapon drawing adds the gripping paw
-    if (!pose.holding) frontPaw();
+    if (!pose.holding && !(felid && look.artifact)) frontPaw(); // an SVG character's front paw already holds the artifact
   }
   if (pose.frozen) {
     const fg = g.createLinearGradient(-s, by - s, s, by + s); fg.addColorStop(0, 'rgba(220,245,255,0.6)'); fg.addColorStop(1, 'rgba(120,200,240,0.4)');
@@ -402,7 +402,7 @@ export function paw(g: CanvasRenderingContext2D, look: CharacterLook, x: number,
 
 function paintArtifact(g: CanvasRenderingContext2D, look: CharacterLook, s: number, by: number, hand?: { x: number; y: number; paw: () => void }) {
   const art = getItem(look.artifact!);
-  if (!art) return;
+  if (!art) { hand?.paw(); return; }
   const hx = hand ? hand.x : -s * 0.8, hy = hand ? hand.y : by + s * 0.4;
   const drawPaw = () => { if (hand) hand.paw(); else paw(g, look, hx, hy, s); };
   // held in the back paw: icon first, then fingers over it. Shields are big and go in front of the paw.
@@ -415,7 +415,7 @@ function paintArtifact(g: CanvasRenderingContext2D, look: CharacterLook, s: numb
     return;
   }
   g.save();
-  g.translate(hx - s * 0.6, hy - s * 1.05);
+  g.translate(hx - s * 0.6, hy - s * (hand ? 0.85 : 1.05));
   g.shadowColor = art.color; g.shadowBlur = s * 0.5;
   drawIcon(g, art.icon, art.color, s * 1.2);
   g.restore();
