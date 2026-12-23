@@ -4,6 +4,7 @@ import './styles.css';
 import './workbench.css';
 import './homeNav.css';
 import './homeUpright.css';
+import './turnPhone.css';
 import { loadProfile, purgeExpired, saveProfile } from './rpg/profile';
 import { spendBattleToken } from './rpg/tokens';
 import { showLevelUp } from './ui/levelUp';
@@ -14,6 +15,7 @@ import { BattleView, type CoopLink } from './ui/battleView';
 import { renderHub } from './ui/hub';
 import { clear, toast } from './ui/dom';
 import { synth } from './audio/synth';
+import { heldUpright, mountTurnPhone } from './ui/turnPhone';
 import type { AppCtx } from './ui/context';
 
 const canvas = document.getElementById('game') as HTMLCanvasElement;
@@ -23,6 +25,7 @@ const g = canvas.getContext('2d')!;
 let profile: Profile = loadProfile();
 synth.enabled = profile.settings.sound;
 let battle: BattleView | null = null;
+let battleIsCoop = false;
 let hubDirty = true;
 preloadSvgCritters();
 
@@ -69,6 +72,7 @@ function startBattle(setup: BattleSetup, net?: CoopLink) {
     else showHub();
   }, net);
   battle = view;
+  battleIsCoop = !!net;
 }
 
 // first user gesture unlocks audio
@@ -76,14 +80,18 @@ window.addEventListener('pointerdown', () => synth.unlock(), { once: false });
 window.addEventListener('keydown', () => synth.unlock(), { once: false });
 
 showHub();
+mountTurnPhone();
+// the "turn your phone" notice covers the game, so the battle waits behind it (co-op keeps running: your friend is still playing)
+const waiting = () => heldUpright() && !battleIsCoop;
 // ?speed=N runs N simulation steps per tick (testing aid; physics stay identical)
 const speed = Math.max(1, Math.min(8, Number(new URLSearchParams(location.search).get('speed')) || 1));
 startLoop(
-  (dt) => { for (let i = 0; i < speed; i++) battle?.update(dt); },
+  (dt) => { if (waiting()) return; for (let i = 0; i < speed; i++) battle?.update(dt); },
   (frameDt) => {
     // the screen's pixel scale can change without a resize event (Windows display scaling, moving to another monitor)
     const dpr = window.devicePixelRatio || 1;
     if (canvas.width !== Math.floor(window.innerWidth * dpr) || canvas.height !== Math.floor(window.innerHeight * dpr)) resize();
+    if (battle && waiting()) return;
     if (battle) {
       battle.frame(frameDt);
       battle.render(g, frameDt);
