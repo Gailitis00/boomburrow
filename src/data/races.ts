@@ -24,7 +24,7 @@ export const RACES: RaceDef[] = [
   { id: 'stoneborn', name: 'Stoneborn', unlockLevel: 9, cost: { coins: 2800, gems: 5 }, stats: { armor: 7, hp: 30, mobility: -0.12 }, abilities: [],
     passives: [{ id: 'knockback_resist', value: 0.8, text: '-80% knockback taken' }, { id: 'freeze_resist', value: 1, text: 'Cannot be frozen' }],
     perks: ['+7 armor and +30 HP (but 12% slower)', 'Barely moved by blasts: -80% knockback', 'Cannot be frozen'],
-    look: { body: '#7d7a72', belly: '#a8a296', species: 'stoneborn' }, lore: 'Living masonry from the deep quarries.' },
+    look: { body: '#a39c8e', belly: '#ddd3bb', species: 'stoneborn' }, lore: 'Living masonry from the deep quarries.' },
   { id: 'corvid', name: 'Corvid', unlockLevel: 12, cost: { coins: 3400, gems: 7 }, stats: { critChance: 0.1, damage: 0.05 }, abilities: ['glide'],
     passives: [{ id: 'aim_assist', value: 1, text: 'Longer trajectory preview' }],
     perks: ['Glides: hold Up in the air to fall slowly', '+10% crit, +5% damage', 'Longer aim preview'],
