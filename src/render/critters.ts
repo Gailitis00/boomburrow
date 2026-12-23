@@ -409,8 +409,10 @@ function paintArtifact(g: CanvasRenderingContext2D, look: CharacterLook, s: numb
   if (art.icon === 'core' || art.icon === 'core_titan') {
     drawPaw();
     g.save();
-    g.translate(hx - s * (hand ? 0.8 : 1.05), hy - s * (hand ? 0.7 : 1.15));
-    drawIcon(g, art.icon, art.color, s * 2.1);
+    // SVG characters: the shield's bottom edge rests at the feet
+    // (a little smaller there, so it does not hide the eyes)
+    g.translate(hx - s * (hand ? 0.95 : 1.05), hand ? -s * 1.67 : hy - s * 1.15);
+    drawIcon(g, art.icon, art.color, s * (hand ? 1.8 : 2.1));
     g.restore();
     return;
   }
