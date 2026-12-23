@@ -11,19 +11,6 @@
 .home-nav-dot { position: absolute; right: -9px; top: -9px; min-width: 20px; padding: 0 4px; box-sizing: border-box; border: 2px solid #2a1a2e; border-radius: 12px; background: #e8354a; color: #fff; font: 800 12px/17px system-ui, sans-serif; text-align: center; }
 @media (prefers-reduced-motion: reduce) { .home-nav button.on { animation: none; } }
 
-/* in the Home window: beside the close button */
-.modal.home .modal-head { gap: 14px; }
-.modal.home .modal-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.modal.home .modal-body { padding-top: 0; }
-.modal.home .modal-body > .tab-panel { border-top: 0; }
-@media (max-width: 620px) {
-  .modal.home .modal-head { padding: 10px; gap: 10px; }
-  .modal.home .modal-title { visibility: hidden; } /* no room: the glowing button says where you are */
-  .modal.home .home-nav { --nav: 38px; gap: 6px; }
-  .modal.home .home-nav button:not(.on) { box-shadow: inset 0 -4px 0 #74405a, inset 2px 2px 0 #d99a5c; }
-}
-@media (max-height: 480px) { .modal.home .modal-head { padding-top: 7px; padding-bottom: 7px; } .modal.home .home-nav { --nav: 40px; } }
-
 /* in the Workbench: same spot, in the corner of the window */
 .wbs .home-nav { position: absolute; z-index: 3; right: calc(var(--right) + 92px); top: calc(var(--top) + 17px); --nav: 56px; }
 

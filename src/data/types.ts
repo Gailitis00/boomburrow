@@ -165,6 +165,8 @@ export type RaceId = 'burrower' | 'felid' | 'bogling' | 'delver' | 'stoneborn' |
 /** Movement abilities a race can grant (handled by physics/character + battle). */
 export type RaceAbility = 'wall_climb' | 'flight' | 'glide' | 'dig' | 'swim_escape' | 'super_jump' | 'no_drown';
 
+export type PerkIcon = 'hp' | 'armor' | 'damage' | 'crit' | 'steady' | 'star' | 'climb' | 'jump' | 'water' | 'poison' | 'dig' | 'ice' | 'glide' | 'aim' | 'fly' | 'fire';
+
 export interface RaceDef {
   id: RaceId;
   name: string;
@@ -174,8 +176,8 @@ export interface RaceDef {
   stats: StatBlock;
   passives: PassiveEffect[];
   abilities: RaceAbility[];
-  /** 2-3 lines shown in the Races tab */
-  perks: string[];
+  /** 2-3 notes on the Races screen, each with its picture from assets/races/icons */
+  perks: { icon: PerkIcon; text: string }[];
   look: { body: string; belly: string; species: CharacterLook['species'] };
   lore: string;
 }
