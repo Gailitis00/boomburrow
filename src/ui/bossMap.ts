@@ -6,9 +6,11 @@ import { h } from './dom';
 import type { AppCtx } from './context';
 import { art, bossPortrait, fightButton, repeatReward, rewardRow, trophyBox, trophyTime } from './arenaParts';
 import { uiPic } from './workbenchParts';
+import { inkImage } from '../render/inkPortrait';
 import { synth } from '../audio/synth';
 import tableUrl from '../assets/arena/war-table.svg?url';
 import compassUrl from '../assets/arena/compass.svg?url';
+import lockUrl from '../assets/arena/ink-lock.svg?url';
 import shipUrl from '../assets/arena/ship.svg?url';
 import island1 from '../assets/arena/island-1.svg?url';
 import island2 from '../assets/arena/island-2.svg?url';
@@ -44,7 +46,7 @@ const DECOR = [{ rose: [0.12, 0.23], ship: [0.71, 0.82] }, { rose: [0.89, 0.8], 
 const arrowSvg = (d: string, shade: string, lit: string) => `<svg viewBox="0 0 92 92" stroke-linejoin="round" stroke-linecap="round"><path d="${d}" fill="#7cc142"/><path d="${shade}" fill="#3f7d4c"/><path d="${d}" fill="none" stroke="#2a1a2e" stroke-width="9"/><path d="${lit}" fill="none" stroke="#d3f58c" stroke-width="6"/></svg>`;
 const PREV = arrowSvg('M8 46L48 8V29H84V63H48V84Z', 'M14 52L48 84V63H84V52Z', 'M20 44L41 24');
 const NEXT = arrowSvg('M84 46L44 8V29H8V63H44V84Z', 'M78 52L44 84V63H8V52Z', 'M16 37H40');
-const CROSS = '<svg viewBox="0 0 90 90" fill="none" stroke-linecap="round"><path d="M14 16L77 75M75 13L15 77" stroke="#2a1a2e" stroke-width="19"/><path d="M14 16L77 75M75 13L15 77" stroke="#e0353a" stroke-width="10"/><path d="M15 15L38 37" stroke="#ff9a8c" stroke-width="4"/></svg>';
+const CROSS = '<svg viewBox="0 0 90 90" fill="none" stroke-linecap="round"><path d="M14 16L77 75M75 13L15 77" stroke="#f0d9a4" stroke-width="20"/><path d="M14 16L77 75M75 13L15 77" stroke="#c4232f" stroke-width="10"/></svg>';
 
 export function renderBosses(host: HTMLElement, ctx: AppCtx, close: () => void): void {
   const seas = Math.ceil(BOSS_NODES.length / BOSSES_PER_PAGE);
@@ -92,9 +94,9 @@ export function renderBosses(host: HTMLElement, ctx: AppCtx, close: () => void):
       class: `ar-node ${state} ${n === sel ? 'on' : ''}`, 'data-boss': n.bossId, 'aria-pressed': String(n === sel), style: at(n.x, n.y, 120, 120),
       title: times ? `Defeated ×${times}` : undefined, 'aria-label': `${def.name}, ${times ? 'defeated' : open ? 'ready to fight' : 'locked'}`,
       onclick: () => { sel = n; synth.play('click'); draw(); },
-    }, h('span', { class: 'ar-frame' }, bossPortrait(def, '')), h('span', { class: 'ar-name' }, def.name));
+    }, h('span', { class: 'ar-ring' }), inkImage(bossPortrait(def, 'ar-sketch', 420)), h('span', { class: 'ar-name' }, def.name));
     if (times) { const x = h('span', { class: 'ar-x' }); x.innerHTML = CROSS; b.append(x); }
-    if (state === 'locked') b.append(h('span', { class: 'ar-lock' }, uiPic('ui-lock', '')));
+    if (state === 'locked') b.append(art('ar-lock', lockUrl));
     return b;
   };
 
@@ -123,7 +125,7 @@ export function renderBosses(host: HTMLElement, ctx: AppCtx, close: () => void):
     const shown = onSea(sea), decor = DECOR[sea % DECOR.length];
     map.replaceChildren(
       picture(compassUrl, decor.rose[0], decor.rose[1], 92, 92), picture(shipUrl, decor.ship[0], decor.ship[1], 88, 90),
-      ...shown.map((n, i) => picture(ISLANDS[(i + sea) % ISLANDS.length], n.x, n.y + 0.045, 206, 125)),
+      ...shown.map((n, i) => picture(ISLANDS[(i + sea) % ISLANDS.length], n.x, n.y + 0.05, 184, 108)),
       paths(shown), ...shown.map(node));
     label.textContent = `SEA ${sea + 1} OF ${seas}`;
     prev.disabled = sea === 0; next.disabled = sea === seas - 1;

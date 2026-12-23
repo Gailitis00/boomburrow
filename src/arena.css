@@ -60,19 +60,24 @@
 /* ---- Bosses: the map on the table ---- */
 .ar-table { left: -40px; top: 90px; width: 970px; height: 780px; }
 .ar-map > svg { position: absolute; inset: 0; width: 1280px; height: 720px; pointer-events: none; fill: none; stroke-linecap: round; stroke-dasharray: 13 14; }
-.ar-map .under { stroke: #f6ead0; stroke-width: 12; } .ar-map .open { stroke: #d92f36; stroke-width: 6.5; } .ar-map .shut { stroke: #8a5a38; stroke-width: 6.5; }
+.ar-map .under { stroke: #f0d9a4; stroke-width: 12; } .ar-map .open { stroke: #c4232f; stroke-width: 6.5; } .ar-map .shut { stroke: #5a3426; stroke-width: 6.5; }
 .wbs .ar-node { position: absolute; }
 .ar-frame { position: absolute; left: 9px; top: -6px; width: 102px; height: 102px; border: 6px solid var(--ink); border-radius: 50%; overflow: hidden; background: #ffe9b8; box-shadow: inset 0 0 0 5px #c98a50; }
 .ar-frame img { position: absolute; left: -7px; top: -5px; width: 104px; height: 104px; }
 .ar-name { position: absolute; left: 50%; top: 93px; transform: translateX(-50%); font-size: 21px; line-height: 24px; white-space: nowrap; color: var(--text); paint-order: stroke fill; -webkit-text-stroke: 6px var(--ink); }
-.ar-node:hover .ar-frame { filter: brightness(1.08); }
-.ar-node.on .ar-frame { outline: 4px solid #ffe066; }
+/* the map is brown ink on parchment; red ink marks how far you are */
+.ar-node .ar-sketch { position: absolute; left: -9px; top: -31px; width: 138px; height: 138px; visibility: hidden; } .ar-node .ar-sketch.inked { visibility: visible; }
+.ar-node .ar-name { top: 97px; color: #5a3426; -webkit-text-stroke-color: #f0d9a4; }
+.ar-ring { position: absolute; left: 2px; top: -16px; width: 116px; height: 114px; border: 4px solid transparent; border-radius: 52% 48% 55% 45% / 48% 54% 46% 52%; }
+.ar-node.on .ar-ring { border-color: #5a3426; } .ar-node:hover .ar-ring { border-color: #5a3426; }
 .ar-node.next { animation: ar-bounce 1.5s ease-in-out infinite; }
-.ar-node.next .ar-frame { box-shadow: inset 0 0 0 5px #c98a50, 0 0 0 6px #ff4a44, 0 0 24px 12px #ff3a34; outline: 0; }
+.ar-node.next .ar-ring { border: 6px solid #c4232f; background: #f0d9a4; box-shadow: 0 0 20px 8px #e0353a; }
 @keyframes ar-bounce { 0%, 100% { translate: 0 0; } 50% { translate: 0 -7px; } }
-.ar-node.locked .ar-frame, .ar-bosses .locked .ar-frame { background: #c9c5d2; box-shadow: inset 0 0 0 5px #8d899c; } .locked .ar-frame img { filter: grayscale(1) brightness(1.3) contrast(1.1); opacity: .9; }
-.ar-lock { position: absolute; left: 78px; top: 54px; width: 44px; height: 44px; } .ar-lock img { width: 100%; height: 100%; }
-.ar-x { position: absolute; left: 5px; top: -10px; width: 110px; height: 110px; } .ar-x svg { display: block; width: 100%; height: 100%; }
+.ar-node .ar-lock { left: 82px; top: 50px; width: 37px; height: 44px; }
+.ar-x { position: absolute; left: 7px; top: -14px; width: 106px; height: 106px; } .ar-x svg { display: block; width: 100%; height: 100%; }
+/* boss list in a co-op room */
+.ar-bosses .locked .ar-frame { background: #c9c5d2; box-shadow: inset 0 0 0 5px #8d899c; } .ar-bosses .locked .ar-frame img { filter: grayscale(1) brightness(1.3) contrast(1.1); opacity: .9; }
+.ar-lock { position: absolute; } .ar-lock img { width: 100%; height: 100%; }
 .ar-sea { position: absolute; left: 355px; top: 179px; width: 180px; height: 38px; border: 5px solid var(--ink); border-radius: 11px; background: #fff3d2; box-shadow: inset 0 -4px 0 #e3cc9c, 0 4px 0 #2a1a2e50; font-size: 21px; line-height: 25px; text-align: center; color: var(--paper-ink); }
 .wbs .ar-arrow { position: absolute; left: 16px; top: 384px; width: 76px; height: 76px; } .wbs .ar-arrow.next { left: 798px; }
 .ar-arrow svg { display: block; width: 100%; height: 100%; filter: drop-shadow(0 5px 0 #14122c70); }
