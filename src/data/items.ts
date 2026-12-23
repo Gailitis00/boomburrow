@@ -197,7 +197,7 @@ export const ITEMS: Item[] = [
     stats: { damage: 0.3, critChance: 0.14, armor: 14, hp: 110 }, icon: 'mask_crown', color: '#5ad8ff', description: 'Co-op exclusive. Worn by those who never fight alone.',
     passiveEffect: { id: 'freeze_resist', value: 1, text: 'Cannot be frozen' } },
 
-  // Workbench-crafted masks (combine two masks + materials)
+  // Workbench-crafted masks (combine two masks)
   { id: 'plague_visage', name: 'Plague Visage', category: 'mask', cost: {}, requiredLevel: 4, shopHidden: true,
     stats: { hp: 40, armor: 3 }, icon: 'mask_plague', color: '#3c3a34', description: 'Beaked leather mask, filters and herbs sewn in.',
     passiveEffect: { id: 'poison_immune', value: 1, text: 'Immune to poison' } },
@@ -229,7 +229,7 @@ export const ITEMS: Item[] = [
     stats: { armor: 5, hp: 40, mobility: 0.05 }, icon: 'core_titan', color: '#5a8ab0', description: 'A gilded blue-steel tower shield with a glowing heart-stone.',
     passiveEffect: { id: 'knockback_resist', value: 0.7, text: '-70% knockback taken' } },
 
-  // ---------------- Materials (crafting currency, not equippable) ----------------
+  // ---------------- Materials (used in the Forge, not equippable) ----------------
   { id: 'scrap', name: 'Scrap', category: 'material', cost: {}, shopHidden: true, requiredLevel: 1, stats: {}, icon: 'scrap', color: '#9aa0a8', description: 'Bolts and bits.' },
   { id: 'toxin', name: 'Toxin Vial', category: 'material', cost: {}, shopHidden: true, requiredLevel: 1, stats: {}, icon: 'toxin', color: '#8fff3a', description: 'Handle with gloves.' },
   { id: 'crystal', name: 'Frost Crystal', category: 'material', cost: {}, shopHidden: true, requiredLevel: 2, stats: {}, icon: 'crystal', color: '#8af0ff', description: 'Cold to the touch.' },

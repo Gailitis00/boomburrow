@@ -1,8 +1,8 @@
-/** Home: Inventory, Workbench (+ Materials), Races, Achievements and Loadout. */
+/** Home: Inventory, Workbench (a full screen of its own), Races, Achievements and Loadout. */
 import { modal, tabs } from './dom';
 import type { AppCtx } from './context';
 import { renderInventory } from './inventory';
-import { renderWorkbench } from './workbench';
+import { openWorkbench } from './workbench';
 import { renderRaces } from './races';
 import { renderAchievements } from './achievements';
 import { renderLoadout } from './loadout';
@@ -12,10 +12,12 @@ export type HomeTab = 'inventory' | 'workbench' | 'races' | 'achievements' | 'lo
 
 export function openHome(ctx: AppCtx, start: HomeTab = 'loadout'): void {
   const m = modal('Home', () => ctx.refresh(), 'home');
+  let last: HomeTab = start === 'workbench' ? 'loadout' : start; // where the Workbench returns to
   const t = tabs<HomeTab>(m.body, [['inventory', 'Inventory'], ['workbench', 'Workbench'], ['races', 'Races'], ['achievements', 'Achievements'], ['loadout', 'Loadout']], start, (id, panel) => {
     panel.dataset.room = id;
+    if (id === 'workbench') { openWorkbench(ctx, () => t.select(last)); return; }
+    last = id;
     if (id === 'inventory') renderInventory(panel, ctx);
-    else if (id === 'workbench') renderWorkbench(panel, ctx);
     else if (id === 'races') renderRaces(panel, ctx);
     else if (id === 'achievements') renderAchievements(panel, ctx, () => t.rerender());
     else renderLoadout(panel, ctx);

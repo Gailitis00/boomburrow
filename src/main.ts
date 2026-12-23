@@ -1,6 +1,7 @@
 /** App entry: owns the profile, switches between hub and battle, runs the fixed-step loop. */
 import { preloadSvgCritters } from './render/svgCritters';
 import './styles.css';
+import './workbench.css';
 import { loadProfile, purgeExpired, saveProfile } from './rpg/profile';
 import { spendBattleToken } from './rpg/tokens';
 import { showLevelUp } from './ui/levelUp';

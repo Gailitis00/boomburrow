@@ -1,22 +1,26 @@
 /**
- * Workbench: first pick the weapon, mask or artifact you want to upgrade, then its upgrade path opens
- * as a blueprint tree (left to right). Click a step to see what it needs and craft it.
- * Input items are kept; only materials (from supply crates) and coins are spent.
+ * Workbench: a full screen of its own, opened from Home. Three layers on a 1280x720 stage that is scaled to
+ * the window: the room (SVG), the paper panel (HTML, everything in it comes from the profile) and the rat
+ * blacksmith (SVG). Weapons follow an upgrade tree; masks and artifacts merge two items into one.
  */
 import { getItem } from '../data/items';
 import { RECIPES } from '../data/recipes';
 import type { Item, Recipe } from '../data/types';
-import { craft, craftState, discardCrafted, usesText } from '../rpg/shop';
+import { craft, craftState, discardCrafted, usesText, type Pay } from '../rpg/shop';
 import { hadItem, owns } from '../rpg/progression';
-import { clear, h, tabs, toast } from './dom';
-import { iconURL } from '../render/icons';
+import { clear, h, toast } from './dom';
 import type { AppCtx } from './context';
 import { renderForge } from './forge';
-import { coinImg, damageEl, damageText, hideTip, showTip, statBlockEl } from './widgets';
-import { smithyScene, type HookNeed } from './smithy';
+import { shortestFit } from './numbers';
+import { hideTip } from './widgets';
+import { benchCard, cardRow, itemTip, payButtons } from './workbenchParts';
+import { synth } from '../audio/synth';
+import roomUrl from '../assets/workbench/room.svg?url';
+import smithSvg from '../assets/workbench/blacksmith.svg?raw';
 
 const MATERIALS = ['scrap', 'powder', 'wire', 'hide', 'oil', 'toxin', 'crystal', 'ember', 'storm', 'core'];
 type Tab = 'weapon' | 'mask' | 'artifact' | 'forge' | 'materials';
+const TABS: [Tab, string][] = [['weapon', 'WEAPONS'], ['mask', 'MASKS'], ['artifact', 'ARTIFACTS'], ['forge', 'FORGE'], ['materials', 'RESOURCES']];
 
 /** Items of a category that start an upgrade path (the main input of a recipe, not crafted themselves). */
 export function upgradeRoots(cat: string): string[] {
@@ -39,199 +43,203 @@ export function upgradeColumns(root: string): { id: string; from: string; recipe
   return cols;
 }
 
-export function renderWorkbench(host: HTMLElement, ctx: AppCtx): void {
-  tabs<Tab>(host, [['weapon', 'Weapons'], ['mask', 'Masks'], ['artifact', 'Artifacts'], ['forge', 'Forge'], ['materials', 'Materials']], 'weapon', (tab, panel) => {
-    if (tab === 'materials') return renderMaterials(panel, ctx);
-    if (tab === 'forge') return renderForge(panel, ctx);
-    if (tab === 'mask' || tab === 'artifact') return renderMerges(panel, ctx, tab);
-    const pick = () => {
-      hideTip();
-      clear(panel);
-      const p = ctx.profile;
-      const roots = upgradeRoots(tab);
-      panel.append(
-        h('p', { class: 'hint wb-lead' }, `Choose ${tab === 'weapon' ? 'a weapon' : tab === 'mask' ? 'a mask' : 'an artifact'} to see how it can be upgraded.`),
-        h('div', { class: 'wb-pick' }, ...roots.map((id) => {
-          const it = getItem(id)!;
-          const steps = upgradeColumns(id).flat().length - 1;
-          const have = hadItem(p, id);
-          const el = h('button', { class: `wb-item ${have ? 'have' : 'locked'}`, onclick: () => openTree(id) },
-            h('div', { class: 'wb-pic' }, h('img', { src: iconURL(it, 128), alt: '' }), have ? '' : lockEl()), h('b', {}, it.name), h('small', {}, `${steps} upgrade${steps === 1 ? '' : 's'}${have ? '' : ' · not owned'}`));
-          if (it.weapon) { el.addEventListener('mousemove', (e) => showTip(e, h('div', {}, h('b', {}, it.name), damageEl(it)))); el.addEventListener('mouseleave', hideTip); }
-          return el;
-        })),
-      );
-    };
-    const openTree = (root: string) => {
-      hideTip();
-      clear(panel);
-      const board = h('div', { class: 'bp-board big' });
-      panel.append(
-        h('div', { class: 'wb-head' }, h('button', { class: 'btn', onclick: pick }, '← Back'), h('b', {}, `${getItem(root)!.name}: upgrade path`), h('small', { class: 'wb-tip' }, 'Click a weapon to take it to the anvil.')),
-        board,
-      );
-      const p = ctx.profile;
-      const cols = upgradeColumns(root);
-      const grid = h('div', { class: 'bp-cols' });
-      const nodes = new Map<string, HTMLElement>();
-      for (const col of cols) {
-        grid.append(h('div', { class: 'bp-col' }, ...col.map((n) => {
-          const it = getItem(n.id)!;
-          const have = hadItem(p, n.id);
-          const st = n.recipe ? craftState(p, n.recipe.id) : have ? 'owned' : 'inputs';
-          const el = h('button', { class: `bp-node ${have ? 'have' : st === 'ok' ? 'ready' : st === 'branch' ? 'locked branch' : 'locked'}`, title: it.weapon ? `${it.name}\nDamage: ${damageText(it)}` : it.name, onclick: () => anvil(root, n.id) },
-            h('div', { class: 'wb-pic' }, h('img', { src: iconURL(it, 128), alt: '' }), have ? '' : lockEl()), h('small', {}, it.name),
-            st === 'ok' ? h('span', { class: 'ready-tag' }, 'Ready') : st === 'branch' ? h('span', { class: 'ready-tag off' }, 'Other path') : '');
-          nodes.set(n.id, el);
-          return el;
-        })));
-      }
-      const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-      svg.setAttribute('class', 'bp-lines');
-      board.append(svg, grid);
-      requestAnimationFrame(() => {
-        const b = board.getBoundingClientRect();
-        svg.setAttribute('width', String(b.width)); svg.setAttribute('height', String(b.height));
-        for (const col of cols) for (const n of col) {
-          if (!n.from) continue;
-          const a = nodes.get(n.from)!.getBoundingClientRect(), c = nodes.get(n.id)!.getBoundingClientRect();
-          const x1 = a.right - b.left, y1 = a.top + a.height / 2 - b.top, x2 = c.left - b.left, y2 = c.top + c.height / 2 - b.top, mx = (x1 + x2) / 2;
-          const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-          path.setAttribute('d', `M${x1},${y1} H${mx} V${y2} H${x2}`);
-          path.setAttribute('class', hadItem(p, n.id) ? 'on' : '');
-          svg.append(path);
-        }
-      });
-    };
-    // the anvil screen for one weapon of the path
-    const anvil = (root: string, id: string) => {
-      hideTip();
-      clear(panel);
-      const p = ctx.profile;
-      const it = getItem(id)!;
-      panel.append(h('div', { class: 'wb-head' }, h('button', { class: 'btn', onclick: () => openTree(root) }, '← Blueprint'), h('b', {}, it.name)));
-      const info: (HTMLElement | string)[] = [h('p', { class: 'small' }, describe(it, p)), damageEl(it)];
-      const r = RECIPES.find((x) => x.output === id);
-      if (!r) {
-        info.push(h('p', { class: 'small' }, hadItem(p, id) ? 'This is where the path starts.' : `Buy ${it.name} in the Shop to start this path.`));
-        panel.append(smithyScene({ itemImg: iconURL(it, 192), title: it.name, info, needs: [], button: hadItem(p, id) ? 'Start of the path' : 'Buy it in the Shop', canCraft: false, onCraft: () => {} }));
-        return;
-      }
-      info.push(h('p', { class: 'small' }, 'Upgrading replaces the previous weapon and keeps its uses per battle. Only one branch of a path can be forged at a time.'));
-      const st = craftState(p, r.id);
-      const label = { ok: 'Forge it!', owned: 'Already forged', branch: 'Other path taken', level: `Needs level ${r.requiredLevel}`, inputs: 'Needs the previous weapon', materials: 'Needs materials', coins: 'Needs coins' }[st];
-      // the weapon blocking this branch (the other path), or this one if it was forged: either can be thrown away
-      const toDiscard = st === 'branch' ? p.inventory[r.inputs[0]]?.replacedBy : st === 'owned' ? id : undefined;
-      let extra: HTMLElement | undefined;
-      if (toDiscard) {
-        const name = getItem(toDiscard)!.name;
-        let armed = false;
-        extra = h('button', { class: 'btn small discard-btn', onclick: () => {
-          if (!armed) { armed = true; extra!.textContent = `Click again to throw away ${name}`; return; }
-          const res = discardCrafted(p, toDiscard); toast(res.msg, res.ok ? 'ok' : 'bad'); if (res.ok) ctx.save(); anvil(root, id);
-        } }, st === 'branch' ? `Discard ${name} to forge this` : `Discard ${name}`);
-      }
-      panel.append(smithyScene({ itemImg: iconURL(it, 192), title: it.name, info, needs: recipeNeeds(p, r, true), button: label, canCraft: st === 'ok', locked: st === 'level' || st === 'branch', extra,
-        onCraft: () => { const res = craft(p, r.id); toast(res.msg, res.ok ? 'ok' : 'bad'); if (res.ok) ctx.save(); anvil(root, id); } }));
-    };
-    pick();
-  });
+/** The weapon the player has now on the path that starts at `root` (the root itself if nothing was upgraded). */
+export function pathTip(inventory: AppCtx['profile']['inventory'], root: string): string {
+  let id = root;
+  for (let i = 0; i < 6 && inventory[id]?.replacedBy; i++) id = inventory[id].replacedBy!;
+  return id;
 }
 
-/**
- * Masks and artifacts: pick the item you want to make; it shows the two items you need to own
- * (both are merged into it), plus coins and level. No upgrade tree.
- */
-function renderMerges(panel: HTMLElement, ctx: AppCtx, cat: 'mask' | 'artifact'): void {
-  const recipes = RECIPES.filter((r) => getItem(r.output)?.category === cat);
-  const grid = () => {
-    hideTip();
-    clear(panel);
-    const p = ctx.profile;
-    panel.append(
-      h('p', { class: 'hint wb-lead' }, `Choose the ${cat} you want to make to see which two items it needs.`),
-      h('div', { class: 'wb-pick' }, ...recipes.map((r) => {
-        const it = getItem(r.output)!;
-        const have = hadItem(p, it.id);
-        const st = craftState(p, r.id);
-        const el = h('button', { class: `wb-item ${have ? 'have' : 'locked'}`, onclick: () => open(r) },
-          h('div', { class: 'wb-pic' }, h('img', { src: iconURL(it, 128), alt: '' }), have ? '' : lockEl()), h('b', {}, it.name),
-          h('small', {}, have ? 'Made' : st === 'ok' ? 'Ready to make' : r.inputs.map((x) => getItem(x)!.name).join(' + ')));
-        el.addEventListener('mousemove', (e) => showTip(e, h('div', {}, h('b', {}, it.name), statBlockEl(it.stats), it.passiveEffect ? h('div', { class: 'passive' }, it.passiveEffect.text) : '')));
-        el.addEventListener('mouseleave', hideTip);
-        return el;
-      })),
-    );
+const from = (id: string): Recipe[] => RECIPES.filter((r) => r.inputs[0] === id);
+
+export function openWorkbench(ctx: AppCtx, onClose: () => void): void {
+  let tab: Tab = 'weapon';
+  const picked: Partial<Record<Tab, string>> = {};
+  let branch: string | null = null; // chosen upgrade when a weapon can go two ways
+  let scroll: Partial<Record<Tab, number>> = {};
+
+  const level = h('b', { class: 'wbs-level', title: 'Level' }), coins = h('b', { class: 'wbs-coins', title: 'Coins' }), gems = h('b', { class: 'wbs-gems', title: 'Gems' });
+  const paper = h('div', { class: 'wbs-paper' });
+  const strip = h('div', { class: 'wbs-tabs', role: 'tablist' });
+  const smith = document.importNode(new DOMParser().parseFromString(smithSvg, 'image/svg+xml').documentElement, true);
+  smith.setAttribute('class', 'wbs-smith');
+  const stage = h('div', { class: 'wbs' },
+    h('img', { class: 'wbs-room', src: roomUrl, alt: '' }),
+    h('div', { class: 'wbs-hud' }, level, coins, gems),
+    h('button', { class: 'wbs-close', 'aria-label': 'Close', title: 'Close (Esc)', onclick: () => close() }),
+    h('div', { class: 'wbs-panel' }, paper, strip),
+    smith);
+  stage.querySelector('.wbs-close')!.innerHTML = '<svg viewBox="0 0 28 28" fill="none" stroke-linecap="round"><path d="M5 5L23 23M23 5L5 23" stroke="#2a1a2e" stroke-width="12"/><path d="M5 5L23 23M23 5L5 23" stroke="#fff" stroke-width="6"/></svg>';
+  const root = h('div', { class: 'wbs-screen', role: 'dialog', 'aria-label': 'Workbench' }, stage);
+
+  // ---- window ----
+  const fit = () => {
+    const W = window.innerWidth, H = window.innerHeight;
+    const tall = W / H < 1.2; // upright phone or tablet: fill the width with the panel, the blacksmith stands below it
+    const s = tall ? Math.min(W / 900, H / 1230) : Math.min(W / 1280, H / 720);
+    const x = tall ? (W - 860 * s) / 2 - 124 * s : (W - 1280 * s) / 2;
+    const y = tall ? (H - 1200 * s) / 2 : (H - 720 * s) / 2;
+    stage.classList.toggle('tall', tall);
+    stage.style.transform = `translate(${x}px, ${y}px) scale(${s})`;
+    // the window's corners in stage units: the counters and the close button sit there
+    for (const [k, v] of Object.entries({ left: -x / s, top: -y / s, right: 1280 - (W - x) / s, w: W / s, h: H / s })) stage.style.setProperty(`--${k}`, `${v}px`);
   };
-  const open = (r: Recipe) => {
-    hideTip();
-    clear(panel);
-    const p = ctx.profile;
-    const out = getItem(r.output)!;
-    const made = hadItem(p, out.id);
-    const st = craftState(p, r.id);
-    const inputs = r.inputs.map((id) => {
-      const x = getItem(id)!;
-      const ok = owns(p, id) || made;
-      const where = x.shopHidden ? (RECIPES.some((rr) => rr.output === id) ? 'Make it here first' : 'Boss trophy') : `Buy in the Shop (level ${x.requiredLevel})`;
-      return h('div', { class: `mg-in ${ok ? 'ok' : 'no'}` },
-        h('div', { class: 'wb-pic' }, h('img', { src: iconURL(x, 128), alt: '' }), ok ? '' : lockEl()),
-        h('b', {}, x.name), statBlockEl(x.stats), x.passiveEffect ? h('small', { class: 'passive' }, x.passiveEffect.text) : '',
-        h('span', { class: 'st' }, ok ? (made ? 'Used' : '✓ You own it') : where));
-    });
-    void inputs;
-    const levelOk = p.level >= r.requiredLevel;
-    const button: (HTMLElement | string)[] = st === 'owned' ? ['Already forged'] : !levelOk ? [`Level ${r.requiredLevel} required`]
-      : st === 'inputs' ? ['You need both items'] : st === 'branch' ? ['Not available'] : [coinImg(26), ` ${r.coins.toLocaleString('en-US')} coins`];
-    panel.append(
-      h('div', { class: 'wb-head' }, h('button', { class: 'btn', onclick: grid }, '← Back'), h('b', {}, `Forge ${out.name}`)),
-      smithyScene({ itemImg: iconURL(out, 256), title: out.name,
-        info: [h('p', { class: 'small' }, 'The two items on the hooks are melted into this one: it keeps both of their stats, 15% stronger. Both originals are used up.'), statBlockEl(out.stats), out.passiveEffect ? h('div', { class: 'passive' }, out.passiveEffect.text) : ''],
-        needs: recipeNeeds(p, r, false), button, canCraft: st === 'ok', locked: !levelOk,
-        onCraft: () => { const res = craft(p, r.id); toast(res.msg, res.ok ? 'ok' : 'bad'); if (res.ok) ctx.save(); open(r); } }),
-    );
-  };
-  grid();
-}
+  const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); close(); } };
+  const close = () => { hideTip(); root.remove(); window.removeEventListener('resize', fit); document.removeEventListener('keydown', esc, true); onClose(); };
 
-/** Everything a recipe needs, as tags hanging on the smithy hooks. */
-function recipeNeeds(p: AppCtx['profile'], r: Recipe, full: boolean): HookNeed[] {
-  const made = hadItem(p, r.output);
-  const out: HookNeed[] = r.inputs.map((iid) => { const x = getItem(iid)!; return { img: iconURL(x, 72), label: x.name, amount: owns(p, iid) || made ? '✓' : '✗', ok: owns(p, iid) || made }; });
-  for (const [m, n] of Object.entries(r.materials)) { const x = getItem(m)!; const have = p.materials[m] ?? 0; out.push({ img: iconURL(x, 72), label: x.name, amount: `${have}/${n}`, ok: have >= n || made }); }
-  if (!full) return out;
-  out.push({ icon: coinImg(30), label: 'Coins', amount: String(r.coins), ok: p.coins >= r.coins || made });
-  out.push({ icon: h('span', { class: 'hook-star' }, '★'), label: 'Level', amount: String(r.requiredLevel), ok: p.level >= r.requiredLevel });
-  return out;
-}
-
-/** Big gold padlock drawn over the greyed-out picture of an item you don't own yet. */
-function lockEl(): HTMLElement {
-  const el = h('div', { class: 'big-lock' });
-  el.innerHTML = `<svg viewBox="0 0 64 64"><defs><linearGradient id="lkb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe58a"/><stop offset=".5" stop-color="#e8b430"/><stop offset="1" stop-color="#a8721a"/></linearGradient>
-    <linearGradient id="lks" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#7a7f86"/><stop offset=".35" stop-color="#e8ecf0"/><stop offset="1" stop-color="#5a5f66"/></linearGradient></defs>
-    <path d="M20 30 V21 a12 12 0 0 1 24 0 V30" fill="none" stroke="#2a1c0c" stroke-width="10" stroke-linecap="round"/>
-    <path d="M20 30 V21 a12 12 0 0 1 24 0 V30" fill="none" stroke="url(#lks)" stroke-width="6" stroke-linecap="round"/>
-    <rect x="11" y="28" width="42" height="30" rx="6" fill="url(#lkb)" stroke="#2a1c0c" stroke-width="3"/>
-    <rect x="15" y="31" width="34" height="4" rx="2" fill="rgba(255,255,255,.55)"/>
-    <circle cx="32" cy="42" r="4.5" fill="#3a2410"/><path d="M30 44 h4 l1.5 8 h-7z" fill="#3a2410"/></svg>`;
-  return el;
-}
-
-function describe(it: Item, p: AppCtx['profile']): string {
-  if (it.weapon) {
-    if (owns(p, it.id) || it.weapon.uses === -1) return `${it.description} (${usesText(it, p)} per battle)`;
-    const prev = RECIPES.find((r) => r.output === it.id)?.inputs[0];
-    return prev ? `${it.description} (keeps the uses per battle of your ${getItem(prev)!.name})` : it.description;
-  }
-  return it.passiveEffect?.text ?? it.description;
-}
-
-function renderMaterials(host: HTMLElement, ctx: AppCtx): void {
-  const p = ctx.profile;
-  host.append(h('div', { class: 'mat-grid' }, ...MATERIALS.map((id) => {
+  // ---- drawing ----
+  const S = 122;
+  const title = (t: string) => h('h2', { class: 'wbs-title' }, t);
+  const at = <T extends HTMLElement>(el: T, x: number, y: number): T => { el.style.left = `${x}px`; el.style.top = `${y}px`; return el; };
+  const node = (id: string, x: number, cy: number, o: Parameters<typeof benchCard>[1] = {}, note = '') => {
     const it = getItem(id)!;
-    const n = p.materials[id] ?? 0;
-    return h('div', { class: `mat-card ${n ? '' : 'none'}` }, h('img', { src: iconURL(it, 128), alt: '' }), h('b', {}, it.name), h('div', { class: 'count' }, `× ${n}`), h('small', {}, it.description));
-  })), h('p', { class: 'hint' }, 'Supply crates have a small chance to drop at the start of any turn. Walk into one to collect it before an enemy smashes it.'));
+    return at(benchCard(it, { tip: () => itemTip(it, note), ...o }), x, cy - S / 2);
+  };
+  const lines = (d: string) => {
+    const el = h('div', { class: 'wbs-lines' });
+    el.innerHTML = `<svg fill="none" stroke-linejoin="round"><path d="${d}" stroke="#a98260" stroke-width="16" transform="translate(0 3)"/><path d="${d}" stroke="#d8b985" stroke-width="14"/></svg>`;
+    return el;
+  };
+  const says = (text: string) => h('button', { class: 'wbs-btn wbs-says', disabled: true }, h('span', {}, text));
+
+  /** What to press for a recipe: the two prices, or the one thing that is missing. */
+  const action = (r: Recipe): HTMLElement[] => {
+    const st = craftState(ctx.profile, r.id);
+    const weapon = getItem(r.output)!.category === 'weapon';
+    if (st === 'level') return [says(`LEVEL ${r.requiredLevel}`)];
+    if (st === 'inputs') return [says(weapon ? 'BUY IT IN THE SHOP' : 'YOU NEED BOTH')];
+    if (st === 'branch') return [says('OTHER PATH TAKEN')];
+    if (st === 'owned') return [says('ALREADY MADE')];
+    return payButtons(ctx.profile, r.coins, (pay) => make(r, pay));
+  };
+  const make = (r: Recipe, pay: Pay) => {
+    const res = craft(ctx.profile, r.id, pay);
+    if (!res.ok) { toast(res.msg, 'bad'); return; }
+    ctx.save();
+    branch = null;
+    hideTip();
+    // the hammer falls twice, then the new item shows
+    paper.classList.add('busy');
+    smith.classList.remove('swing'); void smith.getBoundingClientRect(); smith.classList.add('swing');
+    synth.play('anvil');
+    setTimeout(() => synth.play('anvil'), 380);
+    setTimeout(() => { smith.classList.remove('swing'); synth.play('win'); toast(res.msg, 'ok'); if (root.isConnected) draw(); }, 800);
+  };
+  /** Take a crafted weapon apart again: asks for a second press, because the price is not paid back. */
+  const undo = (id: string) => {
+    const b = h('button', { class: 'wbs-btn wbs-undo', onclick: () => {
+      if (!b.classList.contains('sure')) { b.classList.add('sure'); b.textContent = 'SURE?'; return; }
+      const res = discardCrafted(ctx.profile, id);
+      toast(res.msg, res.ok ? 'ok' : 'bad');
+      if (res.ok) ctx.save();
+      branch = null;
+      draw();
+    } }, 'DISCARD');
+    b.title = `Throw away ${getItem(id)!.name} and get the weapon it was made from back. The price is not refunded.`;
+    return b;
+  };
+
+  const drawTree = (rootId: string) => {
+    const p = ctx.profile;
+    const has = hadItem(p, rootId);
+    const now = pathTip(p.inventory, rootId);
+    const made = RECIPES.find((r) => r.output === now);
+    const next = from(now);
+    const lvl = (r: Recipe) => `Requires level ${r.requiredLevel}.`;
+    const own = has ? `You have ${usesText(getItem(now)!, p)} per battle.` : 'Buy it in the Shop first.';
+    paper.append(title(`Upgrade: ${getItem(now)!.name}`));
+    if (next.length > 1) {
+      // two ways to go: pick one, the prices are beside it
+      const pick = next.find((r) => r.output === branch) ?? next.find((r) => craftState(p, r.id) === 'ok') ?? next[0];
+      const ys = [100, 266];
+      paper.append(lines(ys.map((y) => `M188 183H309V${y}H430`).join('')), node(now, 66, 183, {}, own));
+      next.forEach((r, i) => paper.append(node(r.output, 430, ys[i], { selected: r === pick, locked: craftState(p, r.id) === 'level', onclick: () => { branch = r.output; draw(); } }, lvl(r))));
+      paper.append(at(h('div', { class: 'wbs-actions stack' }, ...action(pick)), 580, ys[next.indexOf(pick)] - 69));
+    } else if (next.length) {
+      const r = next[0], later = from(r.output);
+      const x = later.length ? [66, 326] : [233, 493], ys = later.length > 1 ? [100, 266] : [183];
+      paper.append(lines(`M${x[0] + S} 183H${x[1]}` + later.map((_, i) => `M${x[1] + S} 183H616V${ys[i]}H670`).join('')),
+        node(now, x[0], 183, { locked: !has }, own),
+        node(r.output, x[1], 183, { selected: true, locked: !has }, lvl(r)),
+        ...later.map((l, i) => node(l.output, 670, ys[i], { locked: true }, lvl(l))),
+        at(h('div', { class: 'wbs-actions under' }, ...action(r)), x[1] + S / 2, 262));
+    } else if (made) {
+      // end of the path
+      const ways = from(made.inputs[0]);
+      const ys = ways.length > 1 ? [100, 266] : [183];
+      paper.append(lines(ys.map((y) => `M188 183H309V${y}H430`).join('')), node(made.inputs[0], 66, 183, {}, 'Upgraded.'),
+        ...ways.map((r, i) => (r === made ? node(now, 430, ys[i], { selected: true }, own) : node(r.output, 430, ys[i], { locked: true }, `Discard ${getItem(now)!.name} to take this path.`))),
+        at(h('div', { class: 'wbs-actions stack' }, says('FULLY UPGRADED'), undo(now)), 580, ys[ways.indexOf(made)] - 61));
+      return;
+    }
+    if (made) paper.append(at(undo(now), 66, 262));
+  };
+
+  const drawMerge = (r: Recipe) => {
+    const p = ctx.profile;
+    const made = hadItem(p, r.output);
+    const st = craftState(p, r.id);
+    const ys = [136, 294], mid = 215; // lower than the trees: the title sits above the first item
+    paper.append(title(`Craft: ${getItem(r.output)!.name}`), lines(ys.map((y) => `M188 ${y}H309V${mid}H430`).join('')));
+    r.inputs.forEach((id, i) => {
+      const x = getItem(id)!, ok = owns(p, id) || made;
+      const where = made ? 'Melted into the new one.' : ok ? 'You own it.' : x.shopHidden ? (RECIPES.some((q) => q.output === id) ? 'Make it here first.' : 'Boss trophy.') : `Buy it in the Shop (level ${x.requiredLevel}).`;
+      paper.append(node(id, 66, ys[i], { locked: !ok }, where));
+    });
+    paper.append(node(r.output, 430, mid, { selected: true, locked: st === 'inputs' || st === 'level' }, `Keeps the stats of both, 15% stronger. Both originals are used up. Requires level ${r.requiredLevel}.`),
+      at(h('div', { class: 'wbs-actions stack' }, ...action(r)), 580, mid - (st === 'ok' || st === 'funds' ? 69 : 31)));
+  };
+
+  const drawResources = () => {
+    const p = ctx.profile;
+    paper.append(title('Resources'), h('div', { class: 'wbs-res' }, ...MATERIALS.map((id) => {
+      const it = getItem(id)!, n = p.materials[id] ?? 0;
+      return h('div', { class: `wbs-res-item ${n ? '' : 'none'}` }, benchCard(it, { badge: String(n), tip: () => itemTip(it) }), h('span', {}, it.name));
+    })), h('p', { class: 'wbs-hint' }, 'Found in supply crates during fights. Used in the Forge.'));
+  };
+
+  const addRow = (items: { it: Item; id: string; locked: boolean; badge?: string }[], id: string) => {
+    const row = cardRow(items.map((x) => benchCard(x.it, { selected: x.id === id, locked: x.locked, badge: x.badge, label: x.it.name, tip: () => h('div', {}, h('b', {}, x.it.name)), onclick: () => { picked[tab] = x.id; branch = null; draw(); } })),
+      items.findIndex((x) => x.id === id), scroll[tab] ?? null);
+    paper.append(row.el);
+    row.settle();
+  };
+
+  const draw = () => {
+    hideTip();
+    const p = ctx.profile;
+    const old = paper.querySelector('.wbs-strip');
+    if (old && paper.dataset.tab === tab) scroll[tab] = old.scrollLeft;
+    level.textContent = String(p.level);
+    shortestFit(coins, p.coins, 78);
+    shortestFit(gems, p.gems, 54);
+    clear(strip);
+    for (const [id, label] of TABS) strip.append(h('button', { class: `wbs-tab ${id === tab ? 'on' : ''}`, role: 'tab', 'data-tab': id, 'aria-selected': String(id === tab), onclick: () => { tab = id; branch = null; draw(); } }, label));
+    clear(paper);
+    paper.classList.remove('busy');
+    paper.dataset.tab = tab;
+    if (tab === 'materials') return drawResources();
+    if (tab === 'forge') return renderForge(paper, ctx, draw, (items, id, pick) => {
+      picked.forge = id;
+      const row = cardRow(items.map((x) => benchCard(x.it, { selected: x.it.id === id, badge: x.badge, tip: () => h('div', {}, h('b', {}, x.it.name)), onclick: () => pick(x.it.id) })), items.findIndex((x) => x.it.id === id), scroll.forge ?? null);
+      paper.append(row.el); row.settle();
+    });
+    if (tab === 'weapon') {
+      const roots = upgradeRoots('weapon');
+      const id = picked.weapon ??= roots.find((r) => from(pathTip(p.inventory, r)).some((q) => craftState(p, q.id) === 'ok')) ?? roots.find((r) => hadItem(p, r)) ?? roots[0];
+      drawTree(id);
+      return addRow([...roots].sort((a, b) => Number(hadItem(p, b)) - Number(hadItem(p, a))).map((r) => ({ id: r, it: getItem(pathTip(p.inventory, r))!, locked: !hadItem(p, r) })), id);
+    }
+    const recipes = RECIPES.filter((r) => getItem(r.output)?.category === tab);
+    const id = picked[tab] ??= (recipes.find((r) => craftState(p, r.id) === 'ok') ?? recipes[0]).output;
+    drawMerge(recipes.find((r) => r.output === id)!);
+    addRow(recipes.map((r) => ({ id: r.output, it: getItem(r.output)!, locked: !hadItem(p, r.output) && !['ok', 'funds'].includes(craftState(p, r.id)) })), id);
+  };
+
+  document.getElementById('ui')!.append(root);
+  window.addEventListener('resize', fit);
+  document.addEventListener('keydown', esc, true);
+  fit();
+  draw();
+  document.fonts?.ready.then(() => { if (root.isConnected) { shortestFit(coins, ctx.profile.coins, 78); shortestFit(gems, ctx.profile.gems, 54); } });
 }

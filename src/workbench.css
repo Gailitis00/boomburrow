@@ -1,0 +1,135 @@
+@font-face { font-family: "Lilita One"; src: url("./assets/workbench/lilita-one.woff2") format("woff2"); font-display: block; }
+
+.wbs { --ink: #2a1a2e; --paper: #fbf0d6; --paper-lo: #ecd8ae; --tan: #d8b985; --tan-lo: #a98260; --brown: #6b3f3a;
+  --green: #7cc142; --green-hi: #a6e05c; --green-lo: #3f7d4c; --red: #d9383a; --red-lo: #8c1d43;
+  position: relative; width: 1280px; height: 720px; font-family: "Lilita One", "Arial Rounded MT Bold", sans-serif; color: var(--brown); user-select: none; }
+.wbs * { box-sizing: border-box; }
+/* no weight, so every button class below wins */
+:where(.wbs button) { font: inherit; color: inherit; border: 0; padding: 0; background: none; cursor: pointer; }
+.wbs button:disabled { cursor: default; }
+.wbs button:focus-visible { outline: 4px solid #fff; outline-offset: 3px; }
+
+/* the screen: a 1280x720 stage scaled to the window */
+.wbs-screen { position: fixed; inset: 0; z-index: 12; overflow: hidden; background: #3a2233; }
+.wbs { transform-origin: 0 0; }
+
+/* layers */
+.wbs-room { position: absolute; left: -300px; top: -140px; width: 1880px; height: 1000px; /* the 1280x720 screen plus spare wall and floor for wide or tall windows */ }
+.wbs-smith { position: absolute; left: 921px; top: 235px; width: 364px; height: 468px; pointer-events: none; }
+.wbs-panel { position: absolute; left: 124px; top: 146px; width: 860px; height: 546px; }
+
+/* top bar: same counters as the main menu. --left, --top and --right are the window corners in stage units (set in workbench.ts) */
+.wbs-hud { position: absolute; left: calc(var(--left) + 12px); top: calc(var(--top) + 6px); width: 367px; height: 88px; background: url("./assets/workbench/hud.svg") 0 0 / 100% 100% no-repeat; }
+.wbs-hud b { position: absolute; top: 25px; height: 40px; line-height: 40px; font-weight: 400; font-size: 25px; color: #fff8e2; text-align: center; paint-order: stroke fill; -webkit-text-stroke: 6px var(--ink); white-space: nowrap; }
+.wbs-hud .wbs-level { left: 0; width: 74px; font-size: 27px; }
+.wbs-hud .wbs-coins { left: 146px; width: 78px; }
+.wbs-hud .wbs-gems { left: 303px; width: 54px; }
+
+/* paper */
+.wbs-paper { position: absolute; inset: 0; border: 6px solid var(--ink); border-radius: 26px; overflow: hidden;
+  background: linear-gradient(#e6cfa066 3px, transparent 3px) 0 27px / 100% 46px, linear-gradient(90deg, #e6cfa066 3px, transparent 3px) 27px 0 / 46px 100%, var(--paper);
+  box-shadow: inset 0 -9px 0 var(--paper-lo), inset 6px 6px 0 #fffaf0, 0 10px 0 #2a1a2e80; }
+
+/* tabs */
+.wbs-tabs { position: absolute; left: 30px; top: -52px; display: flex; gap: 6px; }
+.wbs-tab { height: 58px; width: 143px; border: 6px solid var(--ink); border-bottom: 0; border-radius: 18px 18px 0 0; font-size: 21px; letter-spacing: .5px;
+  background: #cfa873; color: #6b3f3a; box-shadow: inset 5px 5px 0 #e6c690; padding-bottom: 5px; }
+.wbs-tab:hover { background: #dcb884; }
+.wbs-tab.on { height: 64px; margin-top: -6px; margin-bottom: -6px; position: relative; z-index: 2; background: var(--paper); color: var(--red); box-shadow: inset 5px 5px 0 #fffaf0; height: 70px; padding-bottom: 8px; }
+
+.wbs-close { position: absolute; z-index: 3; right: calc(var(--right) + 16px); top: calc(var(--top) + 14px); width: 62px; height: 62px; border: 6px solid var(--ink); border-radius: 18px; background: var(--red);
+  box-shadow: inset 0 -7px 0 var(--red-lo), inset 4px 4px 0 #ff9a8c; }
+.wbs-close svg { display: block; width: 28px; height: 28px; margin: 8px auto 0; }
+.wbs-close:hover { filter: brightness(1.1); }
+
+.wbs-title { position: absolute; left: 40px; top: 24px; margin: 0; font-family: inherit; letter-spacing: 0; font-weight: 400; font-size: 34px; line-height: 1; color: var(--brown); }
+
+/* cards: shared by the tree and the row */
+.wbs-card { display: grid; place-items: center; position: relative; border: 6px solid var(--ink); border-radius: 20px; background: #fff8e6; box-shadow: inset 0 -7px 0 #e3cc9c, inset 4px 4px 0 #fff; }
+.wbs-card > .wbs-ic { position: absolute; left: 1%; top: -3%; width: 98%; height: 98%; }
+.wbs-card.sel { background: var(--green); box-shadow: inset 0 -7px 0 var(--green-lo), inset 4px 4px 0 #c8f07a; }
+.wbs-card.locked { background: #bdbac6; box-shadow: inset 0 -7px 0 #8d899c, inset 4px 4px 0 #d9d7e0; }
+.wbs-card.locked > .wbs-ic { filter: grayscale(1) brightness(1.1); opacity: .72; }
+.wbs-card > .wbs-lock { position: absolute; right: -14px; bottom: -12px; width: 48%; height: 48%; }
+.wbs-paper > .wbs-card { position: absolute; width: 122px; height: 122px; }
+.wbs-lines, .wbs-lines svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+
+.wbs-card.sel.locked { background: #9bc47c; box-shadow: inset 0 -7px 0 #5f8a62, inset 4px 4px 0 #c4e0a4; }
+.wbs button.wbs-card:hover { filter: brightness(1.05); }
+.wbs-badge { position: absolute; right: -10px; top: -14px; min-width: 40px; padding: 0 6px; font-weight: 400; font-size: 26px; line-height: 34px; text-align: center; color: #fff8e2; paint-order: stroke fill; -webkit-text-stroke: 7px var(--ink); }
+
+/* buttons */
+.wbs-btn { display: flex; align-items: center; justify-content: center; gap: 8px; height: 66px; padding: 0 14px 6px; border: 6px solid var(--ink); border-radius: 20px; color: #fff; font-size: 27px; white-space: nowrap;
+  background: var(--green); box-shadow: inset 0 -8px 0 var(--green-lo), inset 4px 4px 0 #c8f07a, 0 5px 0 #2a1a2e40; }
+.wbs-btn, .wbs-btn span, .wbs-btn b { font-weight: 400; paint-order: stroke fill; -webkit-text-stroke: 6px var(--ink); }
+.wbs-btn b { color: #fff3a0; font-size: .9em; }
+.wbs-cur { width: 1.15em; height: 1.15em; }
+.wbs-btn:hover:not(:disabled) { filter: brightness(1.07); }
+.wbs-btn:active:not(:disabled) { transform: translateY(4px); }
+.wbs-btn:disabled { background: #bdbac6; box-shadow: inset 0 -8px 0 #8d899c, inset 4px 4px 0 #d9d7e0; }
+.wbs-btn:disabled b { color: #ffb3a8; }
+.wbs-actions { position: absolute; display: flex; gap: 12px; }
+.wbs-actions.under { transform: translateX(-50%); }
+.wbs-actions.stack { flex-direction: column; }
+.wbs-actions.stack .wbs-btn { width: 244px; padding-left: 0; padding-right: 0; }
+.wbs-actions.under .wbs-says { min-width: 262px; }
+.wbs-undo { position: absolute; width: 122px; height: 48px; border-radius: 16px; font-size: 20px; padding: 0 0 5px; background: #cfa873; box-shadow: inset 0 -6px 0 #a98260, inset 3px 3px 0 #e6c690; }
+.wbs-actions .wbs-undo { position: static; }
+.wbs-undo.sure { background: var(--red); box-shadow: inset 0 -6px 0 var(--red-lo), inset 3px 3px 0 #ff9a8c; }
+.wbs-paper.busy { pointer-events: none; }
+
+.wbs-row { position: absolute; left: 0; right: 0; bottom: 9px; height: 138px; background: #ead3a4; border-top: 6px solid var(--tan); }
+.wbs-row .wbs-card { flex: none; width: 108px; height: 108px; scroll-snap-align: start; }
+/* five cards fit; the rest scroll with the arrows, a swipe or the mouse wheel */
+.wbs-strip { position: absolute; left: 90px; top: 0; width: 648px; height: 100%; padding: 0 14px; display: flex; align-items: center; gap: 20px; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding: 0 14px; scrollbar-width: none; }
+.wbs-strip::-webkit-scrollbar { display: none; }
+.wbs-strip.few { justify-content: center; }
+/* the button is the green triangle itself */
+.wbs-arrow { position: absolute; top: 38px; width: 44px; height: 56px; }
+.wbs-arrow.prev { left: 32px; }
+.wbs-arrow::after { content: ""; position: absolute; inset: -18px -14px; } /* bigger tap area than the drawing */
+.wbs-arrow.next { left: 754px; }
+.wbs-arrow svg { display: block; width: 100%; height: 100%; }
+.wbs-arrow:hover:not(:disabled) { filter: brightness(1.07); }
+.wbs-arrow:active:not(:disabled) { transform: translateY(4px); }
+.wbs-arrow:disabled svg { filter: grayscale(1) brightness(1.25); opacity: .55; }
+
+/* forge */
+.wbs-forge { position: absolute; left: 34px; right: 26px; top: 78px; height: 304px; display: grid; grid-template-columns: 150px 290px 1fr; gap: 24px; }
+.wbs-forge .wbs-card { width: 150px; height: 150px; }
+.wbs-pips { display: flex; justify-content: space-between; margin-top: 18px; }
+.wbs-pips i { width: 13px; height: 22px; border-radius: 6px; border: 3px solid var(--ink); background: #e3cc9c; }
+.wbs-pips i.slot { height: 30px; margin-top: -4px; }
+.wbs-pips i.on { background: #f7b93c; }
+.wbs-forge-mid { display: flex; flex-direction: column; align-items: center; justify-content: space-between; }
+.wbs-compare { display: flex; align-items: center; gap: 16px; font-size: 19px; line-height: 25px; white-space: nowrap; }
+.wbs-compare small { font-size: 22px; } .wbs-compare b { font-weight: 400; color: var(--green-lo); } .wbs-compare > span { font-size: 30px; }
+.wbs-mats { display: flex; gap: 14px; font-size: 21px; }
+.wbs-mats span { display: flex; align-items: center; gap: 4px; } .wbs-mats .no { color: var(--red); } .wbs-mats img { width: 38px; height: 38px; }
+.wbs-chance { font-size: 22px; color: var(--green-lo); } .wbs-chance.risky { color: #b8621a; }
+.wbs-forge-btn { min-width: 250px; font-size: 31px; }
+.wbs-bonus { display: flex; flex-direction: column; justify-content: space-between; }
+.wbs-affix { height: 94px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; border: 5px solid var(--ink); border-radius: 18px; background: #fff8e6; font-size: 20px; }
+.wbs-affix.locked { flex-direction: row; background: #cdc9d2; color: #625c70; }
+.wbs-affix.locked .wbs-cur { width: 34px; height: 34px; }
+.wbs-reroll { height: 42px; border-width: 5px; border-radius: 14px; font-size: 18px; gap: 5px; padding: 0 10px 4px; box-shadow: inset 0 -5px 0 var(--green-lo), inset 3px 3px 0 #c8f07a; }
+.wbs-reroll:disabled { box-shadow: inset 0 -5px 0 #8d899c, inset 3px 3px 0 #d9d7e0; }
+
+/* resources */
+.wbs-res { position: absolute; left: 40px; right: 40px; top: 84px; display: grid; grid-template-columns: repeat(5, 1fr); gap: 20px 0; justify-items: center; }
+.wbs-res-item { display: flex; flex-direction: column; align-items: center; gap: 8px; font-size: 19px; }
+.wbs-res-item .wbs-card { width: 122px; height: 122px; }
+.wbs-res-item.none .wbs-ic { filter: grayscale(1); opacity: .5; }
+.wbs-hint { position: absolute; left: 40px; right: 40px; bottom: 26px; margin: 0; text-align: center; font-size: 20px; color: var(--tan-lo); }
+.wbs-hint.middle { top: 200px; bottom: auto; font-size: 26px; }
+.wbs-tip-note { margin-top: 4px; font-weight: 700; }
+
+/* crafting: the blacksmith lifts the hammer twice */
+.wbs-smith #weapon, .wbs-smith #hand_front { transform-box: view-box; transform-origin: 72px 196px; }
+.wbs-smith.swing #weapon, .wbs-smith.swing #hand_front { animation: wbs-swing .38s ease-in 2; }
+@keyframes wbs-swing { 0% { transform: none; } 45% { transform: translateY(-14px) rotate(22deg); } 100% { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .wbs-smith.swing * { animation: none !important; } }
+
+/* upright phones: the blacksmith stands under the panel and the room covers the whole window */
+.wbs.tall .wbs-room { left: var(--left); top: var(--top); width: var(--w); height: var(--h); object-fit: cover; }
+.wbs.tall .wbs-smith { left: 380px; top: 720px; }
