@@ -4,7 +4,7 @@
  * layer and then lit as ONE object (key light, shadow side, rim light), so masks,
  * artifacts and fur share the same lighting and read as part of the body, not stickers.
  */
-import { drawSvgGear, drawSvgLayer, drawSvgMaskAlone, hasSvgMask, svgReady } from './svgCritters';
+import { drawSvgGear, drawSvgLayer, drawSvgMaskAlone, hasSvgGear, hasSvgMask, isSvgSpecies, lookReady, svgReady } from './svgCritters';
 import type { Character, CharacterLook } from '../data/types';
 import { getItem } from '../data/items';
 import { climbRotation } from '../physics/character';
@@ -168,6 +168,8 @@ function paintCritter(g: CanvasRenderingContext2D, look: CharacterLook, pose: Cr
 
   if (sp === 'drone') return paintDrone(g, look, pose);
   if (svgReady(look)) return paintSvgCritter(g, look, pose, s, by, bob);
+  // template-SVG animals: while a new colour or mask is still loading (a few frames), draw nothing rather than the old art
+  if (isSvgSpecies(sp)) return;
 
   // ---- behind the body: tails, wings
   const tailKind = sp === 'felid' ? 'thin' : sp === 'wyrmling' ? 'spiked' : sp === 'corvid' ? 'feather' : sp === 'bogling' || sp === 'stoneborn' || sp === 'mech' || sp === 'shadow' ? 'none' : sp === 'delver' ? 'thin' : 'fluffy';
@@ -411,7 +413,7 @@ function paintArtifact(g: CanvasRenderingContext2D, look: CharacterLook, s: numb
   if (art.icon === 'core' || art.icon === 'core_titan') {
     drawPaw();
     // template shields are drawn whole at the wearer's scale, grip on the front paw, bottom at the feet
-    if (hand && drawSvgGear(g, art.id, s, hand.y - s * (190 - 236) / 82)) return;
+    if (hand && hasSvgGear(art.id)) { drawSvgGear(g, art.id, s, hand.y - s * (190 - 236) / 82); return; }
     g.save();
     // SVG characters: the shield's bottom edge rests at the feet
     // (a little smaller there, so it does not hide the eyes)
@@ -786,10 +788,12 @@ export function drawCharacter(g: CanvasRenderingContext2D, c: Character, t: numb
 
 /** Render a portrait (for UI) to a data URL. */
 const portraitCache = new Map<string, string>();
-export function portraitURL(look: CharacterLook, size = 64, zoom = 0.3): string {
-  const key = JSON.stringify(look) + size + ':' + zoom;
-  const hit = portraitCache.get(key);
-  if (hit) return hit;
+/** Portraits handed out before their SVG art had loaded: swapped in every <img> once it has. */
+const portraitPending = new Map<string, { look: CharacterLook; size: number; zoom: number; tries: number }>();
+let pendingTimer = 0;
+let pendingSeq = 0;
+
+function renderPortrait(look: CharacterLook, size: number, zoom: number): string {
   const c = document.createElement('canvas');
   c.width = size; c.height = size;
   const g = c.getContext('2d')!;
@@ -798,8 +802,30 @@ export function portraitURL(look: CharacterLook, size = 64, zoom = 0.3): string 
   g.scale(sc, sc);
   g.fillStyle = 'rgba(0,0,0,0.3)'; g.beginPath(); g.ellipse(0, 0, look.size * 1.1, look.size * 0.18, 0, 0, Math.PI * 2); g.fill();
   drawCritterBody(g, look, { facing: 1, t: 0 });
-  const url = c.toDataURL();
-  // the cat's SVG may still be loading: draw it again next time instead of keeping the stand-in
-  if (!['felid', 'burrower', 'bogling', 'delver', 'stoneborn', 'corvid', 'wyrmling'].includes(look.species) || svgReady(look)) portraitCache.set(key, url);
-  return url;
+  return c.toDataURL();
+}
+
+function flushPortraits(): void {
+  pendingTimer = 0;
+  for (const [stand, p] of portraitPending) {
+    if (!lookReady(p.look) && --p.tries > 0) continue;
+    portraitPending.delete(stand);
+    const url = renderPortrait(p.look, p.size, p.zoom);
+    portraitCache.set(JSON.stringify(p.look) + p.size + ':' + p.zoom, url);
+    document.querySelectorAll('img').forEach((im) => { if (im.getAttribute('src') === stand) im.src = url; });
+  }
+  if (portraitPending.size) pendingTimer = window.setTimeout(flushPortraits, 120);
+}
+
+export function portraitURL(look: CharacterLook, size = 64, zoom = 0.3): string {
+  const key = JSON.stringify(look) + size + ':' + zoom;
+  const hit = portraitCache.get(key);
+  if (hit) return hit;
+  const url = renderPortrait(look, size, zoom);
+  if (lookReady(look)) { portraitCache.set(key, url); return url; }
+  // still loading: a stand-in (shadow only) with its own tag, replaced in place as soon as the art is in
+  const stand = `${url}#p${++pendingSeq}`;
+  portraitPending.set(stand, { look, size, zoom, tries: 60 });
+  if (!pendingTimer) pendingTimer = window.setTimeout(flushPortraits, 120);
+  return stand;
 }

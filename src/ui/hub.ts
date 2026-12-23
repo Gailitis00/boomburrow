@@ -8,7 +8,7 @@ import { openArena } from './bossMap';
 import { openSettings } from './settings';
 import { achievementsReady } from '../rpg/shop';
 import { drawCritterBody } from '../render/critters';
-import { svgReady } from '../render/svgCritters';
+import { lookReady } from '../render/svgCritters';
 import { getRace } from '../data/races';
 import type { CharacterLook } from '../data/types';
 import menuSvg from '../assets/main-menu.svg?raw';
@@ -102,9 +102,9 @@ function placePlayer(svg: SVGSVGElement, look: CharacterLook) {
     drawCritterBody(c, { ...look, size: S }, { facing: 1, t: 0 });
     img.setAttribute('href', cv.toDataURL());
     // SVG art, masks and shields load a moment after start-up: draw again once they are in
-    if (tries > 0 && (!svgReady({ ...look, size: S }) || tries > 2)) setTimeout(() => { if (img.isConnected) paint(tries - 1); }, 350);
+    if (tries > 0 && !lookReady({ ...look, size: S })) setTimeout(() => { if (img.isConnected) paint(tries - 1); }, 150);
   };
-  paint(4);
+  paint(60);
 }
 
 function onActivate(node: Element | null, fn: () => void) {

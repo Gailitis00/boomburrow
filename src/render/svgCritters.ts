@@ -174,6 +174,19 @@ export function drawSvgLayer(g: CanvasRenderingContext2D, layer: Layer, look: Ch
 
 /** Is this character drawn from an SVG, and is it loaded? */
 export function svgReady(look: CharacterLook): boolean { return !!sprite(look); }
+/** Species drawn from template SVGs: their old hand-drawn bodies are never shown. */
+export const isSvgSpecies = (sp: CharacterLook['species']) => !!ART[sp];
+/** Body and held template gear are both loaded, so a still picture of this look is final. */
+export function lookReady(look: CharacterLook): boolean {
+  if (!isSvgSpecies(look.species)) return true;
+  if (!svgReady(look)) return false;
+  if (look.artifact && hasSvgGear(look.artifact)) return gearReady(look.artifact);
+  return true;
+}
+function gearReady(id: string): boolean {
+  if (typeof document === 'undefined') return true;
+  return standalone('gear:' + id, SVG_GEAR[id]).ready;
+}
 
 /** A template mask on its own (item icons, and characters not drawn from an SVG), feet at `footY`. */
 const maskCache = new Map<string, { img: HTMLImageElement; ready: boolean }>();
