@@ -10,7 +10,8 @@ sys.path.insert(0, str(pathlib.Path(__file__).parent))
 import kit
 from kit import P, W, H, SKY_TOP, SKY_H, svg
 ROOT = pathlib.Path(__file__).resolve().parents[2]
-IDS = ['snowy-village', 'castle-arena', 'floating-islands']
+IDS = ['snowy-village', 'frozen-lake', 'pirate-beach', 'market-square', 'castle-arena', 'pirate-ship-battle', 'the-workshop', 'mountain-pass',
+       'ice-caves', 'floating-islands', 'giant-treehouse', 'skull-island', 'old-mine']
 
 def raster(jobs):
     """[(svg text, w, h)] -> RGBA arrays, drawn by Chrome."""
@@ -29,10 +30,11 @@ def save_png(path, rgb, mask):
 def build(id):
     m = importlib.import_module(id.replace('-', '_')).m; out = ROOT / 'src/maps' / id; out.mkdir(parents=True, exist_ok=True)
     holes = ''.join(P(d, '#000', None) for d in m.holes)
+    white = lambda d: d if d[0] == '<' else P(d, '#fff', None)      # put() hands over finished markup
     page = lambda body: svg(P(f'M0 0H{W}V{H}H0Z', '#000', None) + body)
     # ink under the picture, so nothing pale shows at the edges
     art = svg(P(f'M0 0H{W}V{H}H0Z', kit.INK, None) + ''.join(a for _, a in m.terrain)); hard = svg(''.join(a for _, a in m.solid))
-    ground, solid, pic, hpic = raster([(page(''.join(P(d, '#fff', None) for d, _ in m.terrain) + holes), W, H), (page(''.join(P(d, '#fff', None) for d, _ in m.solid)), W, H), (art, W, H), (hard, W, H)])
+    ground, solid, pic, hpic = raster([(page(''.join(white(d) for d, _ in m.terrain) + holes), W, H), (page(''.join(white(d) for d, _ in m.solid)), W, H), (art, W, H), (hard, W, H)])
     solid = solid[..., 0] > 127; ground = (ground[..., 0] > 127) & ~solid
     save_png(out / 'terrain.png', pic[..., :3], ground); (out / 'terrain.svg').write_text(art)
     if m.solid: save_png(out / 'solid.png', hpic[..., :3], solid); (out / 'solid.svg').write_text(hard)
@@ -47,12 +49,14 @@ def build(id):
         """Exact feet height: the first solid pixel near y."""
         x, y = int(x), int(y); col = any_[:, x]; k = max(0, y - reach)
         while k < H and not (col[k] and not col[k - 1]): k += 1
-        assert abs(k - y) <= reach, f'{id}: nothing to stand on at {x},{y}'
+        if abs(k - y) > reach: bad.append(f'{x},{y} (ground: {[j for j in range(1, H) if col[j] and not col[j - 1]]})')
         return k
+    bad = []
     for s in m.spawns: s['y'] = on_ground(s['x'], s['y'])
     j = dict(name=m.meta['name'], difficulty=m.meta['difficulty'], theme=m.meta['theme'], about=m.meta['about'], width=W, height=H, waterLevel=m.water, wind=list(m.wind), spawns=m.spawns,
              crateZones=[[int(a), int(b)] for a, b in m.crates], hazards=dict(barrels=[dict(x=int(x), y=on_ground(x, y)) for x, y in m.barrels], mines=[dict(x=int(x), y=on_ground(x, y)) for x, y in m.mines]),
-             caps=[dict(x=int(x), y=int(y), w=int(w), h=int(h), style=s) for x, y, w, h, s in m.caps], decor=dict(y=y0, h=y1 - y0, items=[dict(x=int(x), y=on_ground(x, y), box=[int(v + (x, y)[i % 2]) for i, v in enumerate(b)]) for x, y, _, b in m.decor]))
+             caps=[dict(x=int(x), y=int(y), w=int(w), h=int(h), style=s) for x, y, w, h, s in m.bare + m.caps], decor=dict(y=y0, h=y1 - y0, items=[dict(x=int(x), y=on_ground(x, y), box=[int(v + (x, y)[i % 2]) for i, v in enumerate(b)]) for x, y, _, b in m.decor]))
+    assert not bad, f'{id}: nothing to stand on at ' + '; '.join(bad)
     txt = json.dumps(j, indent=2); import re
     txt = re.sub(r'\[\s+(-?[\d.]+(?:,\s+-?[\d.]+)*)\s+\]', lambda k: '[' + re.sub(r'\s+', ' ', k[1]) + ']', txt); txt = re.sub(r'\{\s+([^{}\[\]]*(?:\[[^\[\]]*\][^{}\[\]]*)?)\s+\}', lambda k: '{ ' + re.sub(r'\s+', ' ', k[1]).strip() + ' }', txt)
     (out / 'map.json').write_text(txt + '\n')

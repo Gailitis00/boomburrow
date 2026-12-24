@@ -79,6 +79,7 @@ class Map:
         s.terrain, s.holes, s.solid, s.decor = [], [], [], []
         s.back = s.sky = s.far = s.near = ''
         s.spawns, s.crates, s.barrels, s.mines, s.caps = [], [], [], [], []
+        s.bare = []  # tops without grass or snow: crates
         s.water, s.wind = None, (0, .5)
     def add(s, d, art): s.terrain.append((d, art))
     def hole(s, d): s.holes.append(d)
@@ -86,6 +87,11 @@ class Map:
     def deco(s, x, y, art, box):
         """Decoration standing on (x, y); box = (left, top, right, bottom) around that point."""
         s.decor.append((x, y, at(x, y, art), box))
+    def put(s, x, y, d, art, k=1, turn=False, hard=False, rot=0):
+        """A solid thing drawn around (0, 0) = its foot, placed at (x, y); k scales it, turn mirrors it, rot tilts it."""
+        g = f'<g transform="translate({x:.1f} {y:.1f}) rotate({rot}) scale({-k if turn else k} {k})">'
+        (s.solid if hard else s.terrain).append((g + P(d, '#fff', None) + '</g>', g + art + '</g>'))
+    def cut(s, *pts): s.hole(smooth(pts, True))
     def duel(s, left, right):
         """Two matching starts, (distance from the middle, y) each: about the same height and cover, not the same spot."""
         s.spawns += [dict(x=W // 2 - left[0], y=left[1], side='left'), dict(x=W // 2 + right[0], y=right[1], side='right')]
@@ -139,3 +145,61 @@ def lamp(h=66, lit='#ffd86a'):
     return (P(ell(0, -h, 42), rgrad(lit, .55), None) + P(rect(-4, -h + 12, 8, h - 12), '#4d4a78', INK, IN) + P(rect(-9, -8, 18, 8, 2), '#4d4a78', INK, IN)
             + P(poly([(-9, -h - 8), (9, -h - 8), (7, -h + 13), (-7, -h + 13)]), lit, INK, IN) + P(poly([(-1, -h - 8), (9, -h - 8), (7, -h + 13), (1, -h + 13)]), '#f59a3c', None, extra='fill-opacity=".6"')
             + P(poly([(-13, -h - 7), (0, -h - 19), (13, -h - 7)]), '#4d4a78', INK, IN))
+
+# ---- ground, and things that stand on it (all drawn around their foot at (0, 0)) ----
+def soil(m, top, rest, pal, seed, n=20, layers=(46, 140), lit=True):
+    """A piece of land: a soft top line closed by `rest`, with two darker layers and buried stones. pal = base, light, dark, deep, stone."""
+    d = join(top, rest); xs = [p[0] for p in top + rest]; ys = [p[1] for p in top + rest]; x0, x1, y1 = min(xs), max(xs), max(ys); r = random.Random(seed)
+    def level(x):
+        q = sorted(top)
+        for (a, b), (c, e) in zip(q, q[1:]):
+            if a <= x <= c: return b + (e - b) * (x - a) / max(1, c - a)
+        return q[0][1] if x < q[0][0] else q[-1][1]
+    b = ''
+    for i, off in enumerate(layers):
+        k = max(3, int((x1 - x0) / 66)); pts = [(x0 - 30 + j * (x1 - x0 + 60) / k, level(x0 - 30 + j * (x1 - x0 + 60) / k) + off + r.uniform(-9, 9)) for j in range(k + 1)]
+        b += P(smooth(pts) + f'L{x1 + 40} {y1 + 20}L{x0 - 40} {y1 + 20}Z', pal[2 + i], None) + (L(smooth(pts), 3, INK, .3) if i == 0 else '')
+    pts = scatter(seed + 1, x0 + 24, x1 - 24, min(ys) + 60, min(y1, 1180), n, 92, lambda x, y: y > level(x) + 62)
+    m.add(d, shape(d, pal[0], (P(smooth([(x, y + 24) for x, y in top]), 'none', pal[1], 14) if lit else '') + b + stones(pts, pal[4], seed, 15, 32)))
+def lit(d, base, light, dark, x0, x1, y0, y1, body=''):
+    """Cel shading for a blocky thing: a light left edge and a dark right third."""
+    w = x1 - x0; return shape(d, base, P(rect(x0, y0, w * .16, y1 - y0), light, None) + P(rect(x1 - w * .32, y0, w * .32, y1 - y0), dark, None, extra='fill-opacity=".7"') + body)
+def boxes(m, x, g, *sizes, c=WOOD):
+    """Crates side by side, standing on g."""
+    for i, (w, h) in enumerate(sizes): d, art = crate(w, h, c if i % 2 == 0 else '#a05a3a'); m.put(x + w / 2, g + 4, d, art); m.bare.append([x - 3, g - h - 6, w + 6, h + 4, 'none']); x += w - 2
+def bush(s=1, a='#5fa84f', b='#3d7a4c', c='#a8d86a'):
+    d = smooth([(-34 * s, 4), (-38 * s, -14 * s), (-22 * s, -30 * s), (2 * s, -36 * s), (24 * s, -28 * s), (38 * s, -12 * s), (34 * s, 4)], True)
+    return clip(d, P(d, a, None) + P(ell(18 * s, 2, 32 * s, 24 * s), b, None) + P(ell(-12 * s, -24 * s, 12 * s, 6 * s), c, None)) + P(d, 'none', INK, 3.4)
+def tree(s=1, a='#5fa84f', b='#3d7a4c', c='#a8d86a', trunk='#7a4638'):
+    d = smooth([(-40 * s, -58 * s), (-38 * s, -88 * s), (-14 * s, -112 * s), (18 * s, -112 * s), (42 * s, -86 * s), (44 * s, -58 * s), (20 * s, -42 * s), (-20 * s, -42 * s)], True)
+    return P(f'M{-7 * s} 4Q{-3 * s} {-24 * s} {-6 * s} {-50 * s}H{7 * s}Q{3 * s} {-24 * s} {10 * s} 4Z', trunk, INK, 3) + clip(d, P(d, a, None) + P(ell(24 * s, -52 * s, 40 * s, 42 * s), b, None) + P(ell(-16 * s, -92 * s, 14 * s, 9 * s), c, None)) + P(d, 'none', INK, OUT)
+def palm(s=1, lean=1, leaf=('#4faa5a', '#2f7a58', '#9ad86a')):
+    q = lambda u, v: (lean * u * s, v * s); o = P(poly([]) if 0 else 'M%.0f %.0fQ%.0f %.0f %.0f %.0fL%.0f %.0fQ%.0f %.0f %.0f %.0fZ' % (*q(-10, 4), *q(-4, -60), *q(14, -126), *q(25, -122), *q(10, -58), *q(9, 4)), '#b0703f', INK, 3.4)
+    o += ''.join(L('M%.0f %.0fL%.0f %.0f' % (*q(-7 + i * 3.4 + i * i * .3, -14 - i * 21), *q(9 + i * 2.6, -10 - i * 21)), 2.6) for i in range(5)); cx, cy = 20, -126
+    for ex, ey, up in ((-68, 26, -40), (-46, 62, -22), (76, 20, -44), (60, 60, -20), (-10, 74, 0), (12, -46, -30)):
+        a, b = q(cx, cy); c, d = q(cx + ex, cy + ey); mx, my = q(cx + ex * .55, cy + up); nx, ny = q(cx + ex * .42, cy + up + 26)
+        o += P(f'M{a:.0f} {b:.0f}Q{mx:.0f} {my:.0f} {c:.0f} {d:.0f}Q{nx:.0f} {ny:.0f} {a:.0f} {b:.0f}Z', leaf[0] if ex * lean < 0 else leaf[1], INK, 3)
+    return o + ''.join(P(ell(*q(cx + a, cy + b), 7 * s), '#8a5038', INK, 2.4) for a, b in ((-6, 9), (9, 10)))
+def hills(y, amp, c, seed, n=12, base=1300):
+    r = random.Random(seed); return P(smooth([(i * W / n, y + r.uniform(-amp, amp)) for i in range(n + 1)]) + f'L{W} {base}L0 {base}Z', c, None)
+def peaks(spec, base, a, b, cap):
+    """Distant mountains: (x, width, height) each."""
+    o = ''
+    for x, w, h in spec:
+        q = lambda u, v: (x + w * u * v, base - h + h * v)
+        o += P(poly([q(-.5, 1), q(0, 0), q(.5, 1)]), a, None) + P(poly([q(0, 0), q(.5, 1), q(.06, 1), q(.05, .5)]), b, None) + (P(poly([q(-.5, .3), q(0, 0), q(.5, .3), q(.2, .22), q(.02, .4), q(-.22, .22)]), cap, None) if cap else '')
+    return o
+def sky(m, a, b, sun=None, clouds=(), c='#ffffff'):
+    """sun = x, y, r, colour, glow; clouds = x, y, scale, opacity."""
+    s = P(rect(0, SKY_TOP, W, SKY_H), grad(a, b), None)
+    if sun: x, y, r, col, glow = sun; s += P(ell(x, y, r * 4.2), rgrad(glow, .75), None) + P(ell(x, y, r), col, None)
+    m.sky = s + ''.join(cloud(x, y + 10, k, mix(c, b, .5), o) + cloud(x, y, k, c, o) for x, y, k, o in clouds)
+def flagpole(h=58, c='#d8434c', dark='#8e2444', sign=''):
+    d = f'M2 {-h}Q16 {-h - 8} 30 {-h + 1}T56 {-h - 1}L46 {-h + 13}L56 {-h + 27}Q42 {-h + 34} 30 {-h + 28}T2 {-h + 28}Z'
+    return L(f'M0 3V{-h - 4}', 7) + L(f'M0 3V{-h - 4}', 3.4, '#e2b274') + clip(d, P(d, c, None) + P(rect(28, -h - 10, 12, 60), dark, None, extra='fill-opacity=".7"') + sign) + P(d, 'none', INK, 3) + P(ell(0, -h - 5, 4.5), '#f6c445', INK, 2)
+SKULL = lambda x, y, k=1, c='#ffffff': at(x, y, P(ell(0, 0, 9, 8), c, INK, 1.8) + P(rect(-5, 5, 10, 6), c, INK, 1.8) + P(ell(-3.4, 0, 2.3), INK, None) + P(ell(3.4, 0, 2.3), INK, None), k)
+def rockd(w, h, seed=1):
+    """A chunky boulder outline standing on 0."""
+    r = random.Random(seed); return smooth([(-w / 2, 10), (-w * .47, -h * r.uniform(.45, .6)), (-w * .2, -h), (w * .2, -h * r.uniform(.88, .97)), (w * .46, -h * r.uniform(.4, .6)), (w / 2, 10)], False, .13) + 'Z'
+def rock(m, x, g, w, h, c='#a99bb0', seed=1, hard=False):
+    d = rockd(w, h, seed); m.put(x, g, d, shape(d, c, P(ell(w * .36, 0, w * .4, h * .95), mix(c, '#241a48', .32), None) + P(ell(-w * .16, -h * .76, w * .15, h * .1), mix(c, '#ffffff', .5), None) + L(f'M{-w * .1} {-h * .42}l{w * .14} {h * .16}l{-w * .05} {h * .2}', 2.6)), hard=hard)

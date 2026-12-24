@@ -1,9 +1,9 @@
 /** The hand-made maps: fair starts, every place reachable, and the same ground every time. */
-import { dangers } from '../src/ui/mapPicker';
 import { describe, expect, it } from 'vitest';
-import { MAPS, mapThumb, getMap, mapSpawns, mapTerrain, randomMap, type GameMap } from '../src/maps';
+import { MAPS, getMap, mapForSeed, mapSpawns, START_GAP, mapTerrain, type GameMap } from '../src/maps';
 import { HARD } from '../src/terrain/mask';
 import { findGroundY } from '../src/terrain/collision';
+import { BOSSES } from '../src/data/bosses';
 import { Battle } from '../src/game/battle';
 import { PHYS } from '../src/physics/constants';
 import { newProfile } from '../src/rpg/profile';
@@ -54,10 +54,10 @@ describe.each(MAPS.map((m) => [m.name, m] as const))('%s', (_n, m) => {
     expect(r.unreached).toEqual([]);
     expect(r.traps).toEqual([]);
   }, 60_000);
-  it('starts everyone standing where the map says, on opposite sides', () => {
+  it('starts everyone standing on a point of the map', () => {
     for (let seed = 0; seed < 8; seed++) {
       const b = fight(m, seed, 3), before = b.chars.map((c) => c.x);
-      expect(before.slice(1).every((x) => (x < m.width / 2) !== (before[0] < m.width / 2))).toBe(true);
+      expect(before.every((x) => m.spawns.some((s) => s.x === x))).toBe(true);
       expect(new Set(before).size).toBe(4);
       run(b, 1);
       b.chars.forEach((c, i) => { expect(c.alive && c.grounded).toBe(true); expect(Math.abs(c.x - before[i])).toBeLessThan(4); });
@@ -107,20 +107,36 @@ describe('maps in battle', () => {
     b.loadState(a.saveState());
     expect(b.stateHash()).toBe(a.stateHash()); expect(b.terrain.data).toEqual(a.terrain.data);
   });
-  it('picks random maps from the hand-made ones', () => {
-    const seen = new Set(Array.from({ length: 60 }, (_, i) => randomMap(() => (i % 10) / 10).id));
-    expect([...seen].sort()).toEqual(MAPS.map((m) => m.id).sort());
-    expect(mapSpawns(castle, 1, 3, 7).enemies).toHaveLength(3);
+  it('plays a random hand-made map that nobody can choose', () => {
+    expect(new Set(Array.from({ length: 200 }, (_, seed) => mapForSeed(seed * 7919))).size).toBe(MAPS.length);
+    const b = new Battle({ mode: 'arena', difficulty: 'easy', seed: 5, bots: 1 }, newProfile());
+    expect(b.map).toBe(mapForSeed(5));
   });
-});
-
-describe('map selection', () => {
-  it('has a picture for every map and says what is dangerous there', () => {
+  it('starts opponents anywhere, sometimes near each other but never on top of each other', () => {
     for (const m of MAPS) {
-      expect(mapThumb(m.id), m.id).toBeTruthy();
-      expect(dangers(m)).toContain(m.waterLevel === null ? 'deadly falls' : 'deep water');
-      if (m.hazards.barrels.length) expect(dangers(m)).toContain('explosive barrels');
-      if (m.hazards.mines.length) expect(dangers(m)).toContain('mines');
+      let near = 0, far = 0;
+      for (let seed = 0; seed < 200; seed++) {
+        const { heroes: [h], enemies: [e] } = mapSpawns(m, 1, 1, seed), d = Math.hypot(h.x - e.x, h.y - e.y);
+        expect(d, m.name).toBeGreaterThanOrEqual(START_GAP);
+        if (d < 700) near++; if (d > 1000) far++;
+      }
+      expect(near, m.name).toBeGreaterThan(20); expect(far, m.name).toBeGreaterThan(20);
+      // teams are mixed: never one team on the left and the other on the right
+      for (const [heroes, enemies] of [[1, 2], [1, 3], [2, 1], [2, 3]]) for (let seed = 0; seed < 60; seed++) {
+        const s = mapSpawns(m, heroes, enemies, seed), half = (p: { x: number }) => p.x < m.width / 2;
+        expect(new Set([...s.heroes, ...s.enemies]).size).toBe(heroes + enemies);
+        for (const team of [s.heroes, s.enemies]) if (team.length > 1) expect(new Set(team.map(half)).size, m.name).toBe(2);
+        for (const h of s.heroes) for (const e of s.enemies) expect(Math.hypot(h.x - e.x, h.y - e.y), m.name).toBeGreaterThanOrEqual(START_GAP);
+      }
+    }
+  });
+  it.each(Object.values(BOSSES).map((d) => [d.name, d] as const))('%s fights on a fitting map with room to stand', (_n, d) => {
+    for (let seed = 0; seed < 8; seed++) {
+      const b = new Battle({ mode: 'boss', difficulty: 'hard', bossId: d.id, seed, coop: seed % 2 ? { guest: newProfile() } : undefined }, newProfile()), at = b.chars.map((c) => [c.x, c.y]);
+      expect(b.map?.id).toBe(d.map);
+      if (d.abilities.some((a) => a.kind === 'flood')) expect(b.map!.waterLevel).not.toBeNull();
+      run(b, 1);
+      b.chars.forEach((c, i) => { expect(c.alive && c.grounded, `${c.name}, seed ${seed}`).toBe(true); expect(Math.hypot(c.x - at[i][0], c.y - at[i][1])).toBeLessThan(6); });
     }
   });
 });

@@ -300,16 +300,6 @@ export interface TerrainTheme {
   stone: string;
 }
 
-export interface TerrainConfig {
-  width: number;
-  height: number;
-  waterLevel: number;
-  seed: number;
-  theme: TerrainTheme;
-  /** 'hills' | 'islands' | 'canyon' layout generator */
-  layout: 'hills' | 'islands' | 'canyon';
-}
-
 // ---------- Bosses / Map ----------
 
 export type BossAbilityKind = 'summon' | 'armor' | 'telegraph_barrage' | 'heal' | 'teleport' | 'poison_rain'
@@ -344,8 +334,8 @@ export interface BossDef {
   phases: number[];
   abilities: BossAbility[];
   minion: { name: string; hp: number; weapons: string[]; species: CharacterLook['species']; body: string };
-  theme: string;
-  layout: TerrainConfig['layout'];
+  /** the hand-made map (src/maps) of the fight */
+  map: string;
   /** climbs back out of the water instead of drowning */
   noDrown?: boolean;
   /** survives one fall into the water per battle (leaps back out) */

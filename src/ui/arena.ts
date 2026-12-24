@@ -10,7 +10,6 @@ import { portraitURL } from '../render/critters';
 import { BATTLE_TOKENS_MAX, BOSS_TOKENS_PER_DAY, fightBlock, mmss, nextTokenIn, refreshTokens, type FightMode } from '../rpg/tokens';
 import { art, fightButton, rewardRow } from './arenaParts';
 import { renderBosses } from './bossMap';
-import { openMapPicker } from './mapPicker';
 import { leaveLobby, renderCoop } from './coopLobby';
 import { synth } from '../audio/synth';
 import castleUrl from '../assets/arena/castle.svg?url';
@@ -138,7 +137,7 @@ function renderBots(host: HTMLElement, ctx: AppCtx, close: () => void): void {
       const on = g.id === picked;
       el.classList.toggle('on', on);
       action.replaceChildren(on
-        ? fightButton(ctx, 'arena', () => openMapPicker(host.parentElement!, (map) => { close(); ctx.startBattle({ mode: 'arena', difficulty: g.id, bots: rollBots(g.id), seed: (Math.random() * 1e9) | 0, ...map }); }))
+        ? fightButton(ctx, 'arena', () => { close(); ctx.startBattle({ mode: 'arena', difficulty: g.id, bots: rollBots(g.id), seed: (Math.random() * 1e9) | 0 }); })
         : h('button', { class: 'ar-btn', 'aria-label': `Select ${g.name.toLowerCase()}`, onclick: () => { synth.play('click'); select(g.id); } }, 'SELECT'));
     }
   };

@@ -9,7 +9,7 @@ export const BOSSES: Record<string, BossDef> = {
       { kind: 'poison_rain', fromPhase: 2, cooldown: 3, value: 14, text: 'opens the toxic vents!' },
     ],
     minion: { name: 'Lab Drone', hp: 90, weapons: ['hunting_rifle'], species: 'burrower', body: '#b8c4cc' },
-    theme: 'lab', layout: 'hills',
+    map: 'the-workshop',
   },
   shaman: {
     id: 'shaman', maskId: 'mask_moss', damageMult: 1.0, name: 'Old Moss', title: 'The Mire Shaman', species: 'bogling', body: '#7a9a5a', belly: '#c9d8a0', wardTotems: true, swimOnce: true,
@@ -19,7 +19,7 @@ export const BOSSES: Record<string, BossDef> = {
       { kind: 'summon', fromPhase: 1, cooldown: 4, value: 2, text: 'calls bog sprites!' },
     ],
     minion: { name: 'Bog Sprite', hp: 70, weapons: ['grenade'], species: 'bogling', body: '#5fae7a' },
-    theme: 'swamp', layout: 'islands',
+    map: 'giant-treehouse',
   },
   mech: {
     id: 'mech', maskId: 'mask_grind', damageMult: 1.2, name: 'GR-1ND', title: 'The Foundry Mech', species: 'stoneborn', body: '#9aa3ad', belly: '#d0d6dc', plating: 300,
@@ -29,7 +29,7 @@ export const BOSSES: Record<string, BossDef> = {
       { kind: 'telegraph_barrage', fromPhase: 1, cooldown: 3, value: 6, text: 'marks a target zone... missiles inbound next turn!' },
     ],
     minion: { name: 'Rivet Bot', hp: 100, weapons: ['shotgun'], species: 'stoneborn', body: '#c97b5a' },
-    theme: 'forge', layout: 'canyon',
+    map: 'castle-arena',
   },
   shadow: {
     id: 'shadow', maskId: 'mask_nyx', damageMult: 1.4, name: 'Nyx', title: 'The Umbral Warden', species: 'felid', body: '#3a2a5a', belly: '#6a4a9a', noDrown: true, blinkAway: true, dodge: 0.05,
@@ -40,7 +40,7 @@ export const BOSSES: Record<string, BossDef> = {
       { kind: 'telegraph_barrage', fromPhase: 2, cooldown: 3, value: 5, text: 'curses the ground! Move!' },
     ],
     minion: { name: 'Shade', hp: 80, weapons: ['grenade'], species: 'felid', body: '#2a1f40' },
-    theme: 'dusk', layout: 'islands',
+    map: 'snowy-village',
   },
   frost: {
     id: 'frost', maskId: 'mask_skarn', damageMult: 1.5, name: 'Skarn', title: 'The Frost Wyrm', species: 'wyrmling', body: '#7ab8d8', belly: '#e0f4ff', noDrown: true,
@@ -52,7 +52,7 @@ export const BOSSES: Record<string, BossDef> = {
       { kind: 'telegraph_barrage', fromPhase: 2, cooldown: 3, value: 6, text: 'breathes a blizzard over the zone!' },
     ],
     minion: { name: 'Ice Whelp', hp: 110, weapons: ['freeze_orb'], species: 'wyrmling', body: '#a8d8f0' },
-    theme: 'dusk', layout: 'canyon',
+    map: 'frozen-lake',
   },
   golem: {
     id: 'golem', maskId: 'mask_basalt', damageMult: 1.6, name: 'Basalt', title: 'The Living Mountain', species: 'stoneborn', body: '#4a4440', belly: '#ff7a2a', noDrown: true,
@@ -63,7 +63,7 @@ export const BOSSES: Record<string, BossDef> = {
       { kind: 'telegraph_barrage', fromPhase: 2, cooldown: 3, value: 7, text: 'shakes loose a rockfall!' },
     ],
     minion: { name: 'Rock Shard', hp: 140, weapons: ['grenade'], species: 'stoneborn', body: '#6a625a' },
-    theme: 'forge', layout: 'hills',
+    map: 'mountain-pass',
   },
   raven: {
     id: 'raven', maskId: 'mask_morrow', damageMult: 1.7, name: 'Morrow', title: 'The Storm Raven', species: 'corvid', body: '#2a3040', belly: '#5a6a8a', noDrown: true,
@@ -75,7 +75,7 @@ export const BOSSES: Record<string, BossDef> = {
       { kind: 'telegraph_barrage', fromPhase: 2, cooldown: 3, value: 7, text: 'summons a lightning storm!' },
     ],
     minion: { name: 'Crow', hp: 120, weapons: ['hunting_rifle'], species: 'corvid', body: '#1a1e28' },
-    theme: 'dusk', layout: 'islands',
+    map: 'floating-islands',
   },
   bogking: {
     id: 'bogking', maskId: 'mask_grub', damageMult: 1.8, name: 'Grublord', title: 'The Bog King', species: 'bogling', body: '#5a7a3a', belly: '#c8b860', noDrown: true,
@@ -87,7 +87,7 @@ export const BOSSES: Record<string, BossDef> = {
       { kind: 'summon', fromPhase: 1, cooldown: 4, value: 3, text: 'spawns tadpole guards!' },
     ],
     minion: { name: 'Tadpole Guard', hp: 120, weapons: ['poison_grenade'], species: 'bogling', body: '#7a9a4a' },
-    theme: 'swamp', layout: 'islands',
+    map: 'pirate-beach',
   },
   reaper: {
     id: 'reaper', maskId: 'mask_hollow', damageMult: 1.9, name: 'Hollow Whisker', title: 'The Night Stalker', species: 'felid', body: '#1e1a22', belly: '#4a3a52', noDrown: true,
@@ -98,7 +98,7 @@ export const BOSSES: Record<string, BossDef> = {
       { kind: 'telegraph_barrage', fromPhase: 1, cooldown: 3, value: 7, text: 'marks its prey...' },
     ],
     minion: { name: 'Alley Shade', hp: 130, weapons: ['shotgun'], species: 'felid', body: '#2a2430' },
-    theme: 'dusk', layout: 'canyon',
+    map: 'market-square',
   },
   driller: {
     id: 'driller', maskId: 'mask_gorrak', damageMult: 2.0, name: 'Gorrak', title: 'The Deep Driller', species: 'delver', body: '#6a4a3a', belly: '#c89a6a', noDrown: true,
@@ -110,7 +110,7 @@ export const BOSSES: Record<string, BossDef> = {
       { kind: 'telegraph_barrage', fromPhase: 1, cooldown: 3, value: 8, text: 'sets mining charges!' },
     ],
     minion: { name: 'Dig Crew', hp: 150, weapons: ['grenade'], species: 'delver', body: '#8a6a4a' },
-    theme: 'forge', layout: 'canyon',
+    map: 'old-mine',
   },
   inferno: {
     id: 'inferno', maskId: 'mask_pyraxis', damageMult: 2.15, name: 'Pyraxis', title: 'The Ember Tyrant', species: 'wyrmling', body: '#8a1a14', belly: '#ffb03a', noDrown: true,
@@ -122,7 +122,7 @@ export const BOSSES: Record<string, BossDef> = {
       { kind: 'telegraph_barrage', fromPhase: 2, cooldown: 2, value: 8, text: 'rains fire from the sky!' },
     ],
     minion: { name: 'Fire Drake', hp: 160, weapons: ['bazooka'], species: 'wyrmling', body: '#c8401a' },
-    theme: 'forge', layout: 'islands',
+    map: 'pirate-ship-battle',
   },
   warlock: {
     id: 'warlock', maskId: 'mask_malgrin', damageMult: 2.35, name: 'Malgrin', title: 'The Hex Warlock', species: 'corvid', body: '#5a3a7a', belly: '#c8a0e8', noDrown: true,
@@ -134,7 +134,7 @@ export const BOSSES: Record<string, BossDef> = {
       { kind: 'poison_rain', fromPhase: 2, cooldown: 3, value: 22, text: 'curses the sky!' },
     ],
     minion: { name: 'Hexed Thrall', hp: 190, weapons: ['shock_orb'], species: 'corvid', body: '#7a5a9a' },
-    theme: 'swamp', layout: 'canyon',
+    map: 'ice-caves',
   },
   titan: {
     id: 'titan', maskId: 'mask_aurex', damageMult: 2.5, name: 'AUREX', title: 'The Gilded Titan', species: 'stoneborn', body: '#c8a040', belly: '#ffe8a0', noDrown: true,
@@ -145,7 +145,7 @@ export const BOSSES: Record<string, BossDef> = {
       { kind: 'telegraph_barrage', fromPhase: 1, cooldown: 2, value: 9, text: 'locks orbital cannons on the zone!' },
     ],
     minion: { name: 'Gilded Sentry', hp: 210, weapons: ['hunting_rifle'], species: 'stoneborn', body: '#d8b050' },
-    theme: 'forge', layout: 'hills',
+    map: 'castle-arena',
   },
   plague: {
     id: 'plague', maskId: 'mask_morbus', damageMult: 2.65, name: 'Dr. Morbus', title: 'The Plague Doctor', species: 'burrower', body: '#3a3a34', belly: '#8a8a70', noDrown: true,
@@ -159,7 +159,7 @@ export const BOSSES: Record<string, BossDef> = {
       { kind: 'telegraph_barrage', fromPhase: 2, cooldown: 2, value: 9, text: 'marks the zone for quarantine!' },
     ],
     minion: { name: 'Plague Rat', hp: 200, weapons: ['poison_grenade'], species: 'burrower', body: '#5a5a4a' },
-    theme: 'lab', layout: 'islands',
+    map: 'market-square',
   },
   abyss: {
     id: 'abyss', maskId: 'mask_abyss', damageMult: 2.85, name: 'Vorr', title: 'The Abyss Sovereign', species: 'delver', body: '#0e0a1a', belly: '#3a8a9a', noDrown: true,
@@ -173,7 +173,7 @@ export const BOSSES: Record<string, BossDef> = {
       { kind: 'telegraph_barrage', fromPhase: 3, cooldown: 2, value: 9, text: 'collapses the sky! Move!' },
     ],
     minion: { name: 'Rift Horror', hp: 180, weapons: ['shock_orb'], species: 'delver', body: '#1a1430' },
-    theme: 'dusk', layout: 'islands',
+    map: 'skull-island',
   },
 };
 

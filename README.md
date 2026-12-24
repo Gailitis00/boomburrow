@@ -56,8 +56,8 @@ src/
   physics/ropeSettings.ts every number of the grappling hook
   terrain/mask.ts         authoritative destructible bitmap (Uint8Array), carve/add circles and custom shapes
   terrain/collision.ts    isSolid, findGroundY, getSurfaceNormal, lineOfSight, circleHitsTerrain
-  terrain/generator.ts    seeded hills / canyon / islands layouts + spawn picking
-  maps/                   the hand-made maps, one folder each, and index.ts (list, starts, Random map)
+  terrain/generator.ts    free standing spots (minions, crates, teleports)
+  maps/                   the hand-made maps, one folder each, and index.ts (list, starts, random pick)
   terrain/themes.ts       colour themes per map
   data/types.ts           all core data models
   data/items.ts           THE unified item catalog (weapons, masks, artifacts, materials)
@@ -95,8 +95,7 @@ interface Item {               // one catalog for Shop, Arsenal, Loadout, Crafti
 interface Character { id; team; x; y; vx; vy; grounded; facing; hp; stats: CharacterStats;
   passives; statuses; aimAngle; power; ammo; quickBar; weaponId; look; ai?: { difficulty; bossId? }; artifact?; rope?: Rope; jetFuel }
 class TerrainMask { width; height; data: Uint8Array; isSolid(); carveCircle(); addCircle(); applyShape() }
-interface TerrainConfig { width; height; waterLevel; seed; theme; layout: 'hills'|'islands'|'canyon' }
-interface BossDef { id; name; title; baseHp; armor; damageMult; maskId; weapons; phases: number[]; abilities: BossAbility[]; minion; theme; layout }
+interface BossDef { id; name; title; baseHp; armor; damageMult; maskId; weapons; phases: number[]; abilities: BossAbility[]; minion; map }
 interface BossNode { id; bossId; x; y; requires?; requiredLevel; reward }
 interface Profile { version; level; xp; statPoints; allocated; race; races; achievements; stats; coins; gems; materials;
   inventory: Record<id, { itemId; expiresAt? /* 24h boss masks */ }>;
@@ -111,13 +110,13 @@ interface Profile { version; level; xp; statPoints; allocated; race; races; achi
 
 **Projectiles.** Each step uses `stepBody`, then `sweepSegment` checks every ≤2 px along the path, so a 3,800 px/s sniper round can't tunnel through 1 px walls (there's a test for this). Grenades bounce off surface normals and their fuse keeps counting. Mortars can split into bomblets. Homing missiles lock on after 0.55 s. Airstrikes drop bombs on the x chosen with the keyboard marker.
 
-**Hand-made maps.** Bot fights in the Arena are played on fixed maps: you choose one (thumbnail, 1 to 3 stars) or "Random map", which picks one of them. Boss fights still use generated ground. Each folder in `src/maps/` has:
+**Hand-made maps.** Bot fights in the Arena are played on fixed maps. You can't choose: every battle picks a random one, and random starting points too, so you can begin across the map from an enemy or close by (never under 150 px). A team of two or more is always spread over both halves, so the teams are mixed together. Every boss has a fitting map of its own (`map` in `src/data/bosses.ts`, such as the Old Mine for Gorrak the Deep Driller). Each folder in `src/maps/` has:
 
 * `map.json`: name, difficulty, theme, water level (`null` = deadly falls), 8 spawn points in matching left and right pairs, supply crate zones, barrels, mines and the wind range.
 * `terrain.png` (destructible) and `solid.png` (indestructible, optional): what is ground. `scripts/vite-map-mask.ts` packs them into the build. The `.svg` files with the same names are what you see, cut to the mask, with the outline and the grass, snow or stone strip redrawn around every crater.
-* `sky`, `far`, `near`, `back` and `decor.svg`: parallax layers, inside walls, and decoration. `thumb.png`: the picture in the map selection.
+* `sky`, `far`, `near`, `back` and `decor.svg`: parallax layers, inside walls, and decoration.
 
-`tools/maps/<name>.py` draws a map; `python3 tools/maps/build.py [id]` writes its files and `node scripts/map-shots.mjs thumbs` its thumbnail (needs `npm run dev`). `tests/maps.test.ts` checks with the real physics that the starts are fair, that the land is thick, that the two sides differ, that every spot can be reached and that there is no pit you can't leave. Barrels do 45 damage and set each other off, mines do 35 when you step close.
+`tools/maps/<name>.py` draws a map; `python3 tools/maps/build.py [id]` writes its files and `node scripts/map-shots.mjs <folder> [id]` takes a picture of the whole map (needs `npm run dev`). `tests/maps.test.ts` checks with the real physics that the starts are fair, that the land is thick, that the two sides differ, that every spot can be reached and that there is no pit you can't leave. Barrels do 45 damage and set each other off, mines do 35 when you step close.
 
 **Grappling hook.** Free and in every loadout. All its numbers are in one object, `ROPE_DEFAULTS` in `src/physics/ropeSettings.ts` (rope length, swing force, hooks per turn, bounce, no-fall-damage time, attacking while hanging). The hook flies straight up to 30% of the map width and sticks to any terrain; the dotted line shows where it lands (red = out of range) and near misses snap to the closest edge. Attached, you are a real pendulum: a free swing keeps its height, and pulling the rope in speeds it up. The rope bends around corners and straightens when you swing back, walls bounce you off with 35% of the speed, and the hook comes loose if its ground is destroyed. The look is in `src/render/ropeView.ts`. Falls never hurt in this game; if fall damage is ever added, use the fall distance from `stepCharacter`'s `landed` event, which leaves out the first second after a release.
 

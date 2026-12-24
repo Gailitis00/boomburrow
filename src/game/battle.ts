@@ -7,10 +7,10 @@ import type { BossDef, Character, Difficulty, StatusEffect, TerrainTheme, Weapon
 import { getItem, isWeapon } from '../data/items';
 import { BOSSES } from '../data/bosses';
 import { TerrainMask } from '../terrain/mask';
-import { generateTerrain, pickSpawns } from '../terrain/generator';
+import { pickSpawns } from '../terrain/generator';
 import { findGroundY } from '../terrain/collision';
 import { THEMES } from '../terrain/themes';
-import { getMap, MAPS, mapSpawns, mapTerrain, type GameMap } from '../maps';
+import { getMap, mapForSeed, mapSpawns, mapTerrain, type GameMap } from '../maps';
 import { PHYS } from '../physics/constants';
 import { launchVelocity } from '../physics/ballistics';
 import { stepProjectile, type Projectile, type ProjectileWorld } from '../physics/projectile';
@@ -32,10 +32,8 @@ export interface BattleSetup {
   bossId?: string;
   nodeId?: string;
   bots?: number;
-  /** hand-made map (src/maps); left out: the seed picks one */
+  /** hand-made map (src/maps), used by tests and tools; players can't choose, the random seed picks one */
   mapId?: string;
-  /** the player chose "Random map", so a rematch picks again */
-  randomMap?: boolean;
   /** online co-op: the friend's profile (their hero joins the player team, turns go host, friend, boss) */
   coop?: { guest: Profile };
   /** the rope practice level: no enemies, no rewards, and falling in the water puts you back at the start */
@@ -198,10 +196,10 @@ export class Battle {
       return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
     };
     const bossDef = setup.bossId ? BOSSES[setup.bossId] : undefined;
-    this.map = bossDef || setup.practice ? undefined : getMap(setup.mapId) ?? MAPS[Math.abs(setup.seed) % MAPS.length];
+    this.map = setup.practice ? undefined : getMap(bossDef?.map ?? setup.mapId) ?? mapForSeed(setup.seed);
     this.width = this.map?.width ?? W; this.height = this.map?.height ?? H;
     this.waterStart = this.waterLevel = this.map ? this.map.waterLevel ?? this.map.height + 400 : WATER;
-    this.theme = THEMES[bossDef?.theme ?? this.map?.theme ?? 'meadow'] ?? THEMES.meadow;
+    this.theme = THEMES[this.map?.theme ?? 'meadow'] ?? THEMES.meadow;
     this.terrain = this.freshTerrain();
 
     const hero = createHero(profile);
@@ -233,19 +231,15 @@ export class Battle {
       this.ai = new BotController(this);
       return;
     }
-    if (this.map) {
-      const at = mapSpawns(this.map, heroes.length, enemies.length, setup.seed);
-      heroes.forEach((c, i) => this.place(c, at.heroes[i]));
-      enemies.forEach((c, i) => this.place(c, at.enemies[i]));
-      for (const c of this.chars) c.facing = c.x < this.width / 2 ? 1 : -1;
-      for (const kind of ['barrel', 'mine'] as const) for (const p of this.map.hazards[`${kind}s`]) this.hazards.push({ id: this.pid++, kind, x: p.x, y: p.y, vy: 0, fuse: 0 });
-      this.ai = new BotController(this);
-      return;
+    const at = mapSpawns(this.map!, heroes.length, enemies.length, setup.seed);
+    heroes.forEach((c, i) => this.place(c, at.heroes[i]));
+    enemies.forEach((c, i) => this.place(c, at.enemies[i]));
+    // everyone looks at the closest opponent
+    for (const [team, foes] of [[heroes, enemies], [enemies, heroes]]) for (const c of team) {
+      const foe = foes.reduce((a, b) => (Math.abs(b.x - c.x) < Math.abs(a.x - c.x) ? b : a));
+      c.facing = c.x <= foe.x ? 1 : -1;
     }
-    const heroSpawn = pickSpawns(this.terrain, this.waterStart, 150, this.width * 0.4, heroes.length, setup.seed + 1);
-    const enemySpawn = pickSpawns(this.terrain, this.waterStart, this.width * 0.6, this.width - 150, enemies.length, setup.seed + 2);
-    heroes.forEach((c, i) => this.place(c, heroSpawn[i] ?? heroSpawn[0]));
-    enemies.forEach((e, i) => this.place(e, enemySpawn[i]));
+    for (const kind of ['barrel', 'mine'] as const) for (const p of this.map!.hazards[`${kind}s`]) this.hazards.push({ id: this.pid++, kind, x: p.x, y: p.y, vy: 0, fuse: 0 });
     this.ai = new BotController(this);
   }
 
@@ -1383,8 +1377,7 @@ export class Battle {
 
   private freshTerrain(): TerrainMask {
     if (this.setup.practice) return ropeLevel(W, H);
-    if (this.map) return mapTerrain(this.map);
-    return generateTerrain({ width: this.width, height: this.height, waterLevel: this.waterStart, seed: this.setup.seed, theme: this.theme, layout: BOSSES[this.setup.bossId!].layout });
+    return mapTerrain(this.map!);
   }
 
   // ------------------------------------------------------------------ co-op lockstep
