@@ -296,7 +296,7 @@ export function showResults(o: ResultsOptions): ResultsView {
     main.cue(heroAt + 0.35, () => resultSound('dizzy', 0.6));
     const c = r.soClose;
     const panel = put(h('div', { class: 'rs-close' }, img('', picture(c?.achievement ?? 'hunter')),
-      h('div', {}, h('strong', {}, c ? 'So close!' : 'Good try!'), h('span', {}, c ? c.text : 'Every fight makes you stronger.'),
+      h('div', {}, h('strong', {}, !c ? 'Good try!' : c.achievement && c.share < 0.7 ? 'Keep going!' : 'So close!'), h('span', {}, c ? c.text : 'Every fight makes you stronger.'),
         c ? h('div', { class: `rs-mini ${c.achievement ? 'ach' : ''}` }, h('i', { style: `width:${Math.max(3, Math.min(100, c.share * 100))}%` })) : '')), 110, 58, 420, 74);
     pop(panel, 0.65, 0.32, 0.7);
     main.cue(0.65, () => resultSound('so-close', 0.7));
@@ -423,7 +423,7 @@ export function showResults(o: ResultsOptions): ResultsView {
   fit(); frame(0);
   if (o.clock !== false) {
     let last = performance.now();
-    const tick = (now: number) => { if (gone) return; frame(Math.min(0.05, Math.max(0, now - last) / 1000)); last = now; requestAnimationFrame(tick); };
+    const tick = (now: number) => { if (gone) return; frame(Math.min(0.1, Math.max(0, now - last) / 1000)); last = now; requestAnimationFrame(tick); };
     requestAnimationFrame(tick);
   }
   return { root, main, frame, close };

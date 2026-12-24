@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { newProfile } from '../src/rpg/profile';
-import { settleBattle } from '../src/rpg/rewards';
+import { CONSOLATION, settleBattle } from '../src/rpg/rewards';
 import { Battle } from '../src/game/battle';
 import { arenaReward, BOSSES, BOSS_NODES } from '../src/data/bosses';
 import { getItem } from '../src/data/items';
@@ -19,7 +19,7 @@ describe('round 4', () => {
     const before = { coins: p.coins, xp: p.xp, gems: p.gems };
     const out = settleBattle(p, b);
     const full = arenaReward('medium', 2);
-    expect(out.coins).toBe(Math.round(full.coins * 0.1)); expect(out.xp).toBe(Math.round(full.xp * 0.1)); expect(out.gems).toBe(0);
+    expect(out.coins).toBe(Math.round(full.coins * CONSOLATION.min)); expect(out.xp).toBe(Math.round(full.xp * CONSOLATION.min)); expect(out.gems).toBe(0);
     expect(p.coins).toBe(before.coins + out.coins); expect(p.xp).toBe(before.xp + out.xp); expect(p.materials.scrap ?? 0).toBe(0); expect(out.cards).toEqual([]);
     const w = new Battle({ mode: 'arena', seed: 9, difficulty: 'medium', bots: 2 }, p);
     w.result = 'win';

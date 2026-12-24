@@ -5,7 +5,8 @@
 .rs-stage * { box-sizing: border-box; }
 .rs-stage img { pointer-events: none; }
 .rs-hero, .rs-fx { position: absolute; pointer-events: none; }
-.rs-win { position: absolute; inset: 0; background: url("./assets/results/window.svg") 0 0 / 100% 100% no-repeat; filter: drop-shadow(0 10px 0 #1a0f1c70); }
+.rs-win { position: absolute; inset: 0; background: url("./assets/results/window.svg") 0 0 / 100% 100% no-repeat; }
+.rs-win::before { content: ""; position: absolute; inset: 6px 3px 0; z-index: -1; border-radius: 20px; box-shadow: 0 10px 0 #1a0f1c70; }
 .rs-win > * { position: absolute; }
 .rs-banner { position: absolute; left: 90px; top: -62px; width: 460px; height: 128px; filter: drop-shadow(0 5px 0 #2a1a2e55); pointer-events: none; }
 .rs-banner svg { display: block; overflow: visible; }

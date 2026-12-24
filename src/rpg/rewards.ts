@@ -45,7 +45,7 @@ export const REPEAT_FACTOR = 0.5;
 export const STREAK_STEP = 0.1, STREAK_MAX = 5;
 export const FIRST_WIN_COINS = 100;
 /** A defeat pays this share of the win's coins and XP: the more of the enemy's health is gone, the more. */
-export const CONSOLATION = { min: 0.1, max: 0.25 };
+export const CONSOLATION = { min: 0.15, max: 0.35 };
 /** What a bonus card holds. Masks are lent for a day, like boss trophies. */
 export const CARD_ODDS = { mask: 0.04, material: 0.36 };
 export const CARD_MASK_HOURS = 24;
