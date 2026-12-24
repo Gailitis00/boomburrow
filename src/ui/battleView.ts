@@ -24,6 +24,7 @@ import { barrelPanel, ropePanel } from './ropePractice';
 import { resetBarrel } from '../physics/barrelSettings';
 import { barrelSpot } from '../game/oilBarrels';
 import { openArsenal } from './arsenal';
+import { BattleHud, hudIcon } from './battleHud';
 
 /** What the control code reads: the keyboard, or the friend's controls arriving over the network. */
 interface ControlInput {
@@ -97,6 +98,7 @@ export class BattleView {
     this.keys = Object.fromEntries((Object.keys(DEFAULT_KEYS) as Action[]).map((a) => [a, [bound[a], ...(ALT_KEYS[a] ?? [])]])) as Record<Action, string[]>;
     this.dock = h('div', { class: 'dock' });
     this.ui.append(this.dock, this.sideControls());
+    this.hud = new BattleHud(this.ui, this.battle);
     if (setup.practice === 'barrels') this.ui.append(barrelPanel(this.battle, () => this.onExit(null, true), () => this.onExit(null, false)));
     else if (setup.practice) this.ui.append(ropePanel(() => this.onExit(null, true), () => this.onExit(null, false)));
     // click a character to see its stats and item bonuses; any other click closes the card
@@ -105,6 +107,7 @@ export class BattleView {
   }
 
   private onCanvasClick: (e: MouseEvent) => void;
+  private hud: BattleHud;
   private card: HTMLElement | null = null;
   private closeCard(): void { this.card?.remove(); this.card = null; document.removeEventListener('mousedown', this.outside, true); }
   private outside = (e: MouseEvent) => { if (this.card && !this.card.contains(e.target as Node) && e.target !== this.canvas) this.closeCard(); };
@@ -140,7 +143,7 @@ export class BattleView {
 
   private disposed = false;
   dispose(): void {
-    this.disposed = true; this.input.dispose();
+    this.disposed = true; this.input.dispose(); this.hud.dispose();
     if (this.battle.setup.practice) { resetRope(); resetBarrel(); }
     this.closeCard(); this.canvas.removeEventListener('click', this.onCanvasClick);
     for (const f of this.netOff) f();
@@ -216,14 +219,14 @@ export class BattleView {
   }
 
   private sideControls(): HTMLElement {
-    const btn = (label: string, title: string, fn: () => void) => h('button', { class: 'round-btn', title, onclick: (e: Event) => { (e.currentTarget as HTMLElement).blur(); fn(); } }, label);
+    const btn = (icon: Parameters<typeof hudIcon>[0], title: string, fn: () => void) => h('button', { class: 'round-btn', title, 'aria-label': title, onclick: (e: Event) => { (e.currentTarget as HTMLElement).blur(); fn(); } }, hudIcon(icon, 18));
     return h('div', { class: 'side-controls' },
-      btn('+', 'Zoom in (+ / wheel)', () => this.renderer.cam.zoomBy(1.2)),
-      btn('−', 'Zoom out (- / wheel)', () => this.renderer.cam.zoomBy(1 / 1.2)),
-      btn('⌖', `Re-centre camera (${keyLabel(this.keys?.center?.[0] ?? 'KeyC')})`, () => { this.renderer.cam.manualT = 0; }),
-      btn('🐞', 'Debug overlay', () => this.toggleDebug()),
-      btn('⏭', 'Skip turn', () => { if (this.battle.isLocalTurn()) this.cmd({ t: 'cmd', cmd: 'skip' }); }),
-      btn('☰', 'Menu (Esc)', () => this.pauseMenu()),
+      btn('plus', 'Zoom in (+ / wheel)', () => this.renderer.cam.zoomBy(1.2)),
+      btn('minus', 'Zoom out (- / wheel)', () => this.renderer.cam.zoomBy(1 / 1.2)),
+      btn('center', `Re-centre camera (${keyLabel(this.keys?.center?.[0] ?? 'KeyC')})`, () => { this.renderer.cam.manualT = 0; }),
+      btn('bug', 'Debug overlay', () => this.toggleDebug()),
+      btn('skip', 'Skip turn', () => { if (this.battle.isLocalTurn()) this.cmd({ t: 'cmd', cmd: 'skip' }); }),
+      btn('menu', 'Menu (Esc)', () => this.pauseMenu()),
     );
   }
 
@@ -506,6 +509,7 @@ export class BattleView {
     g.scale(this.canvas.width / (this.canvas.clientWidth || window.innerWidth), this.canvas.height / (this.canvas.clientHeight || window.innerHeight));
     this.renderer.draw(g, { debug: this.debug, mouseWorld: this.input.mouse.inside ? this.mouseWorld() : null, fps: this.fps, strikeX: this.strikeX, nextHook: this.hookMode() && this.input.mouse.inside && !this.shootsFromRope() ? this.mouseAngle() : null, barrel: !this.paused && !this.openModal && this.barrelMode() ? barrelSpot(this.battle, this.battle.current()!) : null });
     g.restore();
+    this.hud.update(frameDt);
     this.updateDock();
   }
 
@@ -523,7 +527,7 @@ export class BattleView {
     if (sig === this.dockSig) return;
     this.dockSig = sig;
     clear(this.dock);
-    c.quickBar.slice(0, 8).forEach((id, i) => {
+    c.quickBar.slice(0, 7).forEach((id, i) => {
       const it = getItem(id);
       if (!it) return;
       const ammo = c.ammo[id] ?? 0;
@@ -535,7 +539,7 @@ export class BattleView {
         onclick: (e: Event) => { (e.currentTarget as HTMLElement).blur(); this.cmd({ t: 'cmd', cmd: 'select', id }); },
       }, h('img', { src: iconURL(it, 96), alt: '' }), h('span', { class: 'key' }, String(i + 1)), h('span', { class: 'ammo' }, ammo === -1 ? '∞' : String(ammo))));
     });
-    this.dock.append(h('button', { class: 'slot arsenal-btn', title: 'Full arsenal (Q)', disabled: !can, onclick: (e: Event) => { (e.currentTarget as HTMLElement).blur(); this.arsenal(); } }, h('span', { class: 'grid-ico' }, '▦'), h('span', { class: 'key' }, 'Q')));
+    this.dock.append(h('button', { class: 'slot arsenal-btn', title: 'Full arsenal (Q)', disabled: !can, onclick: (e: Event) => { (e.currentTarget as HTMLElement).blur(); this.arsenal(); } }, hudIcon('grid', 26), h('span', { class: 'key' }, 'Q')));
   }
 
   private arsenal(): void {

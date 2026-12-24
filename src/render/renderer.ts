@@ -470,49 +470,11 @@ export class BattleRenderer {
   // ------------------------------------------------------------------ HUD
   private drawHud(g: CanvasRenderingContext2D, view: ViewState) {
     const b = this.b, W = this.cam.viewW;
-    // timer
-    const cx = W / 2, cy = 40;
+    // timer, wind, player cards, banner and charge bar are the DOM HUD (ui/battleHud.ts)
     const cur = b.current();
-    const tcol = cur?.team === 'player' ? '#1f5f9a' : '#8a2a22';
-    g.fillStyle = 'rgba(14,10,8,0.62)'; roundRect(g, cx - 170, 14, 340, 52, 8); g.fill(); g.strokeStyle = 'rgba(200,160,90,0.7)'; g.lineWidth = 1.5; g.stroke();
-    g.fillStyle = tcol; g.beginPath(); g.arc(cx, cy, 26, 0, Math.PI * 2); g.fill();
-    g.strokeStyle = '#c8a060'; g.lineWidth = 2; g.stroke();
-    const shown = b.phase === 'aim' ? b.timer : b.phase === 'retreat' ? b.timer : 0;
-    const frac = b.phase === 'aim' ? b.timer / PHYS.TURN_TIME : b.phase === 'retreat' ? b.timer / PHYS.RETREAT_TIME : 0;
-    g.strokeStyle = '#e8c060'; g.lineWidth = 4;
-    g.beginPath(); g.arc(cx, cy, 31, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.max(0, frac)); g.stroke();
-    g.fillStyle = '#fff'; g.font = `700 22px ${SERIF}`; g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.fillText(shown > 0 ? String(Math.ceil(shown)) : '…', cx, cy + 1);
-    g.textBaseline = 'alphabetic';
-    // wind
-    this.drawWind(g, cx + 44, cy, b.wind);
-    g.fillStyle = '#fff'; g.font = `600 12px ${SANS}`; g.textAlign = 'right';
-    g.fillText(cur ? (cur.id === b.localHero()?.id ? 'YOUR TURN' : `${cur.name}'s turn`) : '', cx - 44, cy + 4);
-    // team panels
-    this.teamPanel(g, 12, 12, b.alive('player').concat(b.chars.filter((c) => c.team === 'player' && !c.alive)), 'left');
-    this.teamPanel(g, W - 12, 12, b.chars.filter((c) => c.team === 'enemy' && !c.totem && (c.alive || c.ai?.bossId)), 'right');
     // boss bar
     if (b.boss) this.bossBar(g);
-    // banner
-    if (b.banner) {
-      g.globalAlpha = Math.min(1, b.banner.t * 2);
-      g.font = `700 30px ${SERIF}`; g.textAlign = 'center';
-      g.lineWidth = 6; g.strokeStyle = 'rgba(0,0,0,0.6)';
-      g.strokeText(b.banner.text, W / 2, 128); g.fillStyle = b.banner.color; g.fillText(b.banner.text, W / 2, 128);
-      g.globalAlpha = 1;
-    }
-    // power bar
     if (cur && !cur.ai && b.phase === 'aim') {
-      const spec = getItem(cur.weaponId)?.weapon;
-      if (spec && !spec.fixedPower && !spec.targeted && !['jetpack', 'heal', 'shield', 'bunker', 'drill', 'dynamite'].includes(spec.kind)) {
-        const pw = 260, px = W / 2 - pw / 2, py = this.cam.viewH - 128;
-        g.fillStyle = 'rgba(0,0,0,0.35)'; roundRect(g, px - 4, py - 4, pw + 8, 20, 10); g.fill();
-        const gr = g.createLinearGradient(px, 0, px + pw, 0);
-        gr.addColorStop(0, '#5aff7a'); gr.addColorStop(0.6, '#ffd24a'); gr.addColorStop(1, '#ff4a4a');
-        g.fillStyle = gr; roundRect(g, px, py, Math.max(6, pw * cur.power), 12, 6); g.fill();
-        g.fillStyle = '#fff'; g.font = 'bold 11px system-ui'; g.textAlign = 'center';
-        g.fillText(b.charging ? `POWER ${Math.round(cur.power * 100)}%` : 'Hold SPACE to charge, release to fire', W / 2, py - 8);
-      }
       if (cur.jetFuel > 0 && !cur.rope) {
         g.fillStyle = '#ffd24a'; g.font = 'bold 13px system-ui'; g.textAlign = 'center';
         g.fillText(`JETPACK ${cur.jetFuel.toFixed(1)}s: hold W/↑ to fly, A/D to steer`, W / 2, this.cam.viewH - 150);
@@ -567,40 +529,11 @@ export class BattleRenderer {
     g.restore();
   }
 
-  private drawWind(g: CanvasRenderingContext2D, x: number, y: number, wind: number) {
-    const w = 110;
-    g.fillStyle = 'rgba(255,255,255,0.3)'; roundRect(g, x, y - 7, w, 14, 7); g.fill();
-    const n = Math.round(Math.abs(wind) * 5);
-    g.fillStyle = '#ffffff';
-    for (let i = 0; i < n; i++) {
-      const ax = x + w / 2 + Math.sign(wind) * (8 + i * 10);
-      g.beginPath(); g.moveTo(ax - Math.sign(wind) * 4, y - 5); g.lineTo(ax + Math.sign(wind) * 4, y); g.lineTo(ax - Math.sign(wind) * 4, y + 5); g.closePath(); g.fill();
-    }
-    g.fillStyle = '#fff'; g.font = 'bold 10px system-ui'; g.textAlign = 'center';
-    g.fillText(`WIND ${wind > 0 ? '→' : wind < 0 ? '←' : ''} ${Math.abs(Math.round(wind * 10))}`, x + w / 2, y + 22);
-  }
-
-  private teamPanel(g: CanvasRenderingContext2D, x: number, y: number, list: Character[], side: 'left' | 'right') {
-    const W = 220;
-    list.slice(0, 4).forEach((c, i) => {
-      const px = side === 'left' ? x : x - W, py = y + i * 34;
-      g.fillStyle = 'rgba(14,10,8,0.65)'; roundRect(g, px, py, W, 28, 4); g.fill();
-      g.strokeStyle = 'rgba(200,160,90,0.6)'; g.lineWidth = 1; g.stroke();
-      const frac = Math.max(0, c.hp / c.stats.maxHp);
-      const hg = g.createLinearGradient(0, py, 0, py + 28);
-      hg.addColorStop(0, c.team === 'player' ? '#4a9ae0' : '#e05a48'); hg.addColorStop(1, c.team === 'player' ? '#1f5f9a' : '#8a2a22');
-      g.fillStyle = hg;
-      roundRect(g, px + 3, py + 3, Math.max(0, (W - 6) * frac), 22, 3); g.fill();
-      g.fillStyle = '#fff'; g.font = `600 13px ${SANS}`; g.textAlign = side;
-      g.fillText(`${c.name}  ${Math.max(0, Math.ceil(c.hp))}/${c.stats.maxHp}`, side === 'left' ? px + 10 : px + W - 10, py + 19);
-    });
-  }
-
   private bossBar(g: CanvasRenderingContext2D) {
     const bs = this.b.boss!;
     const c = this.b.char(bs.charId);
     if (!c) return;
-    const W = Math.min(520, this.cam.viewW * 0.5), x = this.cam.viewW / 2 - W / 2, y = 84;
+    const W = Math.min(520, this.cam.viewW * 0.5), x = this.cam.viewW / 2 - W / 2, y = 128;
     g.fillStyle = 'rgba(14,10,8,0.7)'; roundRect(g, x, y, W, 16, 3); g.fill();
     g.strokeStyle = 'rgba(200,160,90,0.7)'; g.lineWidth = 1; g.stroke();
     g.fillStyle = '#b8402a'; roundRect(g, x + 2, y + 2, Math.max(0, (W - 4) * (c.hp / c.stats.maxHp)), 12, 2); g.fill();
