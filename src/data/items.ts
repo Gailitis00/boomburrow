@@ -41,7 +41,7 @@ export const ITEMS: Item[] = [
     weapon: W({ kind: 'drill', uses: -1, endsTurn: false, fixedPower: true, amount: 5 }) },
   { id: 'grapple', name: 'Grappling Hook', category: 'weapon', subCategory: 'special',
     cost: { coins: 0 }, requiredLevel: 1, stats: {}, icon: 'grapple', color: '#9aa0a8',
-    description: 'Ninja rope. Aim with the mouse, click or Space to shoot. A/D swings, W/S changes the rope length, Space lets go. 5 hooks a turn, also in mid-air. Never ends your turn.',
+    description: 'Ninja rope. Aim with the mouse, click or Space to shoot. A/D swings, W/S changes the rope length, Space lets go. 6 hooks a turn, also in mid-air. Never ends your turn.',
     weapon: W({ kind: 'grapple', speed: 2600, uses: -1, endsTurn: false, fixedPower: true }) },
   { id: 'grenade', name: 'Frag Grenade', category: 'weapon', subCategory: 'special', cost: { coins: 90 }, requiredLevel: 1, stats: {}, icon: 'grenade', color: '#4f7a3a',
     description: 'Low bounce, 3 second fuse, big blast. Wind does not affect it. Lob it into trenches.',

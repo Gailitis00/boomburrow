@@ -38,16 +38,16 @@ export interface RopeSettings {
 }
 
 export const ROPE_DEFAULTS: Readonly<RopeSettings> = {
-  maxLength: 0.4,
+  maxLength: 0.3,
   minLength: 26,
-  hooksPerTurn: 5,
+  hooksPerTurn: 6,
   hookSpeed: 2600,
   aimAssist: 10,
-  swingForce: 620,
-  reelSpeed: 260,
+  swingForce: 640,
+  reelSpeed: 360,
   airDrag: 0.1,
   maxSpeed: 1100,
-  bounce: 0.3,
+  bounce: 0.5,
   noFallDamageTime: 1,
   attackWhileHanging: 'drop',
   backflipSpeed: 480,

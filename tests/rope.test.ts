@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { Battle, ROPE_PRACTICE, type BattleSetup } from '../src/game/battle';
 import { newProfile } from '../src/rpg/profile';
 import { createHero } from '../src/game/factory';
@@ -10,6 +10,8 @@ import type { Character } from '../src/data/types';
 
 const DT = PHYS.DT, REST: RopeInput = { swing: 0, climb: 0 };
 afterEach(resetRope);
+// the physics tests bring their own rope length and bounce, so tuning the game's numbers doesn't break them
+const fixed = () => beforeEach(() => { ROPE.maxLength = 0.4; ROPE.bounce = 0.3; });
 
 const world = (...blocks: [number, number, number, number][]) => {
   const t = new TerrainMask(2000, 1400);
@@ -28,7 +30,8 @@ const speed = (c: Character) => Math.hypot(c.vx, c.vy);
 const total = (c: Character) => { const r = c.rope!; return r.length + r.anchors.slice(1).reduce((s, a, i) => s + Math.hypot(a.x - r.anchors[i].x, a.y - r.anchors[i].y), 0); };
 
 describe('rope: aiming', () => {
-  it('reaches 40% of the map width and no further', () => {
+  fixed();
+  it('reaches its share of the map width and no further', () => {
     const t = world(CEILING);
     expect(maxRope(t)).toBe(800);
     expect(aimHook(t, { x: 1000, y: 880 }, Math.PI / 2).hit).toBe(true);
@@ -53,6 +56,7 @@ describe('rope: aiming', () => {
 });
 
 describe('rope: swinging', () => {
+  fixed();
   it('a free swing keeps its height, like a real pendulum', () => {
     ROPE.airDrag = 0;
     const t = world(CEILING), c = hero(1000, 600);
@@ -108,6 +112,7 @@ describe('rope: swinging', () => {
 });
 
 describe('rope: corners', () => {
+  fixed();
   // a pillar hangs from the ceiling between the hook and the swing
   const t = world(CEILING, [1000, 100, 1060, 400]);
   it('bends around a corner and straightens on the way back, without changing length', () => {
@@ -151,14 +156,14 @@ describe('rope: in a fight', () => {
   /** hang from the ceiling of the practice level */
   const up = (b: Battle) => { b.aimAt(1.3); expect(b.useGrapple()).toBe(true); run(b, 0.6); expect(b.current()!.rope?.state).toBe('attached'); };
 
-  it('allows 5 hooks a turn, each counted for Rope Master, and the timer keeps running', () => {
+  it('allows only so many hooks a turn, each counted for Rope Master, and the timer keeps running', () => {
     const b = start(), t0 = b.timer;
-    for (let i = 0; i < 5; i++) { up(b); b.useGrapple(); }
+    for (let i = 0; i < ROPE.hooksPerTurn; i++) { up(b); b.useGrapple(); }
     expect(b.useGrapple()).toBe(false);
-    expect(b.stats.ropes).toBe(5);
-    expect(b.timer).toBeCloseTo(t0 - 3, 1);
+    expect(b.stats.ropes).toBe(ROPE.hooksPerTurn);
+    expect(b.timer).toBeCloseTo(t0 - 0.6 * ROPE.hooksPerTurn, 1);
     b.skipTurn(); run(b, 4);
-    expect(b.hooksLeft()).toBe(5);
+    expect(b.hooksLeft()).toBe(ROPE.hooksPerTurn);
   });
   it('aims anywhere, facing the right way', () => {
     const b = start(), c = b.current()!;
