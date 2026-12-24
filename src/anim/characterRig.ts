@@ -15,7 +15,8 @@ const INK = '#2a1a2e';
 /** pixels per template unit in the pictures */
 const RES = 3;
 
-interface Picture { canvas: HTMLCanvasElement; x: number; y: number; w: number; h: number }
+/** the same picture at full size, half, quarter...: drawing a big one very small makes its lines flicker */
+interface Picture { sizes: HTMLCanvasElement[]; x: number; y: number; w: number; h: number }
 /** `when` limits a layer to some faces */
 interface Layer { bone: Bone; pic?: Picture; when?: (f: Face) => boolean }
 interface Rig { layers: Layer[]; ready: boolean }
@@ -39,7 +40,12 @@ function crop(draw: (g: CanvasRenderingContext2D) => void): Picture | null {
   const x = x0 * 2 - 2, y = y0 * 2 - 2, w = (x1 - x0 + 1) * 2 + 4, h = (y1 - y0 + 1) * 2 + 4;
   const [c, g] = canvas(w * RES, h * RES);
   g.scale(RES, RES); g.translate(-x, -y); draw(g);
-  return { canvas: c, x, y, w, h };
+  const sizes = [c];
+  for (let i = 0; i < 4; i++) {
+    const from = sizes[i], [half, hg] = canvas(from.width / 2, from.height / 2);
+    hg.imageSmoothingQuality = 'high'; hg.drawImage(from, 0, 0, half.width, half.height); sizes.push(half);
+  }
+  return { sizes, x, y, w, h };
 }
 
 const isShield = (id: string) => hasSvgGear(id);
@@ -153,15 +159,31 @@ export function drawCharacterShadow(g: CanvasRenderingContext2D, c: AnimatedChar
   g.restore();
 }
 
-function drawLayers(g: CanvasRenderingContext2D, rig: Rig, pose: Pose): void {
+/**
+ * Draw this look in this pose, on a canvas set to template units. False while the pictures are loading.
+ * `handsBusy`: a weapon drawn by the game is in the front hand, so that hand and its item are left out.
+ * `worn`: draws extra things that sit on the body, under the front hand (a boss's coat or feathers).
+ */
+export function drawLook(g: CanvasRenderingContext2D, look: CharacterLook, pose: Pose, handsBusy = false, worn?: () => void): boolean {
+  const rig = rigOf(look);
+  if (!rig?.ready) return false;
+  drawLayers(g, rig, pose, handsBusy, worn);
+  return true;
+}
+
+function drawLayers(g: CanvasRenderingContext2D, rig: Rig, pose: Pose, handsBusy = false, worn?: () => void): void {
+  const m = g.getTransform(), size = Math.max(0, Math.floor(Math.log2(RES / Math.hypot(m.a, m.b))));
   const bones = poseBones(pose);
   let sweat = pose.sweat >= 0;
   for (const l of rig.layers) {
     // the drop runs over the face and the mask, but behind the front hand and what it holds
-    if (sweat && (l.bone === 'weapon' || l.bone === 'handFront')) { sweat = false; drawSweat(g, pose); }
+    const hand = l.bone === 'weapon' || l.bone === 'handFront';
+    if (worn && hand) { g.save(); g.transform(...bones.body); worn(); g.restore(); worn = undefined; }
+    if (sweat && hand) { sweat = false; drawSweat(g, pose); }
+    if (hand && handsBusy) continue;
     if (!l.pic || (l.when && !l.when(pose.face))) continue;
     g.save(); g.transform(...bones[l.bone]);
-    g.drawImage(l.pic.canvas, l.pic.x, l.pic.y, l.pic.w, l.pic.h);
+    g.drawImage(l.pic.sizes[Math.min(size, l.pic.sizes.length - 1)], l.pic.x, l.pic.y, l.pic.w, l.pic.h);
     g.restore();
   }
 }
@@ -213,7 +235,7 @@ export function drawCharacterEffects(g: CanvasRenderingContext2D, c: AnimatedCha
   for (const e of c.effects) {
     g.save(); g.translate(e.x, e.y); g.scale(c.scale, c.scale);
     g.lineJoin = 'round'; g.strokeStyle = INK;
-    if (e.kind === 'dust') drawDust(g, e); else drawNumber(g, e);
+    if (e.kind === 'dust') drawDust(g, e); else drawDamageNumber(g, e.text, e.age, e.life, 46);
     g.restore();
   }
 }
@@ -228,13 +250,14 @@ function drawDust(g: CanvasRenderingContext2D, e: Extract<Effect, { kind: 'dust'
   g.beginPath(); g.arc(r * 0.12, r * 0.12, r * 0.82, 0.1, Math.PI * 0.75); g.strokeStyle = '#d2bda6'; g.lineWidth = r * 0.3; g.stroke();
 }
 
-function drawNumber(g: CanvasRenderingContext2D, e: Extract<Effect, { kind: 'number' }>): void {
+/** A damage number at the origin, `px` high. */
+export function drawDamageNumber(g: CanvasRenderingContext2D, text: string, age: number, life: number, px: number, color = '#ff5a48'): void {
   // jumps up, bounces once, drifts and fades
-  const t = e.age, up = t < 0.22 ? 1 - (1 - t / 0.22) ** 2 : 1 - Math.abs(Math.sin((t - 0.22) * 9)) * 0.28 * Math.exp(-(t - 0.22) * 5);
+  const t = age, up = t < 0.22 ? 1 - (1 - t / 0.22) ** 2 : 1 - Math.abs(Math.sin((t - 0.22) * 9)) * 0.28 * Math.exp(-(t - 0.22) * 5);
   const size = t < 0.12 ? 0.4 + 0.85 * (t / 0.12) : 1 + 0.25 * Math.exp(-(t - 0.12) * 12);
-  g.globalAlpha = Math.min(1, (e.life - t) / 0.35);
-  g.translate(0, -up * 46 - t * 10); g.scale(size, size);
-  g.font = '46px "Lilita One", "Arial Rounded MT Bold", Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
-  g.lineWidth = 11; g.strokeText(e.text, 0, 0);
-  g.fillStyle = '#ff5a48'; g.fillText(e.text, 0, 0);
+  g.globalAlpha = Math.min(1, (life - t) / 0.35);
+  g.translate(0, (-up - t * 0.22) * px); g.scale(size, size);
+  g.font = `${px}px "Lilita One", "Arial Rounded MT Bold", Arial, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.lineWidth = px * 0.24; g.strokeText(text, 0, 0);
+  g.fillStyle = color; g.fillText(text, 0, 0);
 }

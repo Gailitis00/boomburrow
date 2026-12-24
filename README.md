@@ -69,7 +69,7 @@ src/
   rpg/profile.ts          localStorage save, versioned migration guard
   rpg/rewards.ts          battle payout, crate materials, boss trophy mask, progress
   render/*                camera, parallax, terrain canvas (destination-out craters + rim tint), critters, icons, battle renderer + canvas HUD
-  anim/*                  walk, jump, backflip, damage, low HP and idle for every template character (test page only so far)
+  anim/*                  walk, jump, backflip, damage, low HP and idle; battleAnim.ts plays them in battles (view only)
   ui/*                    hub, shop, wardrobe, races, workbench, boss map, arena, settings, battle dock + arsenal grid + results
   audio/synth.ts          Web Audio synth effects
 tests/                    physics, solver, RPG rules, full bot-vs-bot battles, every-weapon test

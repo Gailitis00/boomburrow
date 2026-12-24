@@ -10,6 +10,8 @@ import { launchVelocity, simulateFlight } from '../physics/ballistics';
 import { aimWorldAngle } from '../physics/character';
 import { ropePath } from '../physics/rope';
 import type { Crate } from '../game/battle';
+import { BattleAnimator } from '../anim/battleAnim';
+import { drawDamageNumber } from '../anim/characterRig';
 import { passiveValue } from '../game/factory';
 import { PHYS } from '../physics/constants';
 
@@ -31,17 +33,20 @@ export class BattleRenderer {
   /** co-op resync: the ground was rebuilt from scratch, so repaint it */
   rebuildTerrain(): void { this.terrainView = new TerrainView(this.b.terrain, this.b.theme, this.b.setup.seed); }
   private time = 0;
+  private anim: BattleAnimator;
 
   constructor(private b: Battle) {
     this.cam = new Camera(b.width, b.height);
     this.parallax = new Parallax(b.theme, b.setup.seed);
     this.terrainView = new TerrainView(b.terrain, b.theme, b.setup.seed);
+    this.anim = new BattleAnimator(b.chars);
     const h = b.localHero();
     if (h) { this.cam.x = this.cam.tx = h.x; this.cam.y = this.cam.ty = h.y - 100; }
   }
 
   update(dt: number): void {
     this.time += dt;
+    this.anim.update(this.b.chars, dt);
     for (const ev of this.b.terrainEvents) this.terrainView.apply(ev);
     this.b.terrainEvents.length = 0;
     // follow: projectile > current character
@@ -72,6 +77,7 @@ export class BattleRenderer {
     for (const c of b.chars) if (c.alive && c.rope) this.drawRope(g, c);
     const cur = b.current();
     for (const c of b.chars) if (c.alive) this.drawChar(g, c, c === cur);
+    this.anim.drawEffects(g);
     this.drawFires(g);
     this.drawProjectiles(g);
     this.drawParticles(g);
@@ -137,7 +143,7 @@ export class BattleRenderer {
       g.fillStyle = '#ffb030';
       g.beginPath(); g.moveTo(c.x - c.facing * 10 - 4, c.y - 8); g.lineTo(c.x - c.facing * 10, c.y + 10 + Math.random() * 8); g.lineTo(c.x - c.facing * 10 + 4, c.y - 8); g.fill();
     }
-    drawCharacter(g, c, this.time, active);
+    drawCharacter(g, c, this.time, active, this.anim.pose(c));
     const sh = c.statuses.find((s) => s.id === 'shield');
     if (sh) {
       g.strokeStyle = 'rgba(110,184,255,0.9)'; g.fillStyle = 'rgba(110,184,255,0.18)'; g.lineWidth = 2;
@@ -380,6 +386,12 @@ export class BattleRenderer {
   private drawFloaters(g: CanvasRenderingContext2D) {
     g.textAlign = 'center';
     for (const f of this.b.floaters) {
+      if (/^(CRIT )?-\d+$/.test(f.text)) {
+        // damage bounces up instead of drifting; the battle has already moved it 28 px a second
+        g.save(); g.translate(f.x, f.y + 28 * f.t); g.lineJoin = 'round'; g.strokeStyle = '#2a1a2e';
+        drawDamageNumber(g, f.text, f.t, 1.3, f.big ? 28 : 22, f.color);
+        g.restore(); continue;
+      }
       g.globalAlpha = Math.max(0, 1 - f.t / 1.6);
       g.font = `700 ${f.big ? 24 : 18}px ${SANS}`;
       g.lineWidth = 4; g.strokeStyle = 'rgba(0,0,0,0.7)';

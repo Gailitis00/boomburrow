@@ -112,7 +112,13 @@ export type Effect =
   | { kind: 'dust'; x: number; y: number; vx: number; vy: number; size: number; age: number; life: number }
   | { kind: 'number'; x: number; y: number; text: string; age: number; life: number };
 
-interface Action { kind: 'jump' | 'backflip'; t: number; fromSy: number }
+interface Action {
+  kind: 'jump' | 'backflip'; t: number; fromSy: number;
+  /** set when the game's own physics moves and turns the character: it stays in the air until land() */
+  live?: boolean;
+  /** how much of the action shows, 0 to 1 (a fall fades in, and hovering fades it out) */
+  mix: number;
+}
 export interface AnimatedCharacter {
   look: CharacterLook;
   /** the feet, in the canvas's own units */
@@ -121,6 +127,8 @@ export interface AnimatedCharacter {
   scale: number;
   facing: 1 | -1;
   walking: boolean; lowHp: boolean;
+  /** walk cycles per normal walk cycle, and whether steps raise dust */
+  pace: number; dusty: boolean;
   /** how much of the walk and low-HP loops is mixed in, 0 to 1 */
   walkMix: number; lowMix: number;
   walkPhase: number; breathPhase: number; steps: number;
@@ -135,7 +143,7 @@ export interface AnimatedCharacter {
 export function createCharacter(look: CharacterLook, at: { x: number; y: number; scale: number; facing?: 1 | -1; seed?: number }): AnimatedCharacter {
   const seed = at.seed ?? 1;
   return {
-    look, x: at.x, y: at.y, scale: at.scale, facing: at.facing ?? 1, walking: false, lowHp: false, walkMix: 0, lowMix: 0,
+    look, x: at.x, y: at.y, scale: at.scale, facing: at.facing ?? 1, walking: false, lowHp: false, pace: 1, dusty: true, walkMix: 0, lowMix: 0,
     walkPhase: 0, breathPhase: noise(seed) * 6, steps: 0, time: 0, lowTime: 0, blinkAt: 1 + noise(seed + 1) * 2, seed, effects: [],
   };
 }
@@ -156,19 +164,40 @@ export function playJump(c: AnimatedCharacter): boolean { return startAction(c, 
 export function playBackflip(c: AnimatedCharacter): boolean { return startAction(c, 'backflip'); }
 /** `push` is the direction the hit throws the character in on screen: 1 right, -1 left. Left out, it is thrown backwards. */
 export function playDamage(c: AnimatedCharacter, amount: number, push: 1 | -1 = c.facing === 1 ? -1 : 1): void {
-  c.hit = { t: 0, push };
+  playHit(c, push);
   c.effects.push({ kind: 'number', x: c.x + push * 10 * c.scale, y: c.y - 205 * c.scale + poseOf(c).y * c.scale, text: String(Math.round(amount)), age: 0, life: 1.1 });
 }
+/** The same without the number, for a game that shows its own. */
+export function playHit(c: AnimatedCharacter, push: 1 | -1): void { c.hit = { t: 0, push }; }
 export function setLowHp(c: AnimatedCharacter, low: boolean): void { if (low && !c.lowHp) c.lowTime = 0; c.lowHp = low; }
 export const inAir = (c: AnimatedCharacter): boolean => !!c.action && c.action.t < ACTIONS[c.action.kind].land;
 /** Template units per second that the feet cover while walking. */
-export const walkSpeed = (c: AnimatedCharacter): number => 4 * stride(c) / cycle(c);
+export const walkSpeed = (c: AnimatedCharacter): number => 4 * stride(c) * c.pace / cycle(c);
 
 function startAction(c: AnimatedCharacter, kind: Action['kind']): boolean {
   if (inAir(c)) return false;
-  c.action = { kind, t: 0, fromSy: c.action ? actionStretch(c.action) : 1 };
+  c.action = { kind, t: 0, fromSy: c.action ? actionStretch(c.action) : 1, mix: 1 };
   return true;
 }
+
+// The same animations for a character that the game's physics moves. The physics leaves the ground at once, so
+// the crouch is only a flick, and the landing plays when the ground is really reached.
+
+/** Left the ground: by jumping, or (`fall`) by dropping off a ledge or being thrown. */
+export function takeOff(c: AnimatedCharacter, how: 'jump' | 'backflip' | 'fall'): void {
+  const kind = how === 'backflip' ? how : 'jump', { launch, land } = ACTIONS[kind];
+  c.action = { kind, live: true, fromSy: 1, t: how === 'fall' ? lerp(launch, land, 0.6) : launch - 0.04, mix: how === 'fall' ? 0 : 1 };
+}
+/** Touched the ground after takeOff. `soft` leaves out the squash and the dust. */
+export function land(c: AnimatedCharacter, soft = false): void {
+  const a = c.action;
+  if (!a?.live || !inAir(c)) return;
+  if (soft) { c.action = undefined; return; }
+  a.t = ACTIONS[a.kind].land; a.mix = Math.max(a.mix, 0.6);
+  dust(c, 7, 1, 0, 0);
+}
+/** Stop a live action, for example when a rope is caught in the air. */
+export function cancelAction(c: AnimatedCharacter): void { c.action = undefined; }
 
 // ---------------------------------------------------------------- timings
 
@@ -226,7 +255,17 @@ function walk(p: Pose, c: AnimatedCharacter): void {
   p.tail += Math.sin(a - 0.8) * lerp(0.17, 0.08, low) * w;
 }
 
-function inAirAction(p: Pose, a: Action, low: number): void {
+function inAirAction(into: Pose, a: Action, low: number): void {
+  // worked out on its own, then mixed in
+  const p = restPose(), m = a.mix;
+  actionPose(p, a, low);
+  into.sx *= lerp(1, p.sx, m); into.sy *= lerp(1, p.sy, m);
+  into.lean += p.lean * m; into.tail += p.tail * m; into.weapon += p.weapon * m;
+  for (const k of ['handFront', 'handBack', 'footNear', 'footFar'] as const) add(into[k], p[k].x * m, p[k].y * m, p[k].r * m);
+  if (!a.live) { into.x += p.x; into.y += p.y; into.spin += p.spin; }
+}
+
+function actionPose(p: Pose, a: Action, low: number): void {
   const { launch, land, end, height } = ACTIONS[a.kind];
   const flip = a.kind === 'backflip', t = a.t;
   stretch(p, actionStretch(a));
@@ -297,7 +336,8 @@ export function poseOf(c: AnimatedCharacter): Pose {
 /** Move `v` towards `to`, reaching it in `secs` from a full step away. */
 const toward = (v: number, to: number, dt: number, secs: number) => (v < to ? Math.min(to, v + dt / secs) : Math.max(to, v - dt / secs));
 
-export function updateCharacter(c: AnimatedCharacter, dt: number): void {
+/** `hovering`: a live action's character is flying or gliding rather than jumping or falling. */
+export function updateCharacter(c: AnimatedCharacter, dt: number, hovering = false): void {
   c.time += dt;
   if (c.lowMix > 0) c.lowTime += dt;
   c.lowMix = toward(c.lowMix, c.lowHp ? 1 : 0, dt, 0.35);
@@ -308,14 +348,17 @@ export function updateCharacter(c: AnimatedCharacter, dt: number): void {
 
   if (c.walkMix > 0) {
     const before = Math.floor(c.walkPhase / Math.PI);
-    c.walkPhase += dt * Math.PI * 2 / cycle(c);
+    c.walkPhase += dt * Math.PI * 2 * c.pace / cycle(c);
     // a foot lands every half cycle; every third one kicks up dust
-    if (Math.floor(c.walkPhase / Math.PI) > before && c.walkMix > 0.6 && ++c.steps % 3 === 0) dust(c, 2, 0.55, c.steps % 2 ? 8 : -50, -1);
+    if (Math.floor(c.walkPhase / Math.PI) > before && c.walkMix > 0.6 && c.dusty && ++c.steps % 3 === 0) dust(c, 2, 0.55, c.steps % 2 ? 8 : -50, -1);
   }
   if (c.action) {
     const a = c.action, { land, end } = ACTIONS[a.kind], was = a.t;
-    a.t += dt * lerp(1, 0.88, c.lowMix);
-    if (was < land && a.t >= land) {
+    a.t += dt * (a.live && was < land ? 1 : lerp(1, 0.88, c.lowMix));
+    if (a.live && was < land) {
+      a.t = Math.min(a.t, land - 0.05); // hold the reach for the ground until it comes
+      a.mix = toward(a.mix, hovering ? 0 : 1, dt, 0.15);
+    } else if (was < land && a.t >= land) {
       if (a.kind === 'backflip') c.x -= FLIP_BACK * c.scale * c.facing;
       dust(c, a.kind === 'backflip' ? 9 : 7, 1, 0, 0);
     }
