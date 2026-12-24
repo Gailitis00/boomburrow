@@ -119,14 +119,13 @@ export interface WeaponSpec {
   endsTurn: boolean;
 }
 
+/** 'weapon': every weapon has its own picture in src/assets/weapons, found by its id. */
 export type IconKind =
-  | 'wrench' | 'shotgun' | 'sawedoff' | 'grenade' | 'mortar' | 'orb' | 'jetpack'
-  | 'medkit' | 'shield' | 'bunker' | 'rifle' | 'sniper' | 'bazooka' | 'homing'
-  | 'airstrike' | 'mask_gas' | 'mask_medic' | 'mask_visor' | 'mask_horn' | 'mask_crown'
-  | 'fang' | 'core' | 'feather' | 'gem' | 'scrap' | 'crystal' | 'toxin' | 'eye' | 'skull' | 'grapple'
-  | 'mask_goggles' | 'mask_feathers' | 'mask_mech' | 'mask_hood'
-  | 'mask_plague' | 'mask_warlord' | 'mask_panama' | 'mask_samurai' | 'idol_blood' | 'core_titan' | 'coin' | 'gemstone' | 'heart' | 'statpoint'
-  | 'powder' | 'wire' | 'hide' | 'oil' | 'hammer' | 'dynamite' | 'molotov' | 'drill';
+  | 'weapon'
+  | 'mask_gas' | 'mask_medic' | 'mask_visor' | 'mask_horn' | 'mask_crown' | 'fang' | 'core' | 'feather' | 'gem' | 'scrap'
+  | 'crystal' | 'toxin' | 'eye' | 'skull' | 'mask_goggles' | 'mask_feathers' | 'mask_mech' | 'mask_hood' | 'mask_plague' | 'mask_warlord'
+  | 'mask_panama' | 'mask_samurai' | 'idol_blood' | 'core_titan' | 'coin' | 'gemstone' | 'heart' | 'statpoint' | 'powder' | 'wire'
+  | 'hide' | 'oil';
 
 export interface Item {
   id: string;

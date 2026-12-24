@@ -9,6 +9,8 @@ import type { Character, CharacterLook } from '../data/types';
 import { getItem } from '../data/items';
 import { climbRotation } from '../physics/character';
 import { drawIcon } from './icons';
+import { GRIP, drawHeldArt, isLevel } from './heldWeapons';
+import { drawWornJetpack, type Motion, type WeaponFx } from './weaponFx';
 import { FOOT, poseBones } from '../anim/characterAnim';
 import type { Pose } from '../anim/characterAnim';
 import { drawLook } from '../anim/characterRig';
@@ -731,71 +733,33 @@ export function drawCritterBody(g: CanvasRenderingContext2D, look: CharacterLook
   g.restore();
 }
 
-/** Weapon held at the aim angle (critter-local, facing right). */
-export function drawHeldWeapon(g: CanvasRenderingContext2D, kind: string, color: string, s: number, aim: number, look?: CharacterLook): void {
-  g.save();
-  g.translate(s * 0.2, -s * 0.9);
-  g.rotate(-aim);
-  g.strokeStyle = ink; g.lineWidth = 1.2;
-  const metal = (y0: number, y1: number, base: string) => { const gr = g.createLinearGradient(0, y0, 0, y1); gr.addColorStop(0, shade(base, 60)); gr.addColorStop(0.4, base); gr.addColorStop(1, shade(base, -60)); return gr; };
-  const wood = (y0: number, y1: number) => { const gr = g.createLinearGradient(0, y0, 0, y1); gr.addColorStop(0, '#a87a4a'); gr.addColorStop(1, '#4a2e18'); return gr; };
-  switch (kind) {
-    case 'grapple':
-      g.fillStyle = metal(-3, 3, '#4a4f56'); roundRect(g, -2, -3, s * 1.3, 6, 2); g.fill(); g.stroke();
-      g.fillStyle = metal(-6, 6, '#b8bec6'); g.beginPath(); g.moveTo(s * 1.3, -6); g.lineTo(s * 1.65, 0); g.lineTo(s * 1.3, 6); g.closePath(); g.fill(); g.stroke(); break;
-    case 'melee':
-      g.fillStyle = wood(-2, 3); roundRect(g, 0, -2, s * 0.9, 5, 2); g.fill(); g.stroke();
-      g.fillStyle = metal(-3, 3, '#9aa2aa'); roundRect(g, s * 0.8, -2.5, s * 0.65, 5, 2); g.fill(); g.stroke();
-      g.beginPath(); g.arc(s * 1.5, 0, 5.5, 0.6, Math.PI * 2 - 0.6); g.lineTo(s * 1.5, 0); g.fill(); g.stroke(); break;
-    case 'pellets': case 'bullet':
-      g.fillStyle = wood(-2, 7); roundRect(g, -7, -2, 12, 8, 3); g.fill(); g.stroke();
-      g.fillStyle = metal(-3, 3, '#4a5058'); roundRect(g, 0, -3, s * 1.8, 6, 2); g.fill(); g.stroke();
-      g.fillStyle = shade(color, 0); g.fillRect(s * 0.4, 2, s * 0.6, 3);
-      g.fillStyle = 'rgba(255,255,255,0.3)'; g.fillRect(2, -2.5, s * 1.6, 1.2); break;
-    case 'rocket': case 'homing':
-      g.fillStyle = metal(-5, 5, color); roundRect(g, -s * 0.6, -5, s * 2, 10, 4); g.fill(); g.stroke();
-      g.fillStyle = '#222'; g.fillRect(s * 1.3, -6, 4, 12);
-      g.fillStyle = metal(-2, 6, '#3a3a3a'); g.fillRect(-s * 0.05, 4, 4, 6);
-      g.fillStyle = 'rgba(255,255,255,0.25)'; g.fillRect(-s * 0.5, -4, s * 1.8, 1.5); break;
-    case 'hammer': {
-      g.fillStyle = wood(-2, 3); roundRect(g, -2, -2.5, s * 1.25, 5, 2); g.fill(); g.stroke();
-      g.fillStyle = metal(-9, 9, '#8a929c'); roundRect(g, s * 1.05, -9, s * 0.55, 18, 2); g.fill(); g.stroke();
-      g.fillStyle = 'rgba(255,255,255,0.35)'; g.fillRect(s * 1.08, -8, s * 0.5, 2);
-      g.fillStyle = '#5a3a20'; g.fillRect(s * 0.95, -3.5, 3, 7); break;
-    }
-    case 'dynamite': {
-      for (const dy of [-4, 0, 4]) { g.fillStyle = metal(dy - 2, dy + 2, '#c8302a'); roundRect(g, s * 0.2, dy - 2, s * 0.9, 4, 1.5); g.fill(); g.stroke(); }
-      g.fillStyle = '#3a2a1a'; g.fillRect(s * 0.55, -6, 3, 12);
-      g.strokeStyle = '#3a2a1a'; g.beginPath(); g.moveTo(s * 1.1, 0); g.quadraticCurveTo(s * 1.35, -5, s * 1.45, -2); g.stroke(); break;
-    }
-    case 'molotov': {
-      g.fillStyle = 'rgba(120,170,90,0.9)'; roundRect(g, s * 0.2, -5, s * 0.7, 10, 3); g.fill(); g.stroke();
-      g.fillStyle = '#c8a030'; g.fillRect(s * 0.25, -1, s * 0.6, 5);
-      g.fillStyle = '#6a8a5a'; g.fillRect(s * 0.9, -2.5, s * 0.3, 5);
-      g.fillStyle = '#e8dcc0'; g.fillRect(s * 1.18, -2, s * 0.25, 4);
-      g.fillStyle = '#ffb030'; g.beginPath(); g.arc(s * 1.5, 0, 3, 0, Math.PI * 2); g.fill(); break;
-    }
-    case 'drill': {
-      g.fillStyle = metal(-6, 6, '#d8a030'); roundRect(g, -4, -6, s * 0.95, 12, 3); g.fill(); g.stroke();
-      g.fillStyle = metal(-5, 5, '#8a929c'); g.beginPath(); g.moveTo(s * 0.9, -5); g.lineTo(s * 1.75, 0); g.lineTo(s * 0.9, 5); g.closePath(); g.fill(); g.stroke();
-      g.strokeStyle = 'rgba(0,0,0,0.45)'; for (let i = 0; i < 4; i++) { const x = s * (1.0 + i * 0.18); g.beginPath(); g.moveTo(x, -4 + i); g.lineTo(x + s * 0.1, 4 - i); g.stroke(); }
-      break;
-    }
-    case 'grenade': case 'mortar': {
-      const gr = g.createRadialGradient(s * 0.55, -2, 1, s * 0.6, 0, 6); gr.addColorStop(0, shade(color, 50)); gr.addColorStop(1, shade(color, -50));
-      g.fillStyle = gr; g.beginPath(); g.arc(s * 0.6, 0, 6, 0, Math.PI * 2); g.fill(); g.stroke(); break;
-    }
-    default: {
-      const gr = g.createRadialGradient(s * 0.45, -2, 1, s * 0.5, 0, 6); gr.addColorStop(0, '#ffffff'); gr.addColorStop(1, color);
-      g.fillStyle = gr; g.beginPath(); g.arc(s * 0.5, 0, 5, 0, Math.PI * 2); g.fill(); g.stroke();
-    }
-  }
-  // the front paw grips the weapon, drawn over it so it reads as holding
-  if (look && look.species !== 'mech' && look.species !== 'shadow') paw(g, look, s * 0.28, s * 0.08, s);
+/** The weapon in the hand: missing right after it was thrown, then a new one pops up. */
+function drawHeld(g: CanvasRenderingContext2D, id: string, s: number, move?: Motion): void {
+  const grow = move?.grow ?? 1;
+  if (grow <= 0) return;
+  g.save(); g.scale(grow, grow);
+  drawHeldArt(g, id, s, move?.empty);
   g.restore();
 }
 
-export function drawCharacter(g: CanvasRenderingContext2D, c: Character, t: number, active: boolean, anim?: Pose): void {
+/** Weapon held at the aim angle (critter-local, facing right), with the front paw around its grip. `empty`: the hook is out. */
+export function drawHeldWeapon(g: CanvasRenderingContext2D, id: string, charId: string, s: number, aim: number, look: CharacterLook, fx?: WeaponFx, empty = false): void {
+  g.save();
+  g.translate(s * 0.2, -s * 0.9);
+  if (fx) fx.drawMove(g, charId, s);
+  g.translate(GRIP.x * s, GRIP.y * s);
+  if (!isLevel(id)) g.rotate(-aim);
+  const move = fx?.motion(charId, id);
+  if (move) { g.rotate(move.turn); g.translate(-s * move.kick, 0); }
+  drawHeld(g, id, s, empty ? { turn: 0, kick: 0, empty: true } : move);
+  if (look.species !== 'mech' && look.species !== 'shadow') {
+    g.fillStyle = lit(g, 0, 0, s * 0.32, look.species === 'felid' ? look.body : pawColor(look)); g.strokeStyle = ink; g.lineWidth = s * 0.11;
+    g.beginPath(); g.ellipse(0, s * 0.04, s * 0.31, s * 0.27, 0, 0, Math.PI * 2); g.stroke(); g.fill();
+  }
+  g.restore();
+}
+
+export function drawCharacter(g: CanvasRenderingContext2D, c: Character, t: number, active: boolean, anim?: Pose, fx?: WeaponFx): void {
   const it = getItem(c.weaponId);
   const s = c.look.size;
   g.save();
@@ -807,7 +771,9 @@ export function drawCharacter(g: CanvasRenderingContext2D, c: Character, t: numb
   if (c.spin !== undefined) { g.translate(0, -s); g.rotate(-c.spin); g.translate(0, s); } // backflip
   const blink = Math.sin(t * 1.3 + c.x) > 0.985;
   const look = c.artifact && c.look.artifact !== c.artifact ? (c.look = { ...c.look, artifact: c.artifact }) : c.look;
-  const holding = !!(active && it?.weapon && c.look.species !== 'drone' && c.spin === undefined && c.rope?.state !== 'attached');
+  const worn = c.jetFuel > 0; // the jetpack is on the back, not in the hand
+  if (worn) drawWornJetpack(g, s, active && !c.grounded, t);
+  const holding = !!(active && it?.weapon && !(worn && it.id === 'jetpack') && c.look.species !== 'drone' && c.spin === undefined && c.rope?.state !== 'attached');
   drawCritterBody(g, look, { facing: c.facing, t: t + c.x * 0.01, hurt: c.hurtT, frozen: c.statuses.some((st) => st.id === 'frozen'), blink, holding, anim });
   if (holding) {
     if (anim) {
@@ -815,7 +781,9 @@ export function drawCharacter(g: CanvasRenderingContext2D, c: Character, t: numb
       const m = poseBones(anim).body, k = s / SVG_R, hx = FOOT.x + 0.2 * SVG_R, hy = FOOT.y - 0.9 * SVG_R;
       g.translate((m[0] * hx + m[2] * hy + m[4] - hx) * k, (m[1] * hx + m[3] * hy + m[5] - hy) * k);
     }
-    drawHeldWeapon(g, it!.weapon!.kind, it!.color, s, c.aimAngle, look);
+    // a running drill shakes and points where it digs
+    const aim = c.drill ? (c.facing === 1 ? -c.drill.angle : c.drill.angle - Math.PI) + Math.sin(t * 90) * 0.05 : c.aimAngle;
+    drawHeldWeapon(g, it!.id, c.id, s, aim, look, fx, !!c.rope);
   }
   g.restore();
 }

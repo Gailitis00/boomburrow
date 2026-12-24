@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" stroke-linejoin="round" stroke-linecap="round" data-weapon="shock_orb" data-tier="advanced" data-pivot="110.5,173.5" data-angle="-35" data-tip="110,-30" data-size="0.43" data-thrown="1">
+<title>Shock Orb</title>
+<defs><radialGradient id="shock_orb-r0"><stop offset="0" stop-color="#ffe85a" stop-opacity="0.8"/><stop offset=".45" stop-color="#ffe85a" stop-opacity="0.36"/><stop offset="1" stop-color="#ffe85a" stop-opacity="0"/></radialGradient><linearGradient id="shock_orb-g1" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#fffde0"/><stop offset="1.00" stop-color="#ffe03a"/></linearGradient><linearGradient id="shock_orb-g2" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#ffffff"/><stop offset="1.00" stop-color="#5af0ff"/></linearGradient><linearGradient id="shock_orb-g3" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#ff6a52"/><stop offset="0.50" stop-color="#d2323c"/><stop offset="1.00" stop-color="#94204a"/></linearGradient><clipPath id="shock_orb-c4"><path d="M-130 0A18 18 0 1 1 -94 0A18 18 0 1 1 -130 0Z"/></clipPath><linearGradient id="shock_orb-g5" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#ffe79a"/><stop offset="0.50" stop-color="#dba53c"/><stop offset="1.00" stop-color="#94603a"/></linearGradient><clipPath id="shock_orb-c6"><path d="M-24 -72C-62 -68 -88 -38 -88 0C-88 38 -62 68 -24 72Z"/></clipPath><linearGradient id="shock_orb-g7" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#ff6a52"/><stop offset="0.50" stop-color="#d2323c"/><stop offset="1.00" stop-color="#94204a"/></linearGradient><clipPath id="shock_orb-c8"><path d="M94 0A18 18 0 1 1 130 0A18 18 0 1 1 94 0Z"/></clipPath><linearGradient id="shock_orb-g9" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#ffe79a"/><stop offset="0.50" stop-color="#dba53c"/><stop offset="1.00" stop-color="#94603a"/></linearGradient><clipPath id="shock_orb-c10"><path d="M24 -72C62 -68 88 -38 88 0C88 38 62 68 24 72Z"/></clipPath><linearGradient id="shock_orb-g11" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#ff6a52"/><stop offset="0.50" stop-color="#d2323c"/><stop offset="1.00" stop-color="#94204a"/></linearGradient><linearGradient id="shock_orb-g12" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#ff6a52"/><stop offset="0.50" stop-color="#d2323c"/><stop offset="1.00" stop-color="#94204a"/></linearGradient><linearGradient id="shock_orb-g13" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#fffaf0"/><stop offset="0.50" stop-color="#efdcc2"/><stop offset="1.00" stop-color="#bfa0a0"/></linearGradient></defs>
+<g transform="translate(110.5 173.5) scale(1.0578) rotate(-35)">
+<g transform="translate(38 -26) rotate(0) scale(1)">
+<circle cx="0" cy="0" r="104" fill="url(#shock_orb-r0)"/>
+<path d="M-22 -62L22 -62L22 62L-22 62Z" fill="url(#shock_orb-g1)"/>
+<path d="M-22 -62L22 -62L22 62L-22 62Z" fill="none" stroke="#2a1a2e" stroke-width="5.0"/>
+<g id="shock_orb-arc" data-part="arc" data-pivot="0,0">
+<path d="M-10 -66L12 -66L2 -26L18 -22L-4 14L12 20L-8 66L-18 66L-10 28L-22 22L-4 -14L-20 -20Z" fill="url(#shock_orb-g2)"/>
+<path d="M-10 -66L12 -66L2 -26L18 -22L-4 14L12 20L-8 66L-18 66L-10 28L-22 22L-4 -14L-20 -20Z" fill="none" stroke="#2a1a2e" stroke-width="5.0"/>
+</g>
+<path d="M-74 0L-104 0" fill="none" stroke="#2a1a2e" stroke-width="24"/>
+<path d="M-74 0L-104 0" fill="none" stroke="#8b8fae" stroke-width="12"/>
+<path d="M-130 0A18 18 0 1 1 -94 0A18 18 0 1 1 -130 0Z" fill="url(#shock_orb-g3)"/>
+<g clip-path="url(#shock_orb-c4)"><path d="M-101.2 -17.099999999999998C-100.84 3.6 -113.8 11.16 -130 7.56L-130 21.599999999999998L-90.4 21.599999999999998L-90.4 -18Z" fill="#74184a"/><path d="M-123.16 -2.6999999999999997C-122.8 -8.1 -119.2 -11.16 -114.7 -11.88" fill="none" stroke="#fff" stroke-width="2.5200000000000005" opacity=".9"/></g>
+<path d="M-130 0A18 18 0 1 1 -94 0A18 18 0 1 1 -130 0Z" fill="none" stroke="#2a1a2e" stroke-width="6.0"/>
+<path d="M-24 -72C-62 -68 -88 -38 -88 0C-88 38 -62 68 -24 72Z" fill="url(#shock_orb-g5)"/>
+<g clip-path="url(#shock_orb-c6)"><path d="M-20 30C-50 40 -76 30 -94 12L-94 80L-20 80Z" fill="#7c4438"/><path d="M-72 -14C-68 -34 -58 -46 -44 -54" fill="none" stroke="#fff" stroke-width="9" opacity=".9"/></g>
+<path d="M-24 -72C-62 -68 -88 -38 -88 0C-88 38 -62 68 -24 72Z" fill="none" stroke="#2a1a2e" stroke-width="6.0"/>
+<path d="M74 0L104 0" fill="none" stroke="#2a1a2e" stroke-width="24"/>
+<path d="M74 0L104 0" fill="none" stroke="#8b8fae" stroke-width="12"/>
+<path d="M94 0A18 18 0 1 1 130 0A18 18 0 1 1 94 0Z" fill="url(#shock_orb-g7)"/>
+<g clip-path="url(#shock_orb-c8)"><path d="M122.8 -17.099999999999998C123.16 3.6 110.2 11.16 94 7.56L94 21.599999999999998L133.6 21.599999999999998L133.6 -18Z" fill="#74184a"/><path d="M100.84 -2.6999999999999997C101.2 -8.1 104.8 -11.16 109.3 -11.88" fill="none" stroke="#fff" stroke-width="2.5200000000000005" opacity=".9"/></g>
+<path d="M94 0A18 18 0 1 1 130 0A18 18 0 1 1 94 0Z" fill="none" stroke="#2a1a2e" stroke-width="6.0"/>
+<path d="M24 -72C62 -68 88 -38 88 0C88 38 62 68 24 72Z" fill="url(#shock_orb-g9)"/>
+<g clip-path="url(#shock_orb-c10)"><path d="M62 -76C70 20 50 50 20 54L20 80L96 80L96 -76Z" fill="#7c4438"/></g>
+<path d="M24 -72C62 -68 88 -38 88 0C88 38 62 68 24 72Z" fill="none" stroke="#2a1a2e" stroke-width="6.0"/>
+<path d="M-54 22A8 8 0 1 1 -38 22A8 8 0 1 1 -54 22Z" fill="url(#shock_orb-g11)"/>
+<path d="M-54 22A8 8 0 1 1 -38 22A8 8 0 1 1 -54 22Z" fill="none" stroke="#2a1a2e" stroke-width="4.0"/>
+<circle cx="-48" cy="19.2" r="2.4" fill="#fff"/>
+<path d="M44 -18A8 8 0 1 1 60 -18A8 8 0 1 1 44 -18Z" fill="url(#shock_orb-g12)"/>
+<path d="M44 -18A8 8 0 1 1 60 -18A8 8 0 1 1 44 -18Z" fill="none" stroke="#2a1a2e" stroke-width="4.0"/>
+<circle cx="50" cy="-20.8" r="2.4" fill="#fff"/>
+<path d="M36 6L70 -4L74 14L40 26Z" fill="url(#shock_orb-g13)"/>
+<path d="M36 6L70 -4L74 14L40 26Z" fill="none" stroke="#2a1a2e" stroke-width="5.0"/>
+</g>
+</g>
+</svg>

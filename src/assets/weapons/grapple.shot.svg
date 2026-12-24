@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-85 -80 147 160" stroke-linejoin="round" stroke-linecap="round" data-weapon="grapple-shot" data-tier="basic" data-pivot="0,0" data-angle="0" data-length="27">
+<title>Grappling Hook: projectile</title>
+<defs><linearGradient id="grapple-shot-g0" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#8b8fae"/><stop offset="0.50" stop-color="#5a5a80"/><stop offset="1.00" stop-color="#3c3a60"/></linearGradient><linearGradient id="grapple-shot-g1" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#8b8fae"/><stop offset="0.50" stop-color="#5a5a80"/><stop offset="1.00" stop-color="#3c3a60"/></linearGradient><linearGradient id="grapple-shot-g2" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#eef2fb"/><stop offset="0.50" stop-color="#a9b3cf"/><stop offset="1.00" stop-color="#6c6f9a"/></linearGradient><linearGradient id="grapple-shot-g3" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#ffe27a"/><stop offset="0.50" stop-color="#f2a933"/><stop offset="1.00" stop-color="#c06a34"/></linearGradient></defs>
+<path d="M-62 0L20 0" fill="none" stroke="#2a1a2e" stroke-width="30.799999999999997"/>
+<path d="M-62 0L20 0" fill="none" stroke="#8d8fb4" stroke-width="14"/>
+<path d="M4 -6C2 -34 -18 -50 -48 -50L-52 -72C-2 -74 34 -42 34 0L4 0Z" fill="url(#grapple-shot-g0)"/>
+<path d="M4 -6C2 -34 -18 -50 -48 -50L-52 -72C-2 -74 34 -42 34 0L4 0Z" fill="none" stroke="#2a1a2e" stroke-width="9.3"/>
+<path d="M4 6C2 34 -18 50 -48 50L-52 72C-2 74 34 42 34 0L4 0Z" fill="url(#grapple-shot-g1)"/>
+<path d="M4 6C2 34 -18 50 -48 50L-52 72C-2 74 34 42 34 0L4 0Z" fill="none" stroke="#2a1a2e" stroke-width="9.3"/>
+<path d="M-6 -14L34 -9L54 0L34 9L-6 14Z" fill="url(#grapple-shot-g2)"/>
+<path d="M-6 -14L34 -9L54 0L34 9L-6 14Z" fill="none" stroke="#2a1a2e" stroke-width="9.3"/>
+<path d="M-77 0A13 13 0 1 1 -51 0A13 13 0 1 1 -77 0Z" fill="url(#grapple-shot-g3)"/>
+<path d="M-77 0A13 13 0 1 1 -51 0A13 13 0 1 1 -77 0Z" fill="none" stroke="#2a1a2e" stroke-width="9.3"/>
+</svg>

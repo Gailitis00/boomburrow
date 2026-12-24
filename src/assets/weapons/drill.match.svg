@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-131 -116 351 190" stroke-linejoin="round" stroke-linecap="round" data-weapon="drill" data-tier="standard" data-pivot="0,0" data-angle="0" data-tip="208,-30" data-size="0.66">
+<title>Rock Drill</title>
+<defs><linearGradient id="drill-g0" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#8b8fae"/><stop offset="0.50" stop-color="#5a5a80"/><stop offset="1.00" stop-color="#3c3a60"/></linearGradient><clipPath id="drill-c1"><path d="M-14 6L26 6L18 58C17 64 13 66 8 66L-10 65C-16 64 -18 60 -18 55Z"/></clipPath><linearGradient id="drill-g2" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#eef2fb"/><stop offset="0.50" stop-color="#a9b3cf"/><stop offset="1.00" stop-color="#6c6f9a"/></linearGradient><clipPath id="drill-c3"><path d="M78 -84L98 -86L212 -30L98 26L78 24Z"/></clipPath><linearGradient id="drill-g4" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#b4c6e4"/><stop offset="0.50" stop-color="#6d83b4"/><stop offset="1.00" stop-color="#464f86"/></linearGradient><linearGradient id="drill-g5" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#b4c6e4"/><stop offset="0.50" stop-color="#6d83b4"/><stop offset="1.00" stop-color="#464f86"/></linearGradient><linearGradient id="drill-g6" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#b4c6e4"/><stop offset="0.50" stop-color="#6d83b4"/><stop offset="1.00" stop-color="#464f86"/></linearGradient><linearGradient id="drill-g7" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#8b8fae"/><stop offset="0.50" stop-color="#5a5a80"/><stop offset="1.00" stop-color="#3c3a60"/></linearGradient><clipPath id="drill-c8"><path d="M62 -92L84 -92L84 32L62 32Z"/></clipPath><linearGradient id="drill-g9" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#fff08a"/><stop offset="0.50" stop-color="#ffc82e"/><stop offset="1.00" stop-color="#e08a2a"/></linearGradient><clipPath id="drill-c10"><path d="M-62 -88L52 -88C62 -88 68 -82 68 -72L68 12C68 22 62 28 52 28L-62 28C-74 28 -80 22 -80 12L-80 -72C-80 -82 -74 -88 -62 -88Z"/></clipPath><linearGradient id="drill-g11" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#ff6a52"/><stop offset="0.50" stop-color="#d2323c"/><stop offset="1.00" stop-color="#94204a"/></linearGradient><clipPath id="drill-c12"><path d="M-56 -88L-50 -108L-10 -108L-4 -88Z"/></clipPath><linearGradient id="drill-g13" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#ff8a72"/><stop offset="1.00" stop-color="#c22a3a"/></linearGradient></defs>
+<path d="M-72 -58L-112 -58L-112 4L-72 4" fill="none" stroke="#2a1a2e" stroke-width="30.799999999999997"/>
+<path d="M-72 -58L-112 -58L-112 4L-72 4" fill="none" stroke="#5a5a80" stroke-width="14"/>
+<path d="M-14 6L26 6L18 58C17 64 13 66 8 66L-10 65C-16 64 -18 60 -18 55Z" fill="url(#drill-g0)"/>
+<g clip-path="url(#drill-c1)"><path d="M8 2L30 2L24 72L0 72Z" fill="#322c52"/></g>
+<path d="M-14 6L26 6L18 58C17 64 13 66 8 66L-10 65C-16 64 -18 60 -18 55Z" fill="none" stroke="#2a1a2e" stroke-width="9.3"/>
+<g id="drill-bit" data-part="bit" data-pivot="80,-30">
+<path d="M78 -84L98 -86L212 -30L98 26L78 24Z" fill="url(#drill-g2)"/>
+<g clip-path="url(#drill-c3)"><path d="M74 -24L216 -30L98 34L74 32Z" fill="#565483"/><path d="M102 -72L128 -59" fill="none" stroke="#fff" stroke-width="7" opacity=".9"/></g>
+<path d="M78 -84L98 -86L212 -30L98 26L78 24Z" fill="none" stroke="#2a1a2e" stroke-width="9.3"/>
+<path d="M104 -82L121 -73C116 -44 108 -10 94 28L80 34C96 -8 102 -40 104 -82Z" fill="url(#drill-g4)"/>
+<path d="M104 -82L121 -73C116 -44 108 -10 94 28L80 34C96 -8 102 -40 104 -82Z" fill="none" stroke="#2a1a2e" stroke-width="7.8"/>
+<path d="M136 -66L153 -57C148 -44 140 -10 126 12L112 18C128 -8 134 -40 136 -66Z" fill="url(#drill-g5)"/>
+<path d="M136 -66L153 -57C148 -44 140 -10 126 12L112 18C128 -8 134 -40 136 -66Z" fill="none" stroke="#2a1a2e" stroke-width="7.8"/>
+<path d="M166 -51L183 -42C178 -44 170 -10 156 -3L142 3C158 -8 164 -40 166 -51Z" fill="url(#drill-g6)"/>
+<path d="M166 -51L183 -42C178 -44 170 -10 156 -3L142 3C158 -8 164 -40 166 -51Z" fill="none" stroke="#2a1a2e" stroke-width="7.8"/>
+</g>
+<path d="M62 -92L84 -92L84 32L62 32Z" fill="url(#drill-g7)"/>
+<g clip-path="url(#drill-c8)"><path d="M58 -20L88 -20L88 38L58 38Z" fill="#322c52"/></g>
+<path d="M62 -92L84 -92L84 32L62 32Z" fill="none" stroke="#2a1a2e" stroke-width="9.3"/>
+<path d="M-62 -88L52 -88C62 -88 68 -82 68 -72L68 12C68 22 62 28 52 28L-62 28C-74 28 -80 22 -80 12L-80 -72C-80 -82 -74 -88 -62 -88Z" fill="url(#drill-g9)"/>
+<g clip-path="url(#drill-c10)"><path d="M-86 -16L74 -16L74 34L-86 34Z" fill="#b8623a"/><path d="M-56 -74L-16 -74" fill="none" stroke="#fff" stroke-width="9" opacity=".9"/></g>
+<path d="M-62 -88L52 -88C62 -88 68 -82 68 -72L68 12C68 22 62 28 52 28L-62 28C-74 28 -80 22 -80 12L-80 -72C-80 -82 -74 -88 -62 -88Z" fill="none" stroke="#2a1a2e" stroke-width="9.3"/>
+<path d="M14 -88L36 -88L10 28L-12 28Z" fill="#3c3a60"/>
+<path d="M14 -88L36 -88L10 28L-12 28Z" fill="none" stroke="#2a1a2e" stroke-width="6.2"/>
+<path d="M46 -88L62 -86L40 28L20 28Z" fill="#3c3a60"/>
+<path d="M46 -88L62 -86L40 28L20 28Z" fill="none" stroke="#2a1a2e" stroke-width="6.2"/>
+<path d="M-56 -88L-50 -108L-10 -108L-4 -88Z" fill="url(#drill-g11)"/>
+<g clip-path="url(#drill-c12)"><path d="M-30 -112L0 -112L0 -84L-30 -84Z" fill="#74184a"/></g>
+<path d="M-56 -88L-50 -108L-10 -108L-4 -88Z" fill="none" stroke="#2a1a2e" stroke-width="9.3"/>
+<path d="M-55 -36A13 13 0 1 1 -29 -36A13 13 0 1 1 -55 -36Z" fill="url(#drill-g13)"/>
+<path d="M-55 -36A13 13 0 1 1 -29 -36A13 13 0 1 1 -55 -36Z" fill="none" stroke="#2a1a2e" stroke-width="6.2"/>
+<circle cx="-45.25" cy="-40.55" r="3.9" fill="#fff"/>
+</svg>

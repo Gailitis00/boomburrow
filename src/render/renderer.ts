@@ -18,6 +18,8 @@ import { BattleAnimator } from '../anim/battleAnim';
 import { drawDamageNumber } from '../anim/characterRig';
 import { passiveValue } from '../game/factory';
 import { PHYS } from '../physics/constants';
+import type { Projectile } from '../physics/projectile';
+import { WeaponFx, drawBubble, drawFlying, drawGas, drawPellet, insideBarrel } from './weaponFx';
 
 export interface ViewState {
   debug: boolean;
@@ -49,6 +51,7 @@ export class BattleRenderer {
   private time = 0;
   private anim: BattleAnimator;
   private rope = new RopeView();
+  private weaponFx = new WeaponFx();
 
   constructor(private b: Battle) {
     this.cam = new Camera(b.width, b.height);
@@ -63,6 +66,7 @@ export class BattleRenderer {
     this.time += dt;
     this.anim.update(this.b.chars, dt);
     this.rope.update(this.b.chars, dt);
+    this.weaponFx.update(this.b.weaponEvents, this.b.chars, dt, this.b.projectiles);
     for (const ev of this.b.terrainEvents) (this.ground ?? this.terrainView)!.apply(ev);
     this.b.terrainEvents.length = 0;
     // follow: projectile > current character
@@ -102,12 +106,16 @@ export class BattleRenderer {
     for (const f of b.flags) this.drawFlag(g, f);
     this.rope.drawBehind(g, b.chars);
     const cur = b.current();
-    for (const c of b.chars) if (c.alive) this.drawChar(g, c, c === cur);
+    // whose turn it is goes on top, so a weapon in use never hides behind someone standing close
+    for (const c of b.chars) if (c.alive && c !== cur) this.drawChar(g, c, false);
+    if (cur?.alive) this.drawChar(g, cur, true);
     this.anim.drawEffects(g);
     this.rope.drawFront(g);
     this.drawFires(g);
+    this.weaponFx.drawTrails(g);
     this.drawProjectiles(g);
     this.drawParticles(g);
+    this.weaponFx.drawImpacts(g);
     this.drawBolts(g);
     if (this.scene) this.scene.drawLiquid(g, b.waterLevel, this.time); else this.drawWater(g);
     if (cur && cur.alive) this.drawAim(g, cur, view);
@@ -122,6 +130,7 @@ export class BattleRenderer {
   // ------------------------------------------------------------------ world
   private drawClouds(g: CanvasRenderingContext2D) {
     for (const cl of this.b.clouds) {
+      drawGas(g, cl.x, cl.y, cl.r, this.time, cl.turns <= 1);
       const gr = g.createRadialGradient(cl.x, cl.y, 4, cl.x, cl.y, cl.r);
       // thins out over its last round so you can see it is about to end
       gr.addColorStop(0, `rgba(150,255,80,${cl.turns <= 1 ? 0.22 : 0.5})`);
@@ -164,17 +173,8 @@ export class BattleRenderer {
       const by = c.y - c.look.size * 2 - 52 + Math.sin(this.time * 5) * 3;
       g.beginPath(); g.moveTo(c.x - 7, by); g.lineTo(c.x + 7, by); g.lineTo(c.x, by + 9); g.closePath(); g.fill();
     }
-    // jetpack flame
-    if (active && c.jetFuel > 0 && !c.grounded) {
-      g.fillStyle = '#ffb030';
-      g.beginPath(); g.moveTo(c.x - c.facing * 10 - 4, c.y - 8); g.lineTo(c.x - c.facing * 10, c.y + 10 + Math.random() * 8); g.lineTo(c.x - c.facing * 10 + 4, c.y - 8); g.fill();
-    }
-    drawCharacter(g, c, this.time, active, this.rope.pose(c, this.anim.pose(c)));
-    const sh = c.statuses.find((s) => s.id === 'shield');
-    if (sh) {
-      g.strokeStyle = 'rgba(110,184,255,0.9)'; g.fillStyle = 'rgba(110,184,255,0.18)'; g.lineWidth = 2;
-      g.beginPath(); g.arc(c.x, c.y - c.look.size, c.look.size * 1.7, 0, Math.PI * 2); g.fill(); g.stroke();
-    }
+    drawCharacter(g, c, this.time, active, this.rope.pose(c, this.anim.pose(c)), this.weaponFx);
+    if (c.statuses.some((s) => s.id === 'shield')) { g.save(); g.translate(c.x, c.y - c.look.size); drawBubble(g, c.look.size * 1.7, this.time); g.restore(); }
     if (c.statuses.some((s) => s.id === 'armored')) {
       g.strokeStyle = 'rgba(200,210,220,0.9)'; g.lineWidth = 4; g.setLineDash([6, 4]);
       g.beginPath(); g.arc(c.x, c.y - c.look.size, c.look.size * 1.5, 0, Math.PI * 2); g.stroke(); g.setLineDash([]);
@@ -299,60 +299,19 @@ export class BattleRenderer {
 
   private drawProjectiles(g: CanvasRenderingContext2D) {
     for (const p of this.b.projectiles) {
-      const it = getItem(p.weaponId);
-      const col = it?.color ?? '#333';
-      if (p.trail.length > 1 && p.spec.kind !== 'grenade' && p.spec.kind !== 'dynamite') {
-        g.strokeStyle = p.spec.kind === 'bullet' || p.spec.kind === 'pellets' ? 'rgba(255,240,180,0.8)' : 'rgba(255,255,255,0.5)';
-        g.lineWidth = p.spec.kind === 'bullet' ? 2 : 4;
-        g.beginPath(); g.moveTo(p.trail[0].x, p.trail[0].y);
-        for (const t of p.trail) g.lineTo(t.x, t.y);
-        g.stroke();
-      }
-      g.save();
-      g.translate(p.x, p.y);
-      g.rotate(Math.atan2(p.vy, p.vx));
-      g.strokeStyle = '#2a1a12'; g.lineWidth = 1.5;
-      switch (p.spec.kind) {
-        case 'rocket': case 'homing':
-          g.fillStyle = col; roundRect(g, -10, -4, 20, 8, 3); g.fill(); g.stroke();
-          g.fillStyle = '#ffb030'; g.beginPath(); g.moveTo(-10, -3); g.lineTo(-18 - Math.random() * 6, 0); g.lineTo(-10, 3); g.fill();
-          break;
-        case 'bullet': case 'pellets':
-          g.fillStyle = '#ffe9a0'; g.fillRect(-4, -1.5, 8, 3);
-          break;
-        case 'dynamite': {
-          g.rotate(-Math.atan2(p.vy, p.vx));
-          for (const dx of [-5, 0, 5]) {
-            const gr = g.createLinearGradient(dx - 3, 0, dx + 3, 0); gr.addColorStop(0, '#ff6a5a'); gr.addColorStop(0.5, '#c8302a'); gr.addColorStop(1, '#6a1410');
-            g.fillStyle = gr; roundRect(g, dx - 3, -16, 6, 16, 2); g.fill(); g.stroke();
-          }
-          g.fillStyle = '#3a2a1a'; g.fillRect(-8, -11, 16, 3);
-          g.strokeStyle = '#3a2a1a'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(0, -16); g.quadraticCurveTo(4, -22, 2, -26); g.stroke();
-          const fl = 0.6 + Math.random() * 0.4;
-          g.fillStyle = `rgba(255,${180 + Math.random() * 60},60,${fl})`; g.beginPath(); g.arc(2, -27, 3 + Math.random() * 2, 0, Math.PI * 2); g.fill();
-          break;
-        }
-        case 'molotov': {
-          g.fillStyle = 'rgba(120,180,90,0.85)'; roundRect(g, -7, -4, 11, 8, 3); g.fill(); g.stroke();
-          g.fillStyle = '#c8a030'; g.fillRect(-6, -1, 8, 4);
-          g.fillStyle = '#6a8a5a'; g.fillRect(4, -2, 5, 4);
-          g.fillStyle = '#e8dcc0'; g.fillRect(8, -1.5, 4, 3);
-          g.fillStyle = `rgba(255,${150 + Math.random() * 80},40,0.9)`; g.beginPath(); g.arc(13, 0, 3 + Math.random() * 2, 0, Math.PI * 2); g.fill();
-          break;
-        }
-        default:
-          g.fillStyle = col; g.beginPath(); g.arc(0, 0, p.isSub ? 4 : 6, 0, Math.PI * 2); g.fill(); g.stroke();
-      }
-      g.restore();
-      if (p.spec.kind === 'grenade' || p.spec.kind === 'dynamite') {
-        const big = p.spec.kind === 'dynamite';
-        g.fillStyle = big ? '#ffdc7a' : '#fff'; g.font = `bold ${big ? 18 : 12}px system-ui`; g.textAlign = 'center';
-        g.strokeStyle = 'rgba(0,0,0,0.6)'; g.lineWidth = 3;
-        const txt = String(Math.ceil(Math.max(0, p.fuse)));
-        if (big) g.strokeText(txt, p.x, p.y - 40);
-        g.fillText(txt, p.x, p.y - (big ? 40 : 12));
-      }
+      if (!p.isSub && insideBarrel(p.weaponId, this.b.char(p.ownerId)?.look.size ?? 15, p.travelled ?? 0)) continue;
+      if (p.spec.kind === 'pellets') { g.save(); g.translate(p.x, p.y); g.rotate(Math.atan2(p.vy, p.vx)); drawPellet(g, p.weaponId, (p.spec.count ?? 5) > 7); g.restore(); }
+      else drawFlying(g, p);
+      this.drawFuse(g, p);
     }
+  }
+
+  /** Seconds left on a grenade or dynamite. */
+  private drawFuse(g: CanvasRenderingContext2D, p: Projectile): void {
+    if (p.spec.kind !== 'grenade' && p.spec.kind !== 'dynamite') return;
+    const big = p.spec.kind === 'dynamite', txt = String(Math.ceil(Math.max(0, p.fuse))), y = p.y - (big ? 48 : 20);
+    g.fillStyle = big ? '#ffdc7a' : '#fff'; g.font = `bold ${big ? 18 : 14}px system-ui`; g.textAlign = 'center';
+    g.strokeStyle = '#2a1a2e'; g.lineWidth = 4; g.lineJoin = 'round'; g.strokeText(txt, p.x, y); g.fillText(txt, p.x, y);
   }
 
   private drawParticles(g: CanvasRenderingContext2D) {
@@ -367,16 +326,15 @@ export class BattleRenderer {
   }
 
   private drawBolts(g: CanvasRenderingContext2D) {
-    g.strokeStyle = '#fff36a'; g.lineWidth = 3; g.shadowColor = '#fff36a'; g.shadowBlur = 12;
+    g.save(); g.lineJoin = 'round'; g.lineCap = 'round';
     for (const b of this.b.bolts) {
-      g.beginPath(); g.moveTo(b.x0, b.y0);
-      for (let i = 1; i < 8; i++) {
-        const t = i / 8;
-        g.lineTo(b.x0 + (b.x1 - b.x0) * t + (Math.random() - 0.5) * 18, b.y0 + (b.y1 - b.y0) * t + (Math.random() - 0.5) * 18);
-      }
-      g.lineTo(b.x1, b.y1); g.stroke();
+      const dx = b.x1 - b.x0, dy = b.y1 - b.y0, n = Math.max(3, Math.round(Math.hypot(dx, dy) / 26)), path = new Path2D();
+      path.moveTo(b.x0, b.y0);
+      for (let i = 1; i < n; i++) path.lineTo(b.x0 + (dx * i) / n + (Math.random() - 0.5) * 18, b.y0 + (dy * i) / n + (Math.random() - 0.5) * 18);
+      path.lineTo(b.x1, b.y1);
+      for (const [color, width] of [['#2a1a2e', 9], ['#ffc82e', 5.5], ['#fffde0', 2.2]] as const) { g.strokeStyle = color; g.lineWidth = width; g.stroke(path); }
     }
-    g.shadowBlur = 0;
+    g.restore();
   }
 
   private drawWater(g: CanvasRenderingContext2D) {

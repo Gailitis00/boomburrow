@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-54 -32 108 64" stroke-linejoin="round" stroke-linecap="round" data-weapon="frost_mortar-shot" data-tier="epic" data-pivot="0,0" data-angle="0" data-length="19">
+<title>Frost Mortar: projectile</title>
+<defs><linearGradient id="frost_mortar-shot-g0" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#f4ffff"/><stop offset="0.50" stop-color="#9be6ff"/><stop offset="1.00" stop-color="#4a9ee0"/></linearGradient><clipPath id="frost_mortar-shot-c1"><path d="M-46 0L-14 -24L46 0L-14 24Z"/></clipPath></defs>
+<path d="M-46 0L-14 -24L46 0L-14 24Z" fill="url(#frost_mortar-shot-g0)"/>
+<g clip-path="url(#frost_mortar-shot-c1)"><path d="M-50 4L50 0L50 30L-50 30Z" fill="#3f84d0"/><path d="M-14 -12L6 -5" fill="none" stroke="#fff" stroke-width="6" opacity=".9"/></g>
+<path d="M-46 0L-14 -24L46 0L-14 24Z" fill="none" stroke="#2a1a2e" stroke-width="9.3"/>
+</svg>

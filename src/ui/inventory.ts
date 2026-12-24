@@ -22,10 +22,10 @@ const COLS = 8, ROWS = 4, CELL_W = 106, CELL_H = 110, CARD_W = 336;
 
 /** Where the drawing ends in each weapon picture (fraction of its height), so every weapon stands on its shelf. */
 const FEET: Record<string, number> = {
-  airstrike: 0.91, bazooka: 0.86, bubble_shield: 0.9, bunker: 0.9, cluster_mortar: 0.86, dragon_shotgun: 0.94, drill: 0.94, dynamite: 0.92,
-  freeze_orb: 0.92, frost_mortar: 0.89, grapple: 0.93, grenade: 0.88, hammer: 0.92, heavy_wrench: 0.85, homing_missile: 0.95, hunting_rifle: 0.93,
-  jetpack: 0.95, medkit: 0.89, molotov: 0.92, plague_mortar: 0.86, plasma_bazooka: 0.86, poison_grenade: 0.88, railgun: 0.94, sawed_off: 0.94,
-  shock_orb: 0.92, shotgun: 0.9, sniper: 0.94, storm_orb: 0.96, toxic_cluster: 0.86, wrench: 0.83,
+  airstrike: 0.90, bazooka: 0.86, bubble_shield: 0.88, bunker: 0.96, cluster_mortar: 0.91, dragon_shotgun: 0.96, drill: 0.86, dynamite: 0.96,
+  freeze_orb: 0.96, frost_mortar: 0.91, grapple: 0.96, grenade: 0.93, hammer: 0.89, heavy_wrench: 0.96, homing_missile: 0.86, hunting_rifle: 0.96,
+  jetpack: 0.96, medkit: 0.94, molotov: 0.96, plague_mortar: 0.89, plasma_bazooka: 0.87, poison_grenade: 0.97, railgun: 0.89, sawed_off: 0.96,
+  shock_orb: 0.85, shotgun: 0.95, sniper: 0.90, storm_orb: 0.96, toxic_cluster: 0.85, wrench: 0.96,
 };
 
 const CROSS = '<svg viewBox="0 0 28 28" fill="none" stroke-linecap="round"><path d="M5 5L23 23M23 5L5 23" stroke="#2a1a2e" stroke-width="12"/><path d="M5 5L23 23M23 5L5 23" stroke="#fff" stroke-width="6"/></svg>';

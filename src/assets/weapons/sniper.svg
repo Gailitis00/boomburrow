@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" stroke-linejoin="round" stroke-linecap="round" data-weapon="sniper" data-tier="advanced" data-pivot="93.3,156.8" data-angle="-35" data-muzzle="252,-20" data-size="0.86">
+<title>Sniper Rifle</title>
+<defs><linearGradient id="sniper-g0" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#8b8fae"/><stop offset="0.50" stop-color="#5a5a80"/><stop offset="1.00" stop-color="#3c3a60"/></linearGradient><clipPath id="sniper-c1"><path d="M90 -30L206 -30L206 -10L90 -10Z"/></clipPath><linearGradient id="sniper-g2" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#7f9ac8"/><stop offset="0.50" stop-color="#3f5488"/><stop offset="1.00" stop-color="#29305e"/></linearGradient><clipPath id="sniper-c3"><path d="M196 -40L246 -40C251 -40 254 -37 254 -32L254 -8C254 -3 251 0 246 0L196 0Z"/></clipPath><linearGradient id="sniper-g4" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#8b8fae"/><stop offset="0.50" stop-color="#5a5a80"/><stop offset="1.00" stop-color="#3c3a60"/></linearGradient><clipPath id="sniper-c5"><path d="M-112 -34L-90 -34L-84 44L-104 46Z"/></clipPath><linearGradient id="sniper-g6" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#8b8fae"/><stop offset="0.50" stop-color="#5a5a80"/><stop offset="1.00" stop-color="#3c3a60"/></linearGradient><clipPath id="sniper-c7"><path d="M-6 -4L26 -4L16 44C15 48 11 50 7 50L-10 48C-15 47 -17 43 -16 39Z"/></clipPath><linearGradient id="sniper-g8" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#8b8fae"/><stop offset="0.50" stop-color="#5a5a80"/><stop offset="1.00" stop-color="#3c3a60"/></linearGradient><clipPath id="sniper-c9"><path d="M54 -2L86 -2L90 28L60 30Z"/></clipPath><linearGradient id="sniper-g10" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#7f9ac8"/><stop offset="0.50" stop-color="#3f5488"/><stop offset="1.00" stop-color="#29305e"/></linearGradient><clipPath id="sniper-c11"><path d="M-14 -36L96 -36C102 -36 105 -33 105 -27L105 -6C105 0 102 3 96 3L-6 3L-20 -10L-20 -30Z"/></clipPath><linearGradient id="sniper-g12" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#8b8fae"/><stop offset="0.50" stop-color="#5a5a80"/><stop offset="1.00" stop-color="#3c3a60"/></linearGradient><linearGradient id="sniper-g13" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#8b8fae"/><stop offset="0.50" stop-color="#5a5a80"/><stop offset="1.00" stop-color="#3c3a60"/></linearGradient><linearGradient id="sniper-g14" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#7f9ac8"/><stop offset="0.50" stop-color="#3f5488"/><stop offset="1.00" stop-color="#29305e"/></linearGradient><clipPath id="sniper-c15"><path d="M-26 -90L-4 -84L70 -84L98 -98L98 -44L70 -56L-4 -56L-26 -50Z"/></clipPath><linearGradient id="sniper-g16" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#8b8fae"/><stop offset="0.50" stop-color="#5a5a80"/><stop offset="1.00" stop-color="#3c3a60"/></linearGradient><radialGradient id="sniper-r17"><stop offset="0" stop-color="#ff4a4a" stop-opacity="0.85"/><stop offset=".45" stop-color="#ff4a4a" stop-opacity="0.38"/><stop offset="1" stop-color="#ff4a4a" stop-opacity="0"/></radialGradient><linearGradient id="sniper-g18" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#ffd0b0"/><stop offset="0.50" stop-color="#ff4a4a"/><stop offset="1.00" stop-color="#b81840"/></linearGradient><linearGradient id="sniper-g19" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#a8dc5c"/><stop offset="0.50" stop-color="#5fa03c"/><stop offset="1.00" stop-color="#34684a"/></linearGradient><clipPath id="sniper-c20"><path d="M0 0C6 -20 26 -26 44 -16C36 4 18 12 0 0Z"/></clipPath><linearGradient id="sniper-g21" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#a8dc5c"/><stop offset="0.50" stop-color="#5fa03c"/><stop offset="1.00" stop-color="#34684a"/></linearGradient><clipPath id="sniper-c22"><path d="M0 0C6 -20 26 -26 44 -16C36 4 18 12 0 0Z"/></clipPath><linearGradient id="sniper-g23" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#a8dc5c"/><stop offset="0.50" stop-color="#5fa03c"/><stop offset="1.00" stop-color="#34684a"/></linearGradient><clipPath id="sniper-c24"><path d="M0 0C6 -20 26 -26 44 -16C36 4 18 12 0 0Z"/></clipPath><linearGradient id="sniper-g25" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#a8dc5c"/><stop offset="0.50" stop-color="#5fa03c"/><stop offset="1.00" stop-color="#34684a"/></linearGradient><clipPath id="sniper-c26"><path d="M0 0C6 -20 26 -26 44 -16C36 4 18 12 0 0Z"/></clipPath><linearGradient id="sniper-g27" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#d6a878"/><stop offset="0.50" stop-color="#a8643c"/><stop offset="1.00" stop-color="#744038"/></linearGradient></defs>
+<g transform="translate(93.3 156.8) scale(0.7391) rotate(-35)">
+<path d="M164 -10L146 38M170 -10L192 36" fill="none" stroke="#2a1a2e" stroke-width="18"/>
+<path d="M164 -10L146 38M170 -10L192 36" fill="none" stroke="#8b8fae" stroke-width="6"/>
+<path d="M90 -30L206 -30L206 -10L90 -10Z" fill="url(#sniper-g0)"/>
+<g clip-path="url(#sniper-c1)"><path d="M86 -19L210 -19L210 -4L86 -4Z" fill="#322c52"/></g>
+<path d="M90 -30L206 -30L206 -10L90 -10Z" fill="none" stroke="#2a1a2e" stroke-width="6.0"/>
+<path d="M196 -40L246 -40C251 -40 254 -37 254 -32L254 -8C254 -3 251 0 246 0L196 0Z" fill="url(#sniper-g2)"/>
+<g clip-path="url(#sniper-c3)"><path d="M192 -16L258 -16L258 4L192 4Z" fill="#232350"/><path d="M206 -32L230 -32" fill="none" stroke="#fff" stroke-width="5" opacity=".9"/></g>
+<path d="M196 -40L246 -40C251 -40 254 -37 254 -32L254 -8C254 -3 251 0 246 0L196 0Z" fill="none" stroke="#2a1a2e" stroke-width="6.0"/>
+<path d="M216 -20L236 -20" fill="none" stroke="#2a1a2e" stroke-width="6"/>
+<path d="M0 -20L-88 -22L-84 32L-34 6L0 4Z" fill="none" stroke="#2a1a2e" stroke-width="29"/>
+<path d="M0 -20L-88 -22L-84 32L-34 6L0 4Z" fill="none" stroke="#3f5488" stroke-width="15"/>
+<path d="M-10 -23L-84 -25" fill="none" stroke="#a9c0ea" stroke-width="4"/>
+<path d="M-112 -34L-90 -34L-84 44L-104 46Z" fill="url(#sniper-g4)"/>
+<g clip-path="url(#sniper-c5)"><path d="M-116 10L-80 8L-80 50L-116 50Z" fill="#322c52"/></g>
+<path d="M-112 -34L-90 -34L-84 44L-104 46Z" fill="none" stroke="#2a1a2e" stroke-width="6.0"/>
+<path d="M-6 -4L26 -4L16 44C15 48 11 50 7 50L-10 48C-15 47 -17 43 -16 39Z" fill="url(#sniper-g6)"/>
+<g clip-path="url(#sniper-c7)"><path d="M10 -8L32 -8L20 56L0 56Z" fill="#322c52"/></g>
+<path d="M-6 -4L26 -4L16 44C15 48 11 50 7 50L-10 48C-15 47 -17 43 -16 39Z" fill="none" stroke="#2a1a2e" stroke-width="6.0"/>
+<path d="M54 -2L86 -2L90 28L60 30Z" fill="url(#sniper-g8)"/>
+<g clip-path="url(#sniper-c9)"><path d="M50 14L94 14L94 36L50 36Z" fill="#322c52"/></g>
+<path d="M54 -2L86 -2L90 28L60 30Z" fill="none" stroke="#2a1a2e" stroke-width="6.0"/>
+<path d="M-14 -36L96 -36C102 -36 105 -33 105 -27L105 -6C105 0 102 3 96 3L-6 3L-20 -10L-20 -30Z" fill="url(#sniper-g10)"/>
+<g clip-path="url(#sniper-c11)"><path d="M-24 -12L110 -14L110 8L-24 8Z" fill="#232350"/><path d="M2 -29L28 -29" fill="none" stroke="#fff" stroke-width="5" opacity=".9"/></g>
+<path d="M-14 -36L96 -36C102 -36 105 -33 105 -27L105 -6C105 0 102 3 96 3L-6 3L-20 -10L-20 -30Z" fill="none" stroke="#2a1a2e" stroke-width="6.0"/>
+<path d="M14 -52L30 -52L30 -32L14 -32Z" fill="url(#sniper-g12)"/>
+<path d="M14 -52L30 -52L30 -32L14 -32Z" fill="none" stroke="#2a1a2e" stroke-width="6.0"/>
+<path d="M66 -52L82 -52L82 -32L66 -32Z" fill="url(#sniper-g13)"/>
+<path d="M66 -52L82 -52L82 -32L66 -32Z" fill="none" stroke="#2a1a2e" stroke-width="6.0"/>
+<path d="M-26 -90L-4 -84L70 -84L98 -98L98 -44L70 -56L-4 -56L-26 -50Z" fill="url(#sniper-g14)"/>
+<g clip-path="url(#sniper-c15)"><path d="M-30 -66L104 -66L104 -40L-30 -40Z" fill="#232350"/><path d="M4 -77L40 -77" fill="none" stroke="#fff" stroke-width="6" opacity=".9"/></g>
+<path d="M-26 -90L-4 -84L70 -84L98 -98L98 -44L70 -56L-4 -56L-26 -50Z" fill="none" stroke="#2a1a2e" stroke-width="6.0"/>
+<path d="M30 -98L48 -98L48 -84L30 -84Z" fill="url(#sniper-g16)"/>
+<path d="M30 -98L48 -98L48 -84L30 -84Z" fill="none" stroke="#2a1a2e" stroke-width="6.0"/>
+<g id="sniper-lens" data-part="lens" data-pivot="102,-71">
+<circle cx="102" cy="-71" r="52" fill="url(#sniper-r17)"/>
+<path d="M98 -101C112 -98 116 -86 116 -71C116 -56 112 -44 98 -41C92 -52 92 -90 98 -101Z" fill="url(#sniper-g18)"/>
+<path d="M98 -101C112 -98 116 -86 116 -71C116 -56 112 -44 98 -41C92 -52 92 -90 98 -101Z" fill="none" stroke="#2a1a2e" stroke-width="5.0"/>
+<path d="M101 -88C104 -84 105 -80 105 -76" fill="none" stroke="#fff" stroke-width="5"/>
+</g>
+<g id="sniper-leaves" data-part="leaves" data-pivot="134,-18">
+<g transform="translate(146 -10) rotate(142) scale(1.05)">
+<path d="M0 0C6 -20 26 -26 44 -16C36 4 18 12 0 0Z" fill="url(#sniper-g19)"/>
+<g clip-path="url(#sniper-c20)"><path d="M0 0L44 -16L40 10L0 14Z" fill="#28504c"/></g>
+<path d="M0 0C6 -20 26 -26 44 -16C36 4 18 12 0 0Z" fill="none" stroke="#2a1a2e" stroke-width="5.0"/>
+</g>
+<g transform="translate(180 -10) rotate(150) scale(1.05)">
+<path d="M0 0C6 -20 26 -26 44 -16C36 4 18 12 0 0Z" fill="url(#sniper-g21)"/>
+<g clip-path="url(#sniper-c22)"><path d="M0 0L44 -16L40 10L0 14Z" fill="#28504c"/></g>
+<path d="M0 0C6 -20 26 -26 44 -16C36 4 18 12 0 0Z" fill="none" stroke="#2a1a2e" stroke-width="5.0"/>
+</g>
+<g transform="translate(148 -28) rotate(-138) scale(1.1)">
+<path d="M0 0C6 -20 26 -26 44 -16C36 4 18 12 0 0Z" fill="url(#sniper-g23)"/>
+<g clip-path="url(#sniper-c24)"><path d="M0 0L44 -16L40 10L0 14Z" fill="#28504c"/></g>
+<path d="M0 0C6 -20 26 -26 44 -16C36 4 18 12 0 0Z" fill="none" stroke="#2a1a2e" stroke-width="5.0"/>
+</g>
+<g transform="translate(184 -28) rotate(-146) scale(1.1)">
+<path d="M0 0C6 -20 26 -26 44 -16C36 4 18 12 0 0Z" fill="url(#sniper-g25)"/>
+<g clip-path="url(#sniper-c26)"><path d="M0 0L44 -16L40 10L0 14Z" fill="#28504c"/></g>
+<path d="M0 0C6 -20 26 -26 44 -16C36 4 18 12 0 0Z" fill="none" stroke="#2a1a2e" stroke-width="5.0"/>
+</g>
+<path d="M176 -36L190 -36L190 -4L176 -4Z" fill="url(#sniper-g27)"/>
+<path d="M176 -36L190 -36L190 -4L176 -4Z" fill="none" stroke="#2a1a2e" stroke-width="5.0"/>
+</g>
+</g>
+</svg>

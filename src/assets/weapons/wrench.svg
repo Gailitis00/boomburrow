@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" stroke-linejoin="round" stroke-linecap="round" data-weapon="wrench" data-tier="basic" data-pivot="82.2,146.1" data-angle="-35" data-tip="196,0">
+<title>Trusty Wrench</title>
+<defs><linearGradient id="wrench-g0" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#ff6a52"/><stop offset="0.50" stop-color="#d2323c"/><stop offset="1.00" stop-color="#94204a"/></linearGradient><clipPath id="wrench-c1"><path d="M-58 -19C-66 -19 -70 -12 -70 0C-70 12 -66 19 -58 19L96 25L96 -25Z"/></clipPath><linearGradient id="wrench-g2" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#c4cbe0"/><stop offset="1.00" stop-color="#8a90b4"/></linearGradient><linearGradient id="wrench-g3" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#e6ebf7"/><stop offset="1.00" stop-color="#a9b3cf"/></linearGradient><linearGradient id="wrench-g4" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#7cc4ff"/><stop offset="0.50" stop-color="#3a7fd6"/><stop offset="1.00" stop-color="#2b4a9c"/></linearGradient><clipPath id="wrench-c5"><path d="M-40 -23C-16 -26 12 -26 34 -23L36 23C12 27 -16 27 -40 23Z"/></clipPath><linearGradient id="wrench-g6" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#eef2fb"/><stop offset="0.50" stop-color="#a9b3cf"/><stop offset="1.00" stop-color="#6c6f9a"/></linearGradient><clipPath id="wrench-c7"><path d="M86 -24C94 -52 112 -82 148 -88C176 -92 204 -84 224 -64L214 -30L172 -30C160 -22 160 22 172 30L214 30L224 64C204 84 176 92 148 88C112 82 94 52 86 24Z"/></clipPath><linearGradient id="wrench-g8" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#e6ebf7"/><stop offset="1.00" stop-color="#7c80aa"/></linearGradient><linearGradient id="wrench-g9" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#e6ebf7"/><stop offset="1.00" stop-color="#7c80aa"/></linearGradient><linearGradient id="wrench-g10" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#fff08a"/><stop offset="0.50" stop-color="#ffcf2e"/><stop offset="1.00" stop-color="#f0a020"/></linearGradient><clipPath id="wrench-c11"><path d="M-12 14L16 14L30 28L30 68C30 72 27 75 23 75L-19 75C-23 75 -26 72 -26 68L-26 28Z"/></clipPath></defs>
+<g transform="translate(82.2 146.1) scale(0.7391) rotate(-35)">
+<path d="M-62 0A17 17 0 1 1 -96 0A17 17 0 1 1 -62 0Z" fill="none" stroke="#2a1a2e" stroke-width="19"/>
+<path d="M-62 0A17 17 0 1 1 -96 0A17 17 0 1 1 -62 0Z" fill="none" stroke="#c4cbe0" stroke-width="7"/>
+<path d="M-58 -19C-66 -19 -70 -12 -70 0C-70 12 -66 19 -58 19L96 25L96 -25Z" fill="url(#wrench-g0)"/>
+<g clip-path="url(#wrench-c1)"><path d="M-74 7L100 9L100 30L-74 30Z" fill="#74184a"/><path d="M34 -14L74 -16" fill="none" stroke="#fff" stroke-width="6" opacity=".9"/></g>
+<path d="M-58 -19C-66 -19 -70 -12 -70 0C-70 12 -66 19 -58 19L96 25L96 -25Z" fill="none" stroke="#2a1a2e" stroke-width="6.0"/>
+<path d="M44 26L49 13L58 17L65 7L75 13L80 27Z" fill="url(#wrench-g2)"/>
+<path d="M44 26L49 13L58 17L65 7L75 13L80 27Z" fill="none" stroke="#2a1a2e" stroke-width="4.0"/>
+<path d="M-50 -21L-46 -11L-39 -14L-34 -21Z" fill="url(#wrench-g3)"/>
+<path d="M-50 -21L-46 -11L-39 -14L-34 -21Z" fill="none" stroke="#2a1a2e" stroke-width="4.0"/>
+<path d="M-40 -23C-16 -26 12 -26 34 -23L36 23C12 27 -16 27 -40 23Z" fill="url(#wrench-g4)"/>
+<g clip-path="url(#wrench-c5)"><path d="M-46 9L42 9L42 32L-46 32Z" fill="#263a80"/><path d="M-32 -16L-24 -17" fill="none" stroke="#fff" stroke-width="5" opacity=".9"/></g>
+<path d="M-40 -23C-16 -26 12 -26 34 -23L36 23C12 27 -16 27 -40 23Z" fill="none" stroke="#2a1a2e" stroke-width="6.0"/>
+<path d="M-14 -23L-22 23M14 -23L6 23" fill="none" stroke="#1f3274" stroke-width="5"/>
+<path d="M86 -24C94 -52 112 -82 148 -88C176 -92 204 -84 224 -64L214 -30L172 -30C160 -22 160 22 172 30L214 30L224 64C204 84 176 92 148 88C112 82 94 52 86 24Z" fill="url(#wrench-g6)"/>
+<g clip-path="url(#wrench-c7)"><path d="M80 34C120 52 130 40 160 34L230 36L230 100L80 100Z" fill="#565483"/><path d="M114 -56C124 -70 136 -76 150 -77" fill="none" stroke="#fff" stroke-width="8" opacity=".9"/><path d="M176 -77C186 -76 194 -73 202 -68" fill="none" stroke="#fff" stroke-width="8" opacity=".9"/></g>
+<path d="M86 -24C94 -52 112 -82 148 -88C176 -92 204 -84 224 -64L214 -30L172 -30C160 -22 160 22 172 30L214 30L224 64C204 84 176 92 148 88C112 82 94 52 86 24Z" fill="none" stroke="#2a1a2e" stroke-width="6.0"/>
+<path d="M176 64C184 70 194 70 202 64" fill="none" stroke="#3f3d6c" stroke-width="5"/>
+<path d="M130 -58C136 -52 144 -52 150 -58" fill="none" stroke="#7c80aa" stroke-width="5"/>
+<path d="M87 -12A6 6 0 1 1 99 -12A6 6 0 1 1 87 -12Z" fill="url(#wrench-g8)"/>
+<path d="M87 -12A6 6 0 1 1 99 -12A6 6 0 1 1 87 -12Z" fill="none" stroke="#2a1a2e" stroke-width="4.0"/>
+<circle cx="91.5" cy="-14.1" r="1.8" fill="#fff"/>
+<path d="M87 12A6 6 0 1 1 99 12A6 6 0 1 1 87 12Z" fill="url(#wrench-g9)"/>
+<path d="M87 12A6 6 0 1 1 99 12A6 6 0 1 1 87 12Z" fill="none" stroke="#2a1a2e" stroke-width="4.0"/>
+<circle cx="91.5" cy="9.9" r="1.8" fill="#fff"/>
+<g transform="translate(0 2)">
+<path d="M109 -15L120 13M120 -15L109 13M127 -15L138 13M138 -15L127 13M145 -15L145 13L153 13" fill="none" stroke="#ffffff" stroke-width="6"/>
+</g>
+<path d="M109 -15L120 13M120 -15L109 13M127 -15L138 13M138 -15L127 13M145 -15L145 13L153 13" fill="none" stroke="#3f3d6c" stroke-width="6"/>
+<g id="wrench-tag" data-part="tag" data-pivot="-92,8">
+<g transform="translate(-92 8) rotate(35)">
+<path d="M0 0L2 16" fill="none" stroke="#2a1a2e" stroke-width="10"/>
+<path d="M0 0L2 16" fill="none" stroke="#c4cbe0" stroke-width="4"/>
+<path d="M-12 14L16 14L30 28L30 68C30 72 27 75 23 75L-19 75C-23 75 -26 72 -26 68L-26 28Z" fill="url(#wrench-g10)"/>
+<g clip-path="url(#wrench-c11)"><path d="M18 8L36 24L36 80L-32 80L-32 66L20 64Z" fill="#d98a22"/></g>
+<path d="M-12 14L16 14L30 28L30 68C30 72 27 75 23 75L-19 75C-23 75 -26 72 -26 68L-26 28Z" fill="none" stroke="#2a1a2e" stroke-width="5.0"/>
+<path d="M-10 36L-13 61M0 36L-3 61M-17 44L5 44M-18 53L4 53" fill="none" stroke="#2a1a2e" stroke-width="4"/>
+<path d="M12 42L18 37L18 61" fill="none" stroke="#2a1a2e" stroke-width="5.5"/>
+</g>
+</g>
+</g>
+</svg>

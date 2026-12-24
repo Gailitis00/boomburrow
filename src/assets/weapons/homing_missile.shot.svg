@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-116 -126 324 174" stroke-linejoin="round" stroke-linecap="round" data-weapon="homing_missile-shot" data-tier="epic" data-pivot="0,0" data-angle="0" data-length="44">
+<title>Homing Missile: projectile</title>
+<defs><linearGradient id="homing_missile-shot-g0" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#7f9ac8"/><stop offset="0.50" stop-color="#3f5488"/><stop offset="1.00" stop-color="#29305e"/></linearGradient><clipPath id="homing_missile-shot-c1"><path d="M-62 -66L-108 -118L-66 -114L-8 -74Z"/></clipPath><linearGradient id="homing_missile-shot-g2" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#8b8fae"/><stop offset="0.50" stop-color="#5a5a80"/><stop offset="1.00" stop-color="#3c3a60"/></linearGradient><clipPath id="homing_missile-shot-c3"><path d="M-72 -64L-96 -58L-96 -18L-72 -12Z"/></clipPath><linearGradient id="homing_missile-shot-g4" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#ffffff"/><stop offset="0.50" stop-color="#dfe6f6"/><stop offset="1.00" stop-color="#a3a8cc"/></linearGradient><clipPath id="homing_missile-shot-c5"><path d="M104 -78C150 -74 190 -58 200 -38C190 -18 150 -2 104 2Z"/></clipPath><linearGradient id="homing_missile-shot-g6" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#ff6a52"/><stop offset="0.50" stop-color="#d2323c"/><stop offset="1.00" stop-color="#94204a"/></linearGradient><linearGradient id="homing_missile-shot-g7" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#ffb84a"/><stop offset="0.50" stop-color="#f47a2a"/><stop offset="1.00" stop-color="#bc3c38"/></linearGradient><clipPath id="homing_missile-shot-c8"><path d="M-72 -66C-20 -84 50 -86 104 -78L104 2C50 10 -20 8 -72 -10Z"/></clipPath><linearGradient id="homing_missile-shot-g9" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#ffe27a"/><stop offset="0.50" stop-color="#f2a933"/><stop offset="1.00" stop-color="#c06a34"/></linearGradient><clipPath id="homing_missile-shot-c10"><path d="M-56 -72L-38 -76L-38 3L-56 -3Z"/></clipPath><linearGradient id="homing_missile-shot-g11" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#7f9ac8"/><stop offset="0.50" stop-color="#3f5488"/><stop offset="1.00" stop-color="#29305e"/></linearGradient><clipPath id="homing_missile-shot-c12"><path d="M-62 -10L-108 40L-66 38L-8 -4Z"/></clipPath><radialGradient id="homing_missile-shot-r13"><stop offset="0" stop-color="#5af0ff" stop-opacity="0.8"/><stop offset=".45" stop-color="#5af0ff" stop-opacity="0.36"/><stop offset="1" stop-color="#5af0ff" stop-opacity="0"/></radialGradient><linearGradient id="homing_missile-shot-g14" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#8b8fae"/><stop offset="0.50" stop-color="#5a5a80"/><stop offset="1.00" stop-color="#3c3a60"/></linearGradient><linearGradient id="homing_missile-shot-g15" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#dcffff"/><stop offset="0.50" stop-color="#5af0ff"/><stop offset="1.00" stop-color="#1fa8d8"/></linearGradient></defs>
+<path d="M-62 -66L-108 -118L-66 -114L-8 -74Z" fill="url(#homing_missile-shot-g0)"/>
+<g clip-path="url(#homing_missile-shot-c1)"><path d="M-96 -120L-50 -120L4 -70L-30 -64Z" fill="#232350"/></g>
+<path d="M-62 -66L-108 -118L-66 -114L-8 -74Z" fill="none" stroke="#2a1a2e" stroke-width="9.3"/>
+<path d="M-72 -64L-96 -58L-96 -18L-72 -12Z" fill="url(#homing_missile-shot-g2)"/>
+<g clip-path="url(#homing_missile-shot-c3)"><path d="M-100 -34L-68 -34L-68 -8L-100 -8Z" fill="#322c52"/></g>
+<path d="M-72 -64L-96 -58L-96 -18L-72 -12Z" fill="none" stroke="#2a1a2e" stroke-width="9.3"/>
+<path d="M104 -78C150 -74 190 -58 200 -38C190 -18 150 -2 104 2Z" fill="url(#homing_missile-shot-g4)"/>
+<g clip-path="url(#homing_missile-shot-c5)"><path d="M98 -26C140 -22 176 -28 204 -42L204 8L98 8Z" fill="#8784b4"/><path d="M118 -66C130 -65 140 -62 150 -57" fill="none" stroke="#fff" stroke-width="6" opacity=".9"/></g>
+<path d="M104 -78C150 -74 190 -58 200 -38C190 -18 150 -2 104 2Z" fill="none" stroke="#2a1a2e" stroke-width="9.3"/>
+<path d="M172 -61C188 -54 197 -46 200 -38C197 -30 188 -22 172 -15C179 -30 179 -46 172 -61Z" fill="url(#homing_missile-shot-g6)"/>
+<path d="M172 -61C188 -54 197 -46 200 -38C197 -30 188 -22 172 -15C179 -30 179 -46 172 -61Z" fill="none" stroke="#2a1a2e" stroke-width="9.3"/>
+<path d="M-72 -66C-20 -84 50 -86 104 -78L104 2C50 10 -20 8 -72 -10Z" fill="url(#homing_missile-shot-g7)"/>
+<g clip-path="url(#homing_missile-shot-c8)"><path d="M-78 -26C-10 -14 60 -14 110 -22L110 14L-78 14Z" fill="#962c48"/><path d="M-50 -62C-34 -67 -18 -70 0 -72" fill="none" stroke="#fff" stroke-width="7" opacity=".9"/></g>
+<path d="M-72 -66C-20 -84 50 -86 104 -78L104 2C50 10 -20 8 -72 -10Z" fill="none" stroke="#2a1a2e" stroke-width="9.3"/>
+<path d="M-56 -72L-38 -76L-38 3L-56 -3Z" fill="url(#homing_missile-shot-g9)"/>
+<g clip-path="url(#homing_missile-shot-c10)"><path d="M-60 -26L-34 -26L-34 8L-60 8Z" fill="#a04c3c"/></g>
+<path d="M-56 -72L-38 -76L-38 3L-56 -3Z" fill="none" stroke="#2a1a2e" stroke-width="9.3"/>
+<path d="M-62 -10L-108 40L-66 38L-8 -4Z" fill="url(#homing_missile-shot-g11)"/>
+<g clip-path="url(#homing_missile-shot-c12)"><path d="M-108 44L-90 14L-10 -4L-60 44Z" fill="#232350"/></g>
+<path d="M-62 -10L-108 40L-66 38L-8 -4Z" fill="none" stroke="#2a1a2e" stroke-width="9.3"/>
+<g id="homing_missile-shot-eye" data-part="eye" data-pivot="66,-40">
+<circle cx="66" cy="-40" r="48" fill="url(#homing_missile-shot-r13)"/>
+<path d="M35 -40C35 -58 48 -70 66 -70C84 -70 97 -58 97 -40C97 -22 84 -10 66 -10C48 -10 35 -22 35 -40Z" fill="url(#homing_missile-shot-g14)"/>
+<path d="M35 -40C35 -58 48 -70 66 -70C84 -70 97 -58 97 -40C97 -22 84 -10 66 -10C48 -10 35 -22 35 -40Z" fill="none" stroke="#2a1a2e" stroke-width="7.8"/>
+<path d="M45 -40C45 -52 54 -60 66 -60C78 -60 87 -52 87 -40C87 -28 78 -20 66 -20C54 -20 45 -28 45 -40Z" fill="url(#homing_missile-shot-g15)"/>
+<path d="M45 -40C45 -52 54 -60 66 -60C78 -60 87 -52 87 -40C87 -28 78 -20 66 -20C54 -20 45 -28 45 -40Z" fill="none" stroke="#2a1a2e" stroke-width="7.0"/>
+<path d="M66 -56L66 -48M66 -32L66 -24M50 -40L58 -40M74 -40L82 -40" fill="none" stroke="#2a1a2e" stroke-width="4.5"/>
+<circle cx="66" cy="-40" r="4.5" fill="#d9383a"/>
+</g>
+<path d="M38 -76L88 -62" fill="none" stroke="#2a1a2e" stroke-width="9"/>
+</svg>

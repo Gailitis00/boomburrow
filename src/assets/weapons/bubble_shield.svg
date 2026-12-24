@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" stroke-linejoin="round" stroke-linecap="round" data-weapon="bubble_shield" data-tier="advanced" data-pivot="76.7,172.7" data-angle="-35" data-tip="170,0" data-size="0.56" data-level="1">
+<title>Bubble Shield</title>
+<defs><linearGradient id="bubble_shield-g0" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#c98cff"/><stop offset="0.50" stop-color="#7f3fc8"/><stop offset="1.00" stop-color="#472483"/></linearGradient><clipPath id="bubble_shield-c1"><path d="M-74 -14C-60 -20 20 -16 44 -12L44 12C20 16 -60 20 -74 14C-82 8 -82 -8 -74 -14Z"/></clipPath><linearGradient id="bubble_shield-g2" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#ff9ad8"/><stop offset="1.00" stop-color="#e0509a"/></linearGradient><linearGradient id="bubble_shield-g3" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#ff9ad8"/><stop offset="1.00" stop-color="#e0509a"/></linearGradient><radialGradient id="bubble_shield-r4"><stop offset="0" stop-color="#8ad8ff" stop-opacity="0.6"/><stop offset=".45" stop-color="#8ad8ff" stop-opacity="0.27"/><stop offset="1" stop-color="#8ad8ff" stop-opacity="0"/></radialGradient><radialGradient id="bubble_shield-b5" cx=".42" cy=".38" r=".62"><stop offset="0" stop-color="#ffffff" stop-opacity=".55"/><stop offset=".55" stop-color="#a5dcff" stop-opacity=".75"/><stop offset=".82" stop-color="#c9a5ff"/><stop offset="1" stop-color="#ff9ad8"/></radialGradient><linearGradient id="bubble_shield-g6" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#ffffff"/><stop offset="0.50" stop-color="#8ad0ff"/><stop offset="1.00" stop-color="#4a7ee0"/></linearGradient><clipPath id="bubble_shield-c7"><path d="M118 -34C130 -26 142 -24 150 -24C152 8 142 26 118 38C94 26 84 8 86 -24C94 -24 106 -26 118 -34Z"/></clipPath><linearGradient id="bubble_shield-g8" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#e6f6ff"/><stop offset="0.50" stop-color="#b0c0ff"/><stop offset="1.00" stop-color="#e0a0f0"/></linearGradient><linearGradient id="bubble_shield-g9" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#e6f6ff"/><stop offset="0.50" stop-color="#b0c0ff"/><stop offset="1.00" stop-color="#e0a0f0"/></linearGradient><linearGradient id="bubble_shield-g10" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#e6f6ff"/><stop offset="0.50" stop-color="#b0c0ff"/><stop offset="1.00" stop-color="#e0a0f0"/></linearGradient></defs>
+<g transform="translate(76.7 172.7) scale(0.9407) rotate(-35)">
+<path d="M-74 -14C-60 -20 20 -16 44 -12L44 12C20 16 -60 20 -74 14C-82 8 -82 -8 -74 -14Z" fill="url(#bubble_shield-g0)"/>
+<g clip-path="url(#bubble_shield-c1)"><path d="M-84 3L48 3L48 24L-84 24Z" fill="#381a6c"/><path d="M-58 -8L-28 -8" fill="none" stroke="#fff" stroke-width="5" opacity=".9"/></g>
+<path d="M-74 -14C-60 -20 20 -16 44 -12L44 12C20 16 -60 20 -74 14C-82 8 -82 -8 -74 -14Z" fill="none" stroke="#2a1a2e" stroke-width="6.0"/>
+<path d="M-48 -20L-35 -20L-35 20L-48 20Z" fill="url(#bubble_shield-g2)"/>
+<path d="M-48 -20L-35 -20L-35 20L-48 20Z" fill="none" stroke="#2a1a2e" stroke-width="5.0"/>
+<path d="M-14 -20L-1 -20L-1 20L-14 20Z" fill="url(#bubble_shield-g3)"/>
+<path d="M-14 -20L-1 -20L-1 20L-14 20Z" fill="none" stroke="#2a1a2e" stroke-width="5.0"/>
+<g id="bubble_shield-bubble" data-part="bubble" data-pivot="118,0">
+<circle cx="118" cy="0" r="110" fill="url(#bubble_shield-r4)"/>
+<path d="M44 0A74 74 0 1 1 192 0A74 74 0 1 1 44 0Z" fill="url(#bubble_shield-b5)"/>
+<path d="M176 -20C178 30 140 58 96 54C140 74 186 44 186 0Z" fill="#8f6ae0" opacity=".55"/>
+<path d="M44 0A74 74 0 1 1 192 0A74 74 0 1 1 44 0Z" fill="none" stroke="#2a1a2e" stroke-width="21"/><path d="M44 0A74 74 0 1 1 192 0A74 74 0 1 1 44 0Z" fill="none" stroke="#ff7ac8" stroke-width="10"/>
+<path d="M66 -16C70 -38 82 -50 100 -56" fill="none" stroke="#fff" stroke-width="11"/>
+<circle cx="150" cy="34" r="8" fill="#fff"/>
+<path d="M118 -34C130 -26 142 -24 150 -24C152 8 142 26 118 38C94 26 84 8 86 -24C94 -24 106 -26 118 -34Z" fill="url(#bubble_shield-g6)"/>
+<g clip-path="url(#bubble_shield-c7)"><path d="M118 -40L156 -40L156 44L118 44Z" fill="#3f62c8"/></g>
+<path d="M118 -34C130 -26 142 -24 150 -24C152 8 142 26 118 38C94 26 84 8 86 -24C94 -24 106 -26 118 -34Z" fill="none" stroke="#2a1a2e" stroke-width="6.0"/>
+</g>
+<g id="bubble_shield-drops" data-part="drops">
+<path d="M17 -56A17 17 0 1 1 51 -56A17 17 0 1 1 17 -56Z" fill="url(#bubble_shield-g8)"/>
+<path d="M17 -56A17 17 0 1 1 51 -56A17 17 0 1 1 17 -56Z" fill="none" stroke="#2a1a2e" stroke-width="5.0"/>
+<circle cx="28.9" cy="-61.95" r="4.760000000000001" fill="#fff"/>
+<path d="M-5 -84A11 11 0 1 1 17 -84A11 11 0 1 1 -5 -84Z" fill="url(#bubble_shield-g9)"/>
+<path d="M-5 -84A11 11 0 1 1 17 -84A11 11 0 1 1 -5 -84Z" fill="none" stroke="#2a1a2e" stroke-width="5.0"/>
+<circle cx="2.7" cy="-87.85" r="3.08" fill="#fff"/>
+<path d="M26 52A12 12 0 1 1 50 52A12 12 0 1 1 26 52Z" fill="url(#bubble_shield-g10)"/>
+<path d="M26 52A12 12 0 1 1 50 52A12 12 0 1 1 26 52Z" fill="none" stroke="#2a1a2e" stroke-width="5.0"/>
+<circle cx="34.4" cy="47.8" r="3.3600000000000003" fill="#fff"/>
+</g>
+</g>
+</svg>

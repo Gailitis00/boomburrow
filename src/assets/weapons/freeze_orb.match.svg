@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-56 -120 164 200" stroke-linejoin="round" stroke-linecap="round" data-weapon="freeze_orb" data-tier="standard" data-pivot="0,0" data-angle="0" data-tip="90,-40" data-size="0.4" data-thrown="1">
+<title>Freeze Orb</title>
+<defs><linearGradient id="freeze_orb-g0" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#7f9ac8"/><stop offset="0.50" stop-color="#3f5488"/><stop offset="1.00" stop-color="#29305e"/></linearGradient><clipPath id="freeze_orb-c1"><path d="M-52 46L52 46L70 92C72 98 68 102 62 102L-62 102C-68 102 -72 98 -70 92Z"/></clipPath><linearGradient id="freeze_orb-g2" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#dcf8ff"/><stop offset="0.50" stop-color="#7fd4ff"/><stop offset="1.00" stop-color="#3f8ede"/></linearGradient><clipPath id="freeze_orb-c3"><path d="M-74 -8A74 74 0 1 1 74 -8A74 74 0 1 1 -74 -8Z"/></clipPath><linearGradient id="freeze_orb-g4" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#ffffff"/><stop offset="1.00" stop-color="#cfe0f6"/></linearGradient><linearGradient id="freeze_orb-g5" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#ffffff"/><stop offset="1.00" stop-color="#cfe0f6"/></linearGradient><linearGradient id="freeze_orb-g6" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#ffb84a"/><stop offset="0.50" stop-color="#f47a2a"/><stop offset="1.00" stop-color="#bc3c38"/></linearGradient><linearGradient id="freeze_orb-g7" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#eef2fb"/><stop offset="0.50" stop-color="#a9b3cf"/><stop offset="1.00" stop-color="#6c6f9a"/></linearGradient><clipPath id="freeze_orb-c8"><path d="M-60 38C-30 58 30 58 60 38L64 56C30 74 -30 74 -64 56Z"/></clipPath></defs>
+<g transform="translate(26 -30) rotate(0) scale(1)">
+<path d="M-52 46L52 46L70 92C72 98 68 102 62 102L-62 102C-68 102 -72 98 -70 92Z" fill="url(#freeze_orb-g0)"/>
+<g clip-path="url(#freeze_orb-c1)"><path d="M10 42L80 42L80 108L10 108Z" fill="#232350"/><path d="M-46 62L-50 76" fill="none" stroke="#fff" stroke-width="8" opacity=".9"/></g>
+<path d="M-52 46L52 46L70 92C72 98 68 102 62 102L-62 102C-68 102 -72 98 -70 92Z" fill="none" stroke="#2a1a2e" stroke-width="9.3"/>
+<path d="M-74 -8A74 74 0 1 1 74 -8A74 74 0 1 1 -74 -8Z" fill="url(#freeze_orb-g2)"/>
+<g clip-path="url(#freeze_orb-c3)"><path d="M48 -84C56 10 0 48 -78 26L-78 80L86 80L86 -84Z" fill="#3f84d0"/></g>
+<path d="M-74 -8A74 74 0 1 1 74 -8A74 74 0 1 1 -74 -8Z" fill="none" stroke="#2a1a2e" stroke-width="9.3"/>
+<path d="M-66 24C-30 8 34 8 66 24C52 56 24 66 0 66C-26 66 -54 54 -66 24Z" fill="#ffffff"/>
+<g id="freeze_orb-snowman" data-part="snowman">
+<path d="M-26 18A28 28 0 1 1 30 18A28 28 0 1 1 -26 18Z" fill="url(#freeze_orb-g4)"/>
+<path d="M-26 18A28 28 0 1 1 30 18A28 28 0 1 1 -26 18Z" fill="none" stroke="#2a1a2e" stroke-width="7.8"/>
+<path d="M-19 -22A21 21 0 1 1 23 -22A21 21 0 1 1 -19 -22Z" fill="url(#freeze_orb-g5)"/>
+<path d="M-19 -22A21 21 0 1 1 23 -22A21 21 0 1 1 -19 -22Z" fill="none" stroke="#2a1a2e" stroke-width="7.8"/>
+<path d="M4 -22L32 -16L4 -12Z" fill="url(#freeze_orb-g6)"/>
+<path d="M4 -22L32 -16L4 -12Z" fill="none" stroke="#2a1a2e" stroke-width="6.2"/>
+<path d="M-10 -34L0 -29M22 -35L12 -29" fill="none" stroke="#2a1a2e" stroke-width="5"/>
+<circle cx="-4" cy="-25" r="4" fill="#2a1a2e"/><circle cx="14" cy="-27" r="4" fill="#2a1a2e"/>
+</g>
+<circle cx="-40" cy="-22" r="6" fill="#fff"/><circle cx="42" cy="-40" r="6" fill="#fff"/><circle cx="-34" cy="6" r="5" fill="#fff"/><circle cx="46" cy="-4" r="5" fill="#fff"/>
+<path d="M-54 -22C-50 -44 -38 -56 -22 -62" fill="none" stroke="#fff" stroke-width="9"/>
+<path d="M-60 38C-30 58 30 58 60 38L64 56C30 74 -30 74 -64 56Z" fill="url(#freeze_orb-g7)"/>
+<g clip-path="url(#freeze_orb-c8)"><path d="M10 36L70 30L70 80L10 80Z" fill="#565483"/></g>
+<path d="M-60 38C-30 58 30 58 60 38L64 56C30 74 -30 74 -64 56Z" fill="none" stroke="#2a1a2e" stroke-width="9.3"/>
+</g>
+</svg>

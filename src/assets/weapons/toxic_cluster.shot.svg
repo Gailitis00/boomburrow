@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-48 -48 96 96" stroke-linejoin="round" stroke-linecap="round" data-weapon="toxic_cluster-shot" data-tier="epic" data-pivot="0,0" data-angle="0" data-length="15">
+<title>Toxic Cluster: projectile</title>
+<defs><linearGradient id="toxic_cluster-shot-g0" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#e6ff7a"/><stop offset="0.50" stop-color="#8edb2e"/><stop offset="1.00" stop-color="#3f9a3c"/></linearGradient><clipPath id="toxic_cluster-shot-c1"><path d="M-40 0A40 40 0 1 1 40 0A40 40 0 1 1 -40 0Z"/></clipPath></defs>
+<path d="M-40 0A40 40 0 1 1 40 0A40 40 0 1 1 -40 0Z" fill="url(#toxic_cluster-shot-g0)"/>
+<g clip-path="url(#toxic_cluster-shot-c1)"><path d="M24 -38C24.8 8 -4 24.8 -40 16.8L-40 48L48 48L48 -40Z" fill="#2f7a48"/><path d="M-24.8 -6C-24 -18 -16 -24.8 -6 -26.400000000000002" fill="none" stroke="#fff" stroke-width="5.6000000000000005" opacity=".9"/></g>
+<path d="M-40 0A40 40 0 1 1 40 0A40 40 0 1 1 -40 0Z" fill="none" stroke="#2a1a2e" stroke-width="9.3"/>
+<path d="M-10 -14L2 -8M28 -14L16 -8" fill="none" stroke="#2a1a2e" stroke-width="7"/>
+<circle cx="0" cy="3" r="6" fill="#2a1a2e"/><circle cx="18" cy="3" r="6" fill="#2a1a2e"/>
+</svg>

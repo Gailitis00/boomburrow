@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Boomburrow weapon test</title>
+  </head>
+  <body>
+    <header>
+      <h1>Weapons in a match</h1>
+      <div class="extras">
+        <button id="use">Use weapons</button>
+        <button id="loop" aria-pressed="true">Repeat</button>
+        <label>Size <select id="zoom"><option value="0.9">Real match size</option><option value="1.6">Zoomed in as far as the match allows</option><option value="3">Extra close</option></select></label>
+        <label>Speed <select id="speed"><option value="1">Normal</option><option value="0.5">Half</option><option value="0.15">Slow motion</option></select></label>
+        <label>Character <select id="race"></select></label>
+      </div>
+    </header>
+    <main id="rows"></main>
+    <script type="module" src="/src/anim/weaponTest.ts"></script>
+  </body>
+</html>

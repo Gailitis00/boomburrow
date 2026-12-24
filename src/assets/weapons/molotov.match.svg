@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-78 -70 296 140" stroke-linejoin="round" stroke-linecap="round" data-weapon="molotov" data-tier="advanced" data-pivot="0,0" data-angle="0" data-muzzle="130,0" data-size="0.52" data-thrown="1">
+<title>Molotov Cocktail</title>
+<defs><radialGradient id="molotov-r0"><stop offset="0" stop-color="#ff9a2a" stop-opacity="0.5"/><stop offset=".45" stop-color="#ff9a2a" stop-opacity="0.23"/><stop offset="1" stop-color="#ff9a2a" stop-opacity="0"/></radialGradient><linearGradient id="molotov-g1" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#ff8a2a"/><stop offset="0.50" stop-color="#ff5a22"/><stop offset="1.00" stop-color="#d92c3a"/></linearGradient><linearGradient id="molotov-g2" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#ff6a52"/><stop offset="0.50" stop-color="#d2323c"/><stop offset="1.00" stop-color="#94204a"/></linearGradient><clipPath id="molotov-c3"><path d="M90 -15L116 -22L136 -12L130 2L138 16L112 22L90 15Z"/></clipPath><linearGradient id="molotov-g4" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#ffd27a"/><stop offset="0.50" stop-color="#c8702a"/><stop offset="1.00" stop-color="#7a3434"/></linearGradient><clipPath id="molotov-c5"><path d="M-70 0C-70 -44 -44 -62 -8 -62C26 -62 38 -28 66 -20L96 -18L96 18L66 20C38 28 26 62 -8 62C-44 62 -70 44 -70 0Z"/></clipPath><linearGradient id="molotov-g6" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#ffe79a"/><stop offset="0.50" stop-color="#dba53c"/><stop offset="1.00" stop-color="#94603a"/></linearGradient><clipPath id="molotov-c7"><path d="M88 -24L104 -24L104 24L88 24Z"/></clipPath></defs>
+<g id="molotov-flame" data-part="flame" data-pivot="124,0">
+<g transform="translate(124 0) rotate(70)">
+<circle cx="0" cy="-34" r="62" fill="url(#molotov-r0)"/>
+<path d="M-6 6C-34 0 -36 -28 -22 -46C-20 -38 -16 -34 -10 -34C-16 -56 -4 -76 14 -86C12 -72 18 -66 26 -58C30 -64 30 -68 29 -74C44 -56 46 -30 34 -12C28 0 12 8 -6 6Z" fill="url(#molotov-g1)"/>
+<path d="M-6 6C-34 0 -36 -28 -22 -46C-20 -38 -16 -34 -10 -34C-16 -56 -4 -76 14 -86C12 -72 18 -66 26 -58C30 -64 30 -68 29 -74C44 -56 46 -30 34 -12C28 0 12 8 -6 6Z" fill="none" stroke="#2a1a2e" stroke-width="9.3"/>
+<path d="M-2 2C-20 -4 -20 -22 -10 -32C-8 -26 -4 -24 0 -24C-2 -38 4 -48 12 -54C12 -44 26 -38 24 -20C22 -6 12 4 -2 2Z" fill="#ffb52e"/><path d="M2 0C-8 -4 -8 -14 0 -22C4 -18 14 -16 12 -8C11 -2 7 1 2 0Z" fill="#fff3b0"/>
+</g>
+</g>
+<path d="M90 -15L116 -22L136 -12L130 2L138 16L112 22L90 15Z" fill="url(#molotov-g2)"/>
+<g clip-path="url(#molotov-c3)"><path d="M86 4L142 2L142 28L86 28Z" fill="#74184a"/></g>
+<path d="M90 -15L116 -22L136 -12L130 2L138 16L112 22L90 15Z" fill="none" stroke="#2a1a2e" stroke-width="9.3"/>
+<circle cx="116" cy="-8" r="4.5" fill="#fff"/><circle cx="120" cy="10" r="4.5" fill="#ffd8d0"/>
+<path d="M-70 0C-70 -44 -44 -62 -8 -62C26 -62 38 -28 66 -20L96 -18L96 18L66 20C38 28 26 62 -8 62C-44 62 -70 44 -70 0Z" fill="url(#molotov-g4)"/>
+<g clip-path="url(#molotov-c5)"><path d="M-76 16C-30 34 20 30 50 10L100 6L100 70L-76 70Z" fill="#642840"/></g>
+<path d="M-70 0C-70 -44 -44 -62 -8 -62C26 -62 38 -28 66 -20L96 -18L96 18L66 20C38 28 26 62 -8 62C-44 62 -70 44 -70 0Z" fill="none" stroke="#2a1a2e" stroke-width="9.3"/>
+<g id="molotov-fuel" data-part="fuel">
+<path d="M-60 2C-58 -8 -50 -12 -40 -8C-20 0 0 -14 26 -8C34 -6 38 0 36 8C28 36 12 52 -8 52C-38 52 -58 36 -60 2Z" fill="#ff8a1a"/><path d="M-50 8C-30 16 0 0 28 6C18 28 6 40 -10 40C-32 40 -46 28 -50 8Z" fill="#ffc83a"/>
+</g>
+<path d="M-50 -26C-44 -40 -32 -48 -18 -50" fill="none" stroke="#fff" stroke-width="8"/>
+<path d="M44 -18L62 -12" fill="none" stroke="#ffe9c0" stroke-width="6"/>
+<path d="M88 -24L104 -24L104 24L88 24Z" fill="url(#molotov-g6)"/>
+<g clip-path="url(#molotov-c7)"><path d="M84 2L108 2L108 30L84 30Z" fill="#7c4438"/></g>
+<path d="M88 -24L104 -24L104 24L88 24Z" fill="none" stroke="#2a1a2e" stroke-width="9.3"/>
+</svg>

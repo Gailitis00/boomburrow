@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-56 -142 204 224" stroke-linejoin="round" stroke-linecap="round" data-weapon="frost_mortar" data-tier="epic" data-pivot="0,0" data-angle="0" data-tip="110,-30" data-size="0.5" data-thrown="1">
+<title>Frost Mortar</title>
+<defs><radialGradient id="frost_mortar-r0"><stop offset="0" stop-color="#7ae8ff" stop-opacity="0.45"/><stop offset=".45" stop-color="#7ae8ff" stop-opacity="0.20"/><stop offset="1" stop-color="#7ae8ff" stop-opacity="0"/></radialGradient><linearGradient id="frost_mortar-g1" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#f4ffff"/><stop offset="0.50" stop-color="#9be6ff"/><stop offset="1.00" stop-color="#4a9ee0"/></linearGradient><clipPath id="frost_mortar-c2"><path d="M-13 -20L-17 -78L0 -104L17 -78L13 -20Z"/></clipPath><linearGradient id="frost_mortar-g3" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#f4ffff"/><stop offset="0.50" stop-color="#9be6ff"/><stop offset="1.00" stop-color="#4a9ee0"/></linearGradient><linearGradient id="frost_mortar-g4" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#9be6ff"/><stop offset="1.00" stop-color="#4a9ee0"/></linearGradient><linearGradient id="frost_mortar-g5" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#f4ffff"/><stop offset="0.50" stop-color="#9be6ff"/><stop offset="1.00" stop-color="#4a9ee0"/></linearGradient><clipPath id="frost_mortar-c6"><path d="M-13 -20L-17 -78L0 -104L17 -78L13 -20Z"/></clipPath><linearGradient id="frost_mortar-g7" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#f4ffff"/><stop offset="0.50" stop-color="#9be6ff"/><stop offset="1.00" stop-color="#4a9ee0"/></linearGradient><linearGradient id="frost_mortar-g8" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#9be6ff"/><stop offset="1.00" stop-color="#4a9ee0"/></linearGradient><linearGradient id="frost_mortar-g9" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#f4ffff"/><stop offset="0.50" stop-color="#9be6ff"/><stop offset="1.00" stop-color="#4a9ee0"/></linearGradient><clipPath id="frost_mortar-c10"><path d="M-13 -20L-17 -78L0 -104L17 -78L13 -20Z"/></clipPath><linearGradient id="frost_mortar-g11" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#f4ffff"/><stop offset="0.50" stop-color="#9be6ff"/><stop offset="1.00" stop-color="#4a9ee0"/></linearGradient><linearGradient id="frost_mortar-g12" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#9be6ff"/><stop offset="1.00" stop-color="#4a9ee0"/></linearGradient><linearGradient id="frost_mortar-g13" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#f4ffff"/><stop offset="0.50" stop-color="#9be6ff"/><stop offset="1.00" stop-color="#4a9ee0"/></linearGradient><clipPath id="frost_mortar-c14"><path d="M-13 -20L-17 -78L0 -104L17 -78L13 -20Z"/></clipPath><linearGradient id="frost_mortar-g15" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#f4ffff"/><stop offset="0.50" stop-color="#9be6ff"/><stop offset="1.00" stop-color="#4a9ee0"/></linearGradient><linearGradient id="frost_mortar-g16" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#9be6ff"/><stop offset="1.00" stop-color="#4a9ee0"/></linearGradient><linearGradient id="frost_mortar-g17" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#f4ffff"/><stop offset="0.50" stop-color="#9be6ff"/><stop offset="1.00" stop-color="#4a9ee0"/></linearGradient><clipPath id="frost_mortar-c18"><path d="M-13 -20L-17 -78L0 -104L17 -78L13 -20Z"/></clipPath><linearGradient id="frost_mortar-g19" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#f4ffff"/><stop offset="0.50" stop-color="#9be6ff"/><stop offset="1.00" stop-color="#4a9ee0"/></linearGradient><linearGradient id="frost_mortar-g20" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#9be6ff"/><stop offset="1.00" stop-color="#4a9ee0"/></linearGradient><linearGradient id="frost_mortar-g21" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#f4ffff"/><stop offset="0.50" stop-color="#9be6ff"/><stop offset="1.00" stop-color="#4a9ee0"/></linearGradient><clipPath id="frost_mortar-c22"><path d="M-13 -20L-17 -78L0 -104L17 -78L13 -20Z"/></clipPath><linearGradient id="frost_mortar-g23" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#f4ffff"/><stop offset="0.50" stop-color="#9be6ff"/><stop offset="1.00" stop-color="#4a9ee0"/></linearGradient><linearGradient id="frost_mortar-g24" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#9be6ff"/><stop offset="1.00" stop-color="#4a9ee0"/></linearGradient><linearGradient id="frost_mortar-g25" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#ffe27a"/><stop offset="0.50" stop-color="#f2a933"/><stop offset="1.00" stop-color="#c06a34"/></linearGradient><clipPath id="frost_mortar-c26"><path d="M0 -44L38 -22L38 22L0 44L-38 22L-38 -22Z"/></clipPath><linearGradient id="frost_mortar-g27" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#ffffff"/><stop offset="0.50" stop-color="#7cecff"/><stop offset="1.00" stop-color="#2f86e0"/></linearGradient><clipPath id="frost_mortar-c28"><path d="M0 -27L23 -13L23 13L0 27L-23 13L-23 -13Z"/></clipPath></defs>
+<g transform="translate(46 -30) rotate(0) scale(1)">
+<circle cx="0" cy="0" r="108" fill="url(#frost_mortar-r0)"/>
+<g id="frost_mortar-flake" data-part="flake">
+<g transform="translate(0 0) rotate(5) scale(1)">
+<path d="M-13 -20L-17 -78L0 -104L17 -78L13 -20Z" fill="url(#frost_mortar-g1)"/>
+<g clip-path="url(#frost_mortar-c2)"><path d="M2 -108L22 -78L18 -10L2 -10Z" fill="#3f84d0"/></g>
+<path d="M-13 -20L-17 -78L0 -104L17 -78L13 -20Z" fill="none" stroke="#2a1a2e" stroke-width="9.3"/>
+<path d="M-9 -46L-40 -70L-34 -44L-9 -28Z" fill="url(#frost_mortar-g3)"/>
+<path d="M-9 -46L-40 -70L-34 -44L-9 -28Z" fill="none" stroke="#2a1a2e" stroke-width="7.8"/>
+<path d="M9 -46L40 -70L34 -44L9 -28Z" fill="url(#frost_mortar-g4)"/>
+<path d="M9 -46L40 -70L34 -44L9 -28Z" fill="none" stroke="#2a1a2e" stroke-width="7.8"/>
+</g>
+<g transform="translate(0 0) rotate(65) scale(1)">
+<path d="M-13 -20L-17 -78L0 -104L17 -78L13 -20Z" fill="url(#frost_mortar-g5)"/>
+<g clip-path="url(#frost_mortar-c6)"><path d="M2 -108L22 -78L18 -10L2 -10Z" fill="#3f84d0"/></g>
+<path d="M-13 -20L-17 -78L0 -104L17 -78L13 -20Z" fill="none" stroke="#2a1a2e" stroke-width="9.3"/>
+<path d="M-9 -46L-40 -70L-34 -44L-9 -28Z" fill="url(#frost_mortar-g7)"/>
+<path d="M-9 -46L-40 -70L-34 -44L-9 -28Z" fill="none" stroke="#2a1a2e" stroke-width="7.8"/>
+<path d="M9 -46L40 -70L34 -44L9 -28Z" fill="url(#frost_mortar-g8)"/>
+<path d="M9 -46L40 -70L34 -44L9 -28Z" fill="none" stroke="#2a1a2e" stroke-width="7.8"/>
+</g>
+<g transform="translate(0 0) rotate(125) scale(1)">
+<path d="M-13 -20L-17 -78L0 -104L17 -78L13 -20Z" fill="url(#frost_mortar-g9)"/>
+<g clip-path="url(#frost_mortar-c10)"><path d="M2 -108L22 -78L18 -10L2 -10Z" fill="#3f84d0"/></g>
+<path d="M-13 -20L-17 -78L0 -104L17 -78L13 -20Z" fill="none" stroke="#2a1a2e" stroke-width="9.3"/>
+<path d="M-9 -46L-40 -70L-34 -44L-9 -28Z" fill="url(#frost_mortar-g11)"/>
+<path d="M-9 -46L-40 -70L-34 -44L-9 -28Z" fill="none" stroke="#2a1a2e" stroke-width="7.8"/>
+<path d="M9 -46L40 -70L34 -44L9 -28Z" fill="url(#frost_mortar-g12)"/>
+<path d="M9 -46L40 -70L34 -44L9 -28Z" fill="none" stroke="#2a1a2e" stroke-width="7.8"/>
+</g>
+<g transform="translate(0 0) rotate(185) scale(1)">
+<path d="M-13 -20L-17 -78L0 -104L17 -78L13 -20Z" fill="url(#frost_mortar-g13)"/>
+<g clip-path="url(#frost_mortar-c14)"><path d="M2 -108L22 -78L18 -10L2 -10Z" fill="#3f84d0"/></g>
+<path d="M-13 -20L-17 -78L0 -104L17 -78L13 -20Z" fill="none" stroke="#2a1a2e" stroke-width="9.3"/>
+<path d="M-9 -46L-40 -70L-34 -44L-9 -28Z" fill="url(#frost_mortar-g15)"/>
+<path d="M-9 -46L-40 -70L-34 -44L-9 -28Z" fill="none" stroke="#2a1a2e" stroke-width="7.8"/>
+<path d="M9 -46L40 -70L34 -44L9 -28Z" fill="url(#frost_mortar-g16)"/>
+<path d="M9 -46L40 -70L34 -44L9 -28Z" fill="none" stroke="#2a1a2e" stroke-width="7.8"/>
+</g>
+<g transform="translate(0 0) rotate(245) scale(1)">
+<path d="M-13 -20L-17 -78L0 -104L17 -78L13 -20Z" fill="url(#frost_mortar-g17)"/>
+<g clip-path="url(#frost_mortar-c18)"><path d="M2 -108L22 -78L18 -10L2 -10Z" fill="#3f84d0"/></g>
+<path d="M-13 -20L-17 -78L0 -104L17 -78L13 -20Z" fill="none" stroke="#2a1a2e" stroke-width="9.3"/>
+<path d="M-9 -46L-40 -70L-34 -44L-9 -28Z" fill="url(#frost_mortar-g19)"/>
+<path d="M-9 -46L-40 -70L-34 -44L-9 -28Z" fill="none" stroke="#2a1a2e" stroke-width="7.8"/>
+<path d="M9 -46L40 -70L34 -44L9 -28Z" fill="url(#frost_mortar-g20)"/>
+<path d="M9 -46L40 -70L34 -44L9 -28Z" fill="none" stroke="#2a1a2e" stroke-width="7.8"/>
+</g>
+<g transform="translate(0 0) rotate(305) scale(1)">
+<path d="M-13 -20L-17 -78L0 -104L17 -78L13 -20Z" fill="url(#frost_mortar-g21)"/>
+<g clip-path="url(#frost_mortar-c22)"><path d="M2 -108L22 -78L18 -10L2 -10Z" fill="#3f84d0"/></g>
+<path d="M-13 -20L-17 -78L0 -104L17 -78L13 -20Z" fill="none" stroke="#2a1a2e" stroke-width="9.3"/>
+<path d="M-9 -46L-40 -70L-34 -44L-9 -28Z" fill="url(#frost_mortar-g23)"/>
+<path d="M-9 -46L-40 -70L-34 -44L-9 -28Z" fill="none" stroke="#2a1a2e" stroke-width="7.8"/>
+<path d="M9 -46L40 -70L34 -44L9 -28Z" fill="url(#frost_mortar-g24)"/>
+<path d="M9 -46L40 -70L34 -44L9 -28Z" fill="none" stroke="#2a1a2e" stroke-width="7.8"/>
+</g>
+</g>
+<path d="M0 -44L38 -22L38 22L0 44L-38 22L-38 -22Z" fill="url(#frost_mortar-g25)"/>
+<g clip-path="url(#frost_mortar-c26)"><path d="M20 -50L46 -30L46 30L0 52L-46 28L-38 10C0 20 20 0 20 -50Z" fill="#a04c3c"/></g>
+<path d="M0 -44L38 -22L38 22L0 44L-38 22L-38 -22Z" fill="none" stroke="#2a1a2e" stroke-width="9.3"/>
+<g id="frost_mortar-core" data-part="core" data-pivot="0,0">
+<path d="M0 -27L23 -13L23 13L0 27L-23 13L-23 -13Z" fill="url(#frost_mortar-g27)"/>
+<g clip-path="url(#frost_mortar-c28)"><path d="M4 -30L28 -14L28 16L0 30Z" fill="#2f74d8"/><path d="M-13 -8L-3 -15" fill="none" stroke="#fff" stroke-width="6" opacity=".9"/></g>
+<path d="M0 -27L23 -13L23 13L0 27L-23 13L-23 -13Z" fill="none" stroke="#2a1a2e" stroke-width="7.8"/>
+</g>
+</g>
+</svg>

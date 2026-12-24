@@ -1,5 +1,5 @@
 /**
- * Procedural item icons (weapons, masks, artifacts, materials, currencies), rendered once
+ * Procedural item icons (masks, artifacts, materials, currencies), rendered once
  * to data URLs for the DOM UI and also drawn in-world (held artifacts). Every part uses
  * the same top-left key light: metal gets specular bands, wood gets grain, gems get facets.
  */
@@ -16,13 +16,6 @@ const lin = (g: G, x0: number, y0: number, x1: number, y1: number, stops: [numbe
 /** Brushed metal across the short axis of a part. */
 const metal = (g: G, y0: number, y1: number, base: string) => lin(g, 0, y0, 0, y1, [[0, shade(base, 70)], [0.18, shade(base, 35)], [0.5, base], [0.8, shade(base, -45)], [1, shade(base, -75)]]);
 const woodFill = (g: G, y0: number, y1: number, base = '#7a4e2a') => lin(g, 0, y0, 0, y1, [[0, shade(base, 45)], [0.5, base], [1, shade(base, -50)]]);
-
-function grain(g: G, x: number, y: number, w: number, h: number) {
-  g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip();
-  g.strokeStyle = 'rgba(30,14,4,0.35)'; g.lineWidth = Math.max(0.6, h * 0.06);
-  for (let i = 0; i < 5; i++) { const yy = y + h * (0.15 + i * 0.18); g.beginPath(); g.moveTo(x, yy); g.bezierCurveTo(x + w * 0.3, yy - h * 0.08, x + w * 0.6, yy + h * 0.1, x + w, yy); g.stroke(); }
-  g.restore();
-}
 
 function spec(g: G, x: number, y: number, w: number, h: number) {
   g.fillStyle = 'rgba(255,255,255,0.55)'; roundRect(g, x, y, w, h, h / 2); g.fill();
@@ -121,235 +114,6 @@ export function drawIcon(g: G, kind: IconKind, color: string, S: number): void {
     case 'gemstone': {
       shadowUnder(g, S);
       gemShape(g, c, c, S * 0.38, color);
-      break;
-    }
-    case 'wrench': {
-      shadowUnder(g, S);
-      g.translate(c, c); g.rotate(-0.8);
-      g.fillStyle = woodFill(g, -S * 0.06, S * 0.06, '#6a3e22'); roundRect(g, S * 0.02, -S * 0.06, S * 0.38, S * 0.12, S * 0.05); g.fill(); out(); grain(g, S * 0.02, -S * 0.06, S * 0.38, S * 0.12);
-      g.strokeStyle = '#2a1a10'; g.lineWidth = S * 0.025; for (const x of [0.12, 0.2, 0.28]) { g.beginPath(); g.moveTo(S * x, -S * 0.06); g.lineTo(S * x, S * 0.06); g.stroke(); }
-      g.fillStyle = metal(g, -S * 0.05, S * 0.05, '#8a929a'); roundRect(g, -S * 0.16, -S * 0.045, S * 0.22, S * 0.09, S * 0.03); g.fill(); out();
-      g.fillStyle = metal(g, -S * 0.18, S * 0.18, '#9aa2aa');
-      g.beginPath(); g.arc(-S * 0.22, 0, S * 0.17, 0.75, Math.PI * 2 - 0.75); g.lineTo(-S * 0.1, -S * 0.04); g.lineTo(-S * 0.14, 0); g.lineTo(-S * 0.1, S * 0.04); g.closePath(); g.fill(); out();
-      spec(g, -S * 0.32, -S * 0.12, S * 0.12, S * 0.03);
-      break;
-    }
-    case 'shotgun': case 'sawedoff': case 'rifle': case 'sniper': {
-      shadowUnder(g, S);
-      const long = kind === 'sniper' || kind === 'rifle';
-      const short = kind === 'sawedoff';
-      g.translate(c, c); g.rotate(-0.38);
-      const bl = S * (long ? 0.9 : short ? 0.55 : 0.75);
-      // stock
-      g.fillStyle = woodFill(g, -S * 0.04, S * 0.16, shade(color, -10));
-      g.beginPath(); g.moveTo(-S * 0.46, -S * 0.02); g.lineTo(-S * 0.12, -S * 0.04); g.lineTo(-S * 0.08, S * 0.06); g.lineTo(-S * 0.2, S * 0.08); g.lineTo(-S * 0.44, S * 0.16); g.closePath(); g.fill(); out();
-      grain(g, -S * 0.46, -S * 0.04, S * 0.38, S * 0.2);
-      // receiver
-      g.fillStyle = metal(g, -S * 0.06, S * 0.06, '#3a4048'); roundRect(g, -S * 0.14, -S * 0.06, S * 0.24, S * 0.12, S * 0.02); g.fill(); out();
-      screw(g, -S * 0.05, 0, S * 0.015);
-      // barrel(s)
-      g.fillStyle = metal(g, -S * 0.055, S * 0.01, '#5a626c'); roundRect(g, S * 0.08, -S * 0.055, bl - S * 0.3, S * (kind === 'shotgun' || short ? 0.06 : 0.045), S * 0.015); g.fill(); out();
-      if (kind === 'shotgun' || short) { g.fillStyle = metal(g, 0, S * 0.05, '#4a525c'); roundRect(g, S * 0.08, S * 0.005, bl - S * 0.32, S * 0.05, S * 0.015); g.fill(); out(); }
-      spec(g, S * 0.1, -S * 0.05, bl - S * 0.38, S * 0.012);
-      // pump / handguard
-      if (kind === 'shotgun') { g.fillStyle = woodFill(g, -S * 0.01, S * 0.08, '#6a3e22'); roundRect(g, S * 0.16, -S * 0.01, S * 0.16, S * 0.08, S * 0.02); g.fill(); out(); g.strokeStyle = 'rgba(0,0,0,0.4)'; for (let i = 0; i < 4; i++) { g.beginPath(); g.moveTo(S * (0.18 + i * 0.035), -S * 0.005); g.lineTo(S * (0.18 + i * 0.035), S * 0.065); g.stroke(); } }
-      if (kind === 'sniper') { g.fillStyle = metal(g, -S * 0.17, -S * 0.08, '#20262c'); roundRect(g, -S * 0.08, -S * 0.16, S * 0.28, S * 0.07, S * 0.03); g.fill(); out(); g.fillStyle = lin(g, 0, 0, S * 0.03, 0, [[0, '#a0e8ff'], [1, '#2a6a9a']]); g.beginPath(); g.ellipse(S * 0.2, -S * 0.125, S * 0.012, S * 0.03, 0, 0, Math.PI * 2); g.fill(); g.fillStyle = '#2a2a2a'; g.fillRect(S * 0.02, -S * 0.09, S * 0.03, S * 0.04); }
-      if (kind === 'rifle') { g.strokeStyle = '#2a1a10'; g.lineWidth = S * 0.012; g.beginPath(); g.moveTo(-S * 0.35, S * 0.06); g.quadraticCurveTo(0, S * 0.2, S * 0.3, -S * 0.02); g.stroke(); }
-      // trigger guard
-      g.strokeStyle = '#2a2e34'; g.lineWidth = S * 0.018; g.beginPath(); g.arc(-S * 0.06, S * 0.08, S * 0.035, 0, Math.PI); g.stroke();
-      g.fillStyle = color; g.globalAlpha = 0.6; g.fillRect(-S * 0.12, -S * 0.065, S * 0.04, S * 0.012); g.globalAlpha = 1;
-      break;
-    }
-    case 'hammer': {
-      shadowUnder(g, S);
-      g.translate(c, c); g.rotate(-0.7);
-      // ash handle with leather grip
-      g.fillStyle = woodFill(g, -S * 0.035, S * 0.035, '#8a5a32'); roundRect(g, -S * 0.04, -S * 0.12, S * 0.08, S * 0.5, S * 0.03); g.fill(); out(); grain(g, -S * 0.04, -S * 0.12, S * 0.08, S * 0.5);
-      g.fillStyle = lin(g, -S * 0.05, 0, S * 0.05, 0, [[0, '#4a2a14'], [0.5, '#7a4a24'], [1, '#3a200e']]); roundRect(g, -S * 0.05, S * 0.2, S * 0.1, S * 0.17, S * 0.02); g.fill(); out();
-      g.strokeStyle = 'rgba(20,10,4,0.6)'; g.lineWidth = S * 0.01; for (let i = 0; i < 5; i++) { g.beginPath(); g.moveTo(-S * 0.05, S * (0.22 + i * 0.032)); g.lineTo(S * 0.05, S * (0.24 + i * 0.032)); g.stroke(); }
-      // forged steel head
-      g.fillStyle = metal(g, -S * 0.3, -S * 0.1, color); roundRect(g, -S * 0.26, -S * 0.32, S * 0.52, S * 0.22, S * 0.03); g.fill(); out();
-      g.fillStyle = metal(g, -S * 0.34, -S * 0.08, shade(color, -20)); roundRect(g, -S * 0.3, -S * 0.34, S * 0.08, S * 0.26, S * 0.02); g.fill(); out(); roundRect(g, S * 0.22, -S * 0.34, S * 0.08, S * 0.26, S * 0.02); g.fill(); out();
-      spec(g, -S * 0.2, -S * 0.3, S * 0.4, S * 0.035);
-      g.fillStyle = metal(g, -S * 0.12, -S * 0.08, '#5a6068'); roundRect(g, -S * 0.06, -S * 0.12, S * 0.12, S * 0.06, S * 0.01); g.fill(); out();
-      screw(g, -S * 0.14, -S * 0.21, S * 0.025); screw(g, S * 0.14, -S * 0.21, S * 0.025);
-      break;
-    }
-    case 'dynamite': {
-      shadowUnder(g, S);
-      g.translate(c, c + S * 0.05); g.rotate(-0.2);
-      for (const dx of [-0.13, 0, 0.13]) {
-        g.fillStyle = lin(g, S * (dx - 0.06), 0, S * (dx + 0.06), 0, [[0, shade(color, 50)], [0.45, color], [1, shade(color, -60)]]);
-        roundRect(g, S * (dx - 0.06), -S * 0.25, S * 0.12, S * 0.5, S * 0.03); g.fill(); out();
-        g.fillStyle = '#e8d8b0'; g.beginPath(); g.ellipse(S * dx, -S * 0.25, S * 0.055, S * 0.02, 0, 0, Math.PI * 2); g.fill(); out();
-      }
-      g.fillStyle = lin(g, 0, -S * 0.08, 0, S * 0.02, [[0, '#5a4028'], [1, '#2a1a0c']]); g.fillRect(-S * 0.2, -S * 0.08, S * 0.4, S * 0.09); out();
-      g.fillStyle = '#f0e0b0'; g.fillRect(-S * 0.09, S * 0.06, S * 0.18, S * 0.1); g.fillStyle = '#7a1a12'; g.font = `900 ${Math.round(S * 0.07)}px sans-serif`; g.textAlign = 'center'; g.fillText('TNT', 0, S * 0.135);
-      g.strokeStyle = '#3a2a1a'; g.lineWidth = S * 0.02; g.beginPath(); g.moveTo(0, -S * 0.27); g.bezierCurveTo(S * 0.08, -S * 0.36, S * 0.16, -S * 0.3, S * 0.2, -S * 0.38); g.stroke();
-      g.save(); g.shadowColor = '#ffb030'; g.shadowBlur = S * 0.08; g.fillStyle = '#ffe07a'; g.beginPath(); g.arc(S * 0.21, -S * 0.39, S * 0.035, 0, Math.PI * 2); g.fill(); g.restore();
-      g.strokeStyle = '#ffd24a'; g.lineWidth = S * 0.01; for (let i = 0; i < 6; i++) { const a = i * 1.05; g.beginPath(); g.moveTo(S * 0.21 + Math.cos(a) * S * 0.04, -S * 0.39 + Math.sin(a) * S * 0.04); g.lineTo(S * 0.21 + Math.cos(a) * S * 0.08, -S * 0.39 + Math.sin(a) * S * 0.08); g.stroke(); }
-      break;
-    }
-    case 'molotov': {
-      shadowUnder(g, S);
-      g.translate(c, c + S * 0.06); g.rotate(0.25);
-      const bottle = new Path2D();
-      bottle.moveTo(-S * 0.05, -S * 0.3); bottle.lineTo(-S * 0.05, -S * 0.16); bottle.quadraticCurveTo(-S * 0.17, -S * 0.12, -S * 0.17, -S * 0.02);
-      bottle.lineTo(-S * 0.17, S * 0.28); bottle.quadraticCurveTo(-S * 0.17, S * 0.32, -S * 0.13, S * 0.32); bottle.lineTo(S * 0.13, S * 0.32); bottle.quadraticCurveTo(S * 0.17, S * 0.32, S * 0.17, S * 0.28);
-      bottle.lineTo(S * 0.17, -S * 0.02); bottle.quadraticCurveTo(S * 0.17, -S * 0.12, S * 0.05, -S * 0.16); bottle.lineTo(S * 0.05, -S * 0.3); bottle.closePath();
-      g.save(); g.clip(bottle);
-      g.fillStyle = 'rgba(110,160,90,0.55)'; g.fillRect(-S * 0.2, -S * 0.32, S * 0.4, S * 0.66);
-      g.fillStyle = lin(g, 0, 0, 0, S * 0.32, [[0, shade('#c8a030', 30)], [1, '#7a5a10']]); g.fillRect(-S * 0.2, S * 0.02, S * 0.4, S * 0.32);
-      g.fillStyle = 'rgba(255,255,255,0.4)'; g.fillRect(-S * 0.13, -S * 0.08, S * 0.04, S * 0.34);
-      g.restore();
-      g.strokeStyle = ink; g.lineWidth = lw; g.stroke(bottle);
-      // rag wick and flame
-      g.fillStyle = lin(g, -S * 0.05, 0, S * 0.05, 0, [[0, '#e8dcc0'], [1, '#9a8a6a']]); g.beginPath(); g.moveTo(-S * 0.05, -S * 0.3); g.lineTo(-S * 0.08, -S * 0.42); g.lineTo(S * 0.04, -S * 0.4); g.lineTo(S * 0.05, -S * 0.3); g.closePath(); g.fill(); out();
-      g.save(); g.shadowColor = color; g.shadowBlur = S * 0.12;
-      g.fillStyle = lin(g, 0, -S * 0.62, 0, -S * 0.4, [[0, 'rgba(255,240,160,0.2)'], [0.4, '#ffd24a'], [1, color]]);
-      g.beginPath(); g.moveTo(-S * 0.07, -S * 0.41); g.quadraticCurveTo(-S * 0.1, -S * 0.52, -S * 0.01, -S * 0.62); g.quadraticCurveTo(0, -S * 0.52, S * 0.06, -S * 0.5); g.quadraticCurveTo(S * 0.06, -S * 0.44, S * 0.03, -S * 0.4); g.closePath(); g.fill(); g.restore();
-      break;
-    }
-    case 'drill': {
-      shadowUnder(g, S);
-      g.translate(c, c); g.rotate(-0.5);
-      // motor housing
-      g.fillStyle = metal(g, -S * 0.14, S * 0.14, color); roundRect(g, -S * 0.36, -S * 0.14, S * 0.34, S * 0.28, S * 0.05); g.fill(); out();
-      g.fillStyle = 'rgba(0,0,0,0.4)'; for (let i = 0; i < 4; i++) g.fillRect(-S * 0.32 + i * S * 0.06, -S * 0.09, S * 0.025, S * 0.18);
-      spec(g, -S * 0.34, -S * 0.12, S * 0.3, S * 0.03);
-      g.fillStyle = woodFill(g, S * 0.1, S * 0.32, '#5a3a24'); roundRect(g, -S * 0.26, S * 0.1, S * 0.1, S * 0.22, S * 0.03); g.fill(); out();
-      g.fillStyle = metal(g, -S * 0.1, S * 0.1, '#5a6068'); roundRect(g, -S * 0.04, -S * 0.1, S * 0.08, S * 0.2, S * 0.02); g.fill(); out();
-      // spiral bit
-      g.fillStyle = metal(g, -S * 0.1, S * 0.1, '#c0c6ce'); g.beginPath(); g.moveTo(S * 0.04, -S * 0.1); g.lineTo(S * 0.42, 0); g.lineTo(S * 0.04, S * 0.1); g.closePath(); g.fill(); out();
-      g.strokeStyle = 'rgba(30,34,40,0.7)'; g.lineWidth = S * 0.018;
-      for (let i = 0; i < 5; i++) { const x = S * (0.07 + i * 0.065), h = S * 0.1 * (1 - (x - S * 0.04) / (S * 0.38)); g.beginPath(); g.moveTo(x, -h); g.lineTo(x + S * 0.05, h); g.stroke(); }
-      break;
-    }
-    case 'grenade': {
-      shadowUnder(g, S);
-      const r = S * 0.26;
-      g.fillStyle = lin(g, c - r, c - r, c + r, c + r, [[0, shade(color, 55)], [0.5, color], [1, shade(color, -70)]]);
-      g.beginPath(); g.ellipse(c, c + S * 0.08, r, r * 1.08, 0, 0, Math.PI * 2); g.fill(); out();
-      g.save(); g.beginPath(); g.ellipse(c, c + S * 0.08, r, r * 1.08, 0, 0, Math.PI * 2); g.clip();
-      g.strokeStyle = shade(color, -55); g.lineWidth = S * 0.02;
-      for (let i = -2; i <= 2; i++) { g.beginPath(); g.moveTo(c + i * r * 0.4, c - r); g.quadraticCurveTo(c + i * r * 0.55, c + S * 0.08, c + i * r * 0.4, c + r * 1.3); g.stroke(); }
-      for (let j = -1; j <= 1; j++) { g.beginPath(); g.moveTo(c - r, c + S * 0.08 + j * r * 0.45); g.lineTo(c + r, c + S * 0.08 + j * r * 0.45); g.stroke(); }
-      g.restore();
-      g.fillStyle = metal(g, c - S * 0.3, c - S * 0.18, '#8a8f96'); roundRect(g, c - S * 0.09, c - S * 0.3, S * 0.18, S * 0.13, S * 0.02); g.fill(); out();
-      g.fillStyle = metal(g, c - S * 0.29, c - S * 0.1, '#6a7078'); g.beginPath(); g.moveTo(c + S * 0.06, c - S * 0.28); g.lineTo(c + S * 0.22, c - S * 0.18); g.lineTo(c + S * 0.2, c - S * 0.06); g.lineTo(c + S * 0.08, c - S * 0.18); g.closePath(); g.fill(); out();
-      g.strokeStyle = '#c8ccd2'; g.lineWidth = S * 0.022; g.beginPath(); g.arc(c - S * 0.12, c - S * 0.3, S * 0.06, 0, Math.PI * 2); g.stroke();
-      g.fillStyle = 'rgba(255,255,255,0.5)'; g.beginPath(); g.ellipse(c - r * 0.4, c - r * 0.1, r * 0.2, r * 0.32, -0.5, 0, Math.PI * 2); g.fill();
-      break;
-    }
-    case 'mortar': {
-      shadowUnder(g, S);
-      g.translate(c, c); g.rotate(0.55);
-      g.fillStyle = metal(g, -S * 0.17, S * 0.17, '#555a60');
-      g.beginPath(); g.moveTo(-S * 0.08, S * 0.22); g.lineTo(-S * 0.2, S * 0.4); g.lineTo(0, S * 0.32); g.lineTo(S * 0.2, S * 0.4); g.lineTo(S * 0.08, S * 0.22); g.closePath(); g.fill(); out();
-      g.fillStyle = lin(g, -S * 0.17, 0, S * 0.17, 0, [[0, shade(color, 55)], [0.45, color], [1, shade(color, -70)]]);
-      g.beginPath(); g.moveTo(-S * 0.15, S * 0.24); g.lineTo(-S * 0.17, -S * 0.05); g.quadraticCurveTo(-S * 0.15, -S * 0.36, 0, -S * 0.4); g.quadraticCurveTo(S * 0.15, -S * 0.36, S * 0.17, -S * 0.05); g.lineTo(S * 0.15, S * 0.24); g.closePath(); g.fill(); out();
-      g.fillStyle = '#d8b040'; g.fillRect(-S * 0.165, S * 0.02, S * 0.33, S * 0.05);
-      g.fillStyle = 'rgba(255,255,255,0.45)'; roundRect(g, -S * 0.11, -S * 0.3, S * 0.05, S * 0.45, S * 0.02); g.fill();
-      break;
-    }
-    case 'orb': {
-      shadowUnder(g, S);
-      const r = S * 0.3;
-      g.save(); g.shadowColor = color; g.shadowBlur = S * 0.2;
-      const gr = g.createRadialGradient(c - r * 0.35, c - r * 0.35, r * 0.05, c, c, r);
-      gr.addColorStop(0, '#ffffff'); gr.addColorStop(0.35, shade(color, 40)); gr.addColorStop(1, shade(color, -60));
-      g.beginPath(); g.arc(c, c, r, 0, Math.PI * 2); g.fillStyle = gr; g.fill(); g.restore(); out();
-      g.strokeStyle = metal(g, c - r, c + r, '#8a7040'); g.lineWidth = S * 0.04;
-      g.beginPath(); g.ellipse(c, c, r * 1.05, r * 0.3, -0.4, 0, Math.PI * 2); g.stroke();
-      g.strokeStyle = 'rgba(255,255,255,0.9)'; g.lineWidth = S * 0.02;
-      g.beginPath(); g.moveTo(c - r * 0.3, c - r * 0.4); g.lineTo(c + r * 0.05, c - r * 0.05); g.lineTo(c - r * 0.1, c + r * 0.05); g.lineTo(c + r * 0.3, c + r * 0.45); g.stroke();
-      break;
-    }
-    case 'jetpack': {
-      shadowUnder(g, S);
-      g.fillStyle = metal(g, c - S * 0.1, c + S * 0.05, '#5a4a3a'); roundRect(g, c - S * 0.14, c - S * 0.12, S * 0.28, S * 0.12, S * 0.03); g.fill(); out();
-      for (const dx of [-0.16, 0.06]) {
-        g.fillStyle = lin(g, c + S * dx, 0, c + S * (dx + 0.18), 0, [[0, shade(color, 60)], [0.4, color], [1, shade(color, -70)]]);
-        roundRect(g, c + S * dx - S * 0.03, c - S * 0.3, S * 0.16, S * 0.46, S * 0.08); g.fill(); out();
-        g.fillStyle = metal(g, c + S * 0.14, c + S * 0.22, '#3a3a3a'); g.beginPath(); g.moveTo(c + S * dx, c + S * 0.15); g.lineTo(c + S * (dx + 0.1), c + S * 0.15); g.lineTo(c + S * (dx + 0.12), c + S * 0.22); g.lineTo(c + S * (dx - 0.02), c + S * 0.22); g.closePath(); g.fill(); out();
-        const fl = g.createLinearGradient(0, c + S * 0.22, 0, c + S * 0.44); fl.addColorStop(0, '#fff0a0'); fl.addColorStop(0.5, '#ff8a2a'); fl.addColorStop(1, 'rgba(255,60,20,0)');
-        g.fillStyle = fl; g.beginPath(); g.moveTo(c + S * (dx - 0.01), c + S * 0.22); g.quadraticCurveTo(c + S * (dx + 0.05), c + S * 0.5, c + S * (dx + 0.11), c + S * 0.22); g.fill();
-        spec(g, c + S * dx, c - S * 0.26, S * 0.03, S * 0.3);
-      }
-      break;
-    }
-    case 'medkit': {
-      shadowUnder(g, S);
-      g.fillStyle = metal(g, c - S * 0.36, c - S * 0.24, '#6a6e74'); roundRect(g, c - S * 0.1, c - S * 0.34, S * 0.2, S * 0.1, S * 0.03); g.fill(); out();
-      g.fillStyle = lin(g, 0, c - S * 0.24, 0, c + S * 0.28, [[0, '#ffffff'], [0.6, '#e4e2dc'], [1, '#a8a6a0']]); roundRect(g, c - S * 0.34, c - S * 0.24, S * 0.68, S * 0.5, S * 0.07); g.fill(); out();
-      g.fillStyle = lin(g, 0, c - S * 0.15, 0, c + S * 0.2, [[0, shade(color, 40)], [1, shade(color, -50)]]);
-      g.fillRect(c - S * 0.06, c - S * 0.16, S * 0.12, S * 0.34); g.fillRect(c - S * 0.17, c - S * 0.05, S * 0.34, S * 0.12);
-      g.strokeStyle = 'rgba(0,0,0,0.2)'; g.beginPath(); g.moveTo(c - S * 0.34, c - S * 0.14); g.lineTo(c + S * 0.34, c - S * 0.14); g.stroke();
-      screw(g, c - S * 0.27, c + S * 0.18, S * 0.02); screw(g, c + S * 0.27, c + S * 0.18, S * 0.02);
-      break;
-    }
-    case 'shield': {
-      shadowUnder(g, S);
-      const path = () => { g.beginPath(); g.moveTo(c, c - S * 0.36); g.quadraticCurveTo(c + S * 0.34, c - S * 0.3, c + S * 0.32, c - S * 0.05); g.quadraticCurveTo(c + S * 0.27, c + S * 0.26, c, c + S * 0.38); g.quadraticCurveTo(c - S * 0.27, c + S * 0.26, c - S * 0.32, c - S * 0.05); g.quadraticCurveTo(c - S * 0.34, c - S * 0.3, c, c - S * 0.36); };
-      path(); g.fillStyle = metal(g, c - S * 0.36, c + S * 0.38, '#9aa2aa'); g.fill(); out();
-      g.save(); g.translate(c, c); g.scale(0.8, 0.8); g.translate(-c, -c + S * 0.02); path(); g.restore();
-      g.fillStyle = lin(g, c - S * 0.3, c - S * 0.3, c + S * 0.3, c + S * 0.3, [[0, shade(color, 50)], [0.5, color], [1, shade(color, -60)]]); g.fill();
-      g.fillStyle = metal(g, c - S * 0.1, c + S * 0.1, '#e0c070'); g.beginPath(); g.arc(c, c, S * 0.09, 0, Math.PI * 2); g.fill(); out();
-      g.fillStyle = 'rgba(255,255,255,0.35)'; g.beginPath(); g.moveTo(c - S * 0.2, c - S * 0.22); g.quadraticCurveTo(c - S * 0.05, c - S * 0.28, c, c - S * 0.27); g.lineTo(c - S * 0.18, c + S * 0.05); g.closePath(); g.fill();
-      break;
-    }
-    case 'bunker': {
-      shadowUnder(g, S);
-      g.fillStyle = lin(g, 0, c - S * 0.15, 0, c + S * 0.2, [[0, shade(color, 30)], [1, shade(color, -50)]]);
-      g.beginPath(); g.arc(c, c + S * 0.2, S * 0.36, Math.PI, 0); g.lineTo(c + S * 0.2, c + S * 0.2); g.arc(c, c + S * 0.2, S * 0.2, 0, Math.PI, true); g.closePath(); g.fill(); out();
-      g.strokeStyle = 'rgba(20,14,8,0.5)'; g.lineWidth = S * 0.015;
-      for (let i = 1; i < 6; i++) { const a = Math.PI + (i / 6) * Math.PI; g.beginPath(); g.moveTo(c + Math.cos(a) * S * 0.2, c + S * 0.2 + Math.sin(a) * S * 0.2); g.lineTo(c + Math.cos(a) * S * 0.36, c + S * 0.2 + Math.sin(a) * S * 0.36); g.stroke(); }
-      g.beginPath(); g.arc(c, c + S * 0.2, S * 0.28, Math.PI, 0); g.stroke();
-      g.fillStyle = woodFill(g, c + S * 0.2, c + S * 0.27, '#5a4a3a'); g.fillRect(c - S * 0.42, c + S * 0.2, S * 0.84, S * 0.07);
-      break;
-    }
-    case 'bazooka': case 'homing': {
-      shadowUnder(g, S);
-      g.translate(c, c); g.rotate(-0.42);
-      g.fillStyle = lin(g, 0, -S * 0.1, 0, S * 0.1, [[0, shade(color, 60)], [0.3, shade(color, 20)], [0.6, color], [1, shade(color, -70)]]);
-      roundRect(g, -S * 0.42, -S * 0.095, S * 0.78, S * 0.19, S * 0.05); g.fill(); out();
-      g.fillStyle = metal(g, -S * 0.11, S * 0.11, '#3a3e44'); roundRect(g, -S * 0.46, -S * 0.11, S * 0.08, S * 0.22, S * 0.02); g.fill(); out(); roundRect(g, S * 0.33, -S * 0.11, S * 0.08, S * 0.22, S * 0.02); g.fill(); out();
-      g.fillStyle = '#d8b040'; g.fillRect(-S * 0.12, -S * 0.095, S * 0.03, S * 0.19); g.fillRect(S * 0.12, -S * 0.095, S * 0.03, S * 0.19);
-      g.fillStyle = metal(g, S * 0.05, S * 0.22, '#4a4a4a'); roundRect(g, -S * 0.06, S * 0.07, S * 0.07, S * 0.15, S * 0.02); g.fill(); out();
-      g.fillStyle = metal(g, -S * 0.2, -S * 0.1, '#2a2e34'); roundRect(g, -S * 0.02, -S * 0.19, S * 0.14, S * 0.08, S * 0.02); g.fill(); out();
-      spec(g, -S * 0.36, -S * 0.075, S * 0.66, S * 0.03);
-      if (kind === 'homing') { g.fillStyle = lin(g, S * 0.41, 0, S * 0.56, 0, [[0, '#ff7a6a'], [1, '#9a1a10']]); g.beginPath(); g.moveTo(S * 0.41, -S * 0.08); g.quadraticCurveTo(S * 0.58, 0, S * 0.41, S * 0.08); g.fill(); out(); g.save(); g.fillStyle = '#ff3a3a'; g.shadowColor = '#ff3a3a'; g.shadowBlur = S * 0.08; g.beginPath(); g.arc(S * 0.05, -S * 0.15, S * 0.025, 0, Math.PI * 2); g.fill(); g.restore(); }
-      else { g.fillStyle = '#111'; g.beginPath(); g.ellipse(S * 0.41, 0, S * 0.02, S * 0.08, 0, 0, Math.PI * 2); g.fill(); }
-      break;
-    }
-    case 'airstrike': {
-      shadowUnder(g, S);
-      g.translate(c, c - S * 0.04);
-      g.fillStyle = lin(g, 0, -S * 0.2, 0, -S * 0.04, [[0, shade(color, 50)], [1, shade(color, -50)]]);
-      g.beginPath(); g.ellipse(0, -S * 0.12, S * 0.38, S * 0.075, 0, 0, Math.PI * 2); g.fill(); out();
-      g.fillStyle = shade(color, -20); g.beginPath(); g.moveTo(-S * 0.08, -S * 0.12); g.lineTo(-S * 0.24, -S * 0.36); g.lineTo(-S * 0.14, -S * 0.36); g.lineTo(S * 0.08, -S * 0.12); g.closePath(); g.fill(); out();
-      g.beginPath(); g.moveTo(-S * 0.06, -S * 0.1); g.lineTo(-S * 0.2, S * 0.04); g.lineTo(-S * 0.1, S * 0.04); g.lineTo(S * 0.08, -S * 0.1); g.fill(); out();
-      g.fillStyle = 'rgba(180,230,255,0.9)'; g.beginPath(); g.ellipse(S * 0.22, -S * 0.15, S * 0.06, S * 0.03, 0, 0, Math.PI * 2); g.fill();
-      for (const [x, y] of [[-0.16, 0.16], [0.02, 0.26], [0.2, 0.18]]) {
-        g.fillStyle = metal(g, S * (y - 0.08), S * (y + 0.08), '#3a3e44'); g.beginPath(); g.ellipse(x * S, y * S, S * 0.045, S * 0.085, 0, 0, Math.PI * 2); g.fill(); out();
-        g.fillStyle = '#a8302a'; g.fillRect(x * S - S * 0.045, y * S - S * 0.1, S * 0.09, S * 0.02);
-      }
-      break;
-    }
-    case 'grapple': {
-      shadowUnder(g, S);
-      g.translate(c, c); g.rotate(-0.7);
-      g.strokeStyle = '#6a5a3a'; g.lineWidth = S * 0.045;
-      g.beginPath(); g.moveTo(-S * 0.38, S * 0.12); g.bezierCurveTo(-S * 0.2, S * 0.32, -S * 0.05, -S * 0.1, S * 0.12, 0); g.stroke();
-      g.strokeStyle = 'rgba(255,230,180,0.4)'; g.lineWidth = S * 0.012; g.setLineDash([S * 0.02, S * 0.02]);
-      g.beginPath(); g.moveTo(-S * 0.38, S * 0.12); g.bezierCurveTo(-S * 0.2, S * 0.32, -S * 0.05, -S * 0.1, S * 0.12, 0); g.stroke(); g.setLineDash([]);
-      g.fillStyle = metal(g, -S * 0.05, S * 0.05, '#5a6068'); roundRect(g, S * 0.1, -S * 0.05, S * 0.15, S * 0.1, S * 0.02); g.fill(); out();
-      for (const a of [-0.95, 0, 0.95]) {
-        g.save(); g.translate(S * 0.24, 0); g.rotate(a);
-        g.fillStyle = metal(g, -S * 0.04, S * 0.08, '#c0c6ce');
-        g.beginPath(); g.moveTo(0, -S * 0.03); g.quadraticCurveTo(S * 0.19, -S * 0.05, S * 0.21, S * 0.09); g.lineTo(S * 0.15, S * 0.04); g.quadraticCurveTo(S * 0.1, 0, 0, S * 0.03); g.closePath(); g.fill(); out();
-        g.restore();
-      }
       break;
     }
     case 'mask_gas': case 'mask_medic': case 'mask_visor': case 'mask_horn': case 'mask_crown':
@@ -560,8 +324,14 @@ export function drawIcon(g: G, kind: IconKind, color: string, S: number): void {
   g.restore();
 }
 
+/** Weapon icons (src/assets/weapons/<item id>.svg, made by tools/weapons). */
+const WEAPONS = import.meta.glob<string>(['../assets/weapons/*.svg', '!../assets/weapons/*.{match,shot,empty}.svg'], { eager: true, query: '?url', import: 'default' });
+export const weaponIcon = (id: string): string | undefined => WEAPONS[`../assets/weapons/${id}.svg`];
+
 const cache = new Map<string, string>();
-export function iconURL(it: Pick<Item, 'icon' | 'color'>, size = 64): string {
+export function iconURL(it: Pick<Item, 'icon' | 'color'> & { id?: string }, size = 64): string {
+  const weapon = it.icon === 'weapon' && it.id ? weaponIcon(it.id) : undefined;
+  if (weapon) return weapon;
   const key = `${it.icon}|${it.color}|${size}`;
   const hit = cache.get(key);
   if (hit) return hit;

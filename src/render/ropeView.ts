@@ -7,6 +7,7 @@ import type { TerrainMask } from '../terrain/mask';
 import { PIVOT, type Pose } from '../anim/characterAnim';
 import { SVG_R } from './svgCritters';
 import { aimHook, ropePath } from '../physics/rope';
+import { drawShotArt, shotLength } from './heldWeapons';
 import { ROPE } from '../physics/ropeSettings';
 
 const INK = '#2a1a2e', ROPE_LIGHT = '#e8b96a', ROPE_DARK = '#b9803f';
@@ -220,13 +221,7 @@ function strokeRope(g: CanvasRenderingContext2D, pts: Pt[], wave: number, bumps 
 /** The iron hook with its point at `at`, flying towards `angle`; `sunk` px of it are in the ground. */
 function drawHook(g: CanvasRenderingContext2D, at: Pt, angle: number, sunk: number): void {
   g.save(); g.translate(at.x, at.y); g.rotate(angle); g.translate(sunk, 0);
-  const claws = new Path2D();
-  for (const s of [-1, 1]) { claws.moveTo(1, 0); claws.quadraticCurveTo(0, s * 9, -10, s * 11); }
-  claws.moveTo(-18, 0); claws.lineTo(3, 0);
-  g.lineCap = 'round'; g.lineJoin = 'round';
-  g.strokeStyle = INK; g.lineWidth = 8.5; g.stroke(claws);
-  g.strokeStyle = '#8d97a8'; g.lineWidth = 4.2; g.stroke(claws);
-  g.translate(-0.8, -0.9); g.strokeStyle = '#dfe6ee'; g.lineWidth = 1.4; g.stroke(claws); g.translate(0.8, 0.9);
-  g.beginPath(); g.arc(-18, 0, 3.6, 0, Math.PI * 2); g.strokeStyle = INK; g.lineWidth = 5.5; g.stroke(); g.strokeStyle = '#8d97a8'; g.lineWidth = 2; g.stroke();
+  g.translate(-shotLength('grapple') / 2 + 3, 0);
+  drawShotArt(g, 'grapple');
   g.restore();
 }

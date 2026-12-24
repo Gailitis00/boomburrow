@@ -23,6 +23,8 @@ export interface Projectile {
   damage: number;
   radius: number;
   isSub: boolean;
+  /** the weapon a bomblet came out of (only for its picture) */
+  art?: string;
   maxAge: number;
   resting: boolean;
   homingTargetId?: string;

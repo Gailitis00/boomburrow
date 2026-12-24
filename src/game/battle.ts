@@ -59,6 +59,13 @@ export interface Bolt { x0: number; y0: number; x1: number; y1: number; t: numbe
 export type TerrainEvent = { type: 'carve' | 'add'; x: number; y: number; r: number; inner?: number; half?: 'top' | 'bottom' };
 export type SoundEvent = 'boom' | 'small_boom' | 'shoot' | 'gun' | 'swing' | 'hurt' | 'jump' | 'splash' | 'heal' | 'shield' | 'zap' | 'freeze' | 'turn' | 'win' | 'lose' | 'bounce' | 'click' | 'phase' | 'anvil' | 'rope_fire' | 'rope_thunk' | 'rope_creak' | 'rope_whoosh';
 
+/** What the renderer needs to show a weapon being used. Pictures only: nothing in the fight reads it. */
+export type WeaponEvent = { kind: 'swing' | 'shot' | 'throw' | 'use'; charId: string; weaponId: string }
+  | { kind: 'impact'; x: number; y: number; weaponId: string; melee?: boolean; /** size of the explosion */ blast?: number }
+  | { kind: 'flyover'; x: number };
+/** Shots that show their own impact. */
+const SHOWS_IMPACT = new Set<WeaponSpec['kind']>(['pellets', 'bullet', 'rocket', 'homing', 'molotov', 'grenade', 'mortar', 'dynamite']);
+
 export interface BossState { def: BossDef; charId: string; phase: number; cooldowns: Record<string, number>; minionCount: number }
 
 /** generated boss ground */
@@ -117,6 +124,7 @@ export class Battle {
   chars: Character[] = [];
   projectiles: Projectile[] = [];
   particles: Particle[] = [];
+  weaponEvents: WeaponEvent[] = [];
   floaters: Floater[] = [];
   clouds: Cloud[] = [];
   /** molotov flames on the ground */
@@ -533,11 +541,13 @@ export class Battle {
     switch (spec.kind) {
       case 'melee': {
         this.sounds.push('swing');
+        this.weaponEvents.push({ kind: 'swing', charId: c.id, weaponId });
         const cx = c.x + c.facing * (c.look.size + 10), cy = c.y - c.look.size;
         for (const o of this.alive()) {
           if (o.id === c.id) continue;
           if (Math.hypot(o.x - cx, o.y - o.look.size - cy) < o.look.size + 22) {
             const kb = launchVelocity(angle + (c.facing === 1 ? 0 : 0), 1, spec.knockback);
+            this.weaponEvents.push({ kind: 'impact', x: o.x - c.facing * o.look.size * 0.5, y: o.y - o.look.size, weaponId, melee: true });
             this.damage(c, o, spec.damage, spec);
             applyKnockback(o, kb.vx, Math.min(kb.vy, -spec.knockback * 0.45), passiveValue(o, 'knockback_resist'));
           }
@@ -547,6 +557,7 @@ export class Battle {
       }
       case 'pellets': {
         this.sounds.push('gun');
+        this.weaponEvents.push({ kind: 'shot', charId: c.id, weaponId });
         const n = spec.count ?? 5;
         for (let i = 0; i < n; i++) {
           const a = angle + deg((spec.spreadDeg ?? 10) * ((n === 1 ? 0 : i / (n - 1)) - 0.5) + (this.rng() - 0.5) * 2);
@@ -558,6 +569,7 @@ export class Battle {
       }
       case 'bullet': {
         this.sounds.push('gun');
+        this.weaponEvents.push({ kind: 'shot', charId: c.id, weaponId });
         const v = launchVelocity(angle, 1, spec.speed);
         this.spawn(c, weaponId, spec, m.x, m.y, v.vx, v.vy);
         this.shake = Math.max(this.shake, 3);
@@ -565,6 +577,7 @@ export class Battle {
       }
       case 'grenade': case 'mortar': case 'rocket': case 'homing': {
         this.sounds.push('shoot');
+        this.weaponEvents.push({ kind: spec.kind === 'rocket' ? 'shot' : 'throw', charId: c.id, weaponId });
         const v = launchVelocity(angle, power, spec.speed);
         const p = this.spawn(c, weaponId, spec, m.x, m.y, v.vx, v.vy);
         if (spec.kind === 'homing') p.homingTargetId = this.nearestEnemy(c, target)?.id;
@@ -572,6 +585,7 @@ export class Battle {
       }
       case 'airstrike': {
         if (!target) return false;
+        this.weaponEvents.push({ kind: 'throw', charId: c.id, weaponId });
         this.airstrike(c, weaponId, spec, target.x, spec.count ?? 5, spec.damage);
         return true;
       }
@@ -583,10 +597,12 @@ export class Battle {
         return true;
       case 'heal':
         // Medkit: half of the missing health
+        this.weaponEvents.push({ kind: 'use', charId: c.id, weaponId });
         this.heal(c, (spec.amount ?? 0.5) <= 1 ? Math.max(1, Math.round((c.stats.maxHp - c.hp) * (spec.amount ?? 0.5))) : spec.amount!);
         c.statuses = c.statuses.filter((s) => s.id !== 'poison' && s.id !== 'burning');
         return true;
       case 'shield':
+        this.weaponEvents.push({ kind: 'use', charId: c.id, weaponId });
         this.addStatus(c, { id: 'shield', turns: 2, value: spec.amount ?? 80 });
         this.float(c.x, c.y - 40, 'SHIELD', '#6fb8ff');
         this.sounds.push('shield');
@@ -595,12 +611,14 @@ export class Battle {
         return this.useGrapple();
       case 'hammer': {
         this.sounds.push('swing');
+        this.weaponEvents.push({ kind: 'swing', charId: c.id, weaponId });
         const cx = c.x + c.facing * (c.look.size + 10), cy = c.y - c.look.size;
         let any = false;
         for (const o of this.alive()) {
           if (o.id === c.id) continue;
           if (Math.hypot(o.x - cx, o.y - o.look.size - cy) >= o.look.size + 24) continue;
           any = true;
+          this.weaponEvents.push({ kind: 'impact', x: o.x - c.facing * o.look.size * 0.5, y: o.y - o.look.size, weaponId, melee: true });
           this.damage(c, o, hammerDamage(o.hp), spec, { fixed: true });
           if (o.alive) this.bury(o);
         }
@@ -610,6 +628,7 @@ export class Battle {
       }
       case 'dynamite': {
         this.sounds.push('click');
+        this.weaponEvents.push({ kind: 'throw', charId: c.id, weaponId });
         this.spawn(c, weaponId, spec, c.x + c.facing * 4, c.y - 6, 0, 0, { fuse: spec.fuseSec ?? 3, maxAge: (spec.fuseSec ?? 3) + 2, resting: true });
         this.float(c.x, c.y - 46, 'RUN!', '#ffb04a', true);
         // the turn is spent, but the fuse time is yours to get away
@@ -621,6 +640,7 @@ export class Battle {
       }
       case 'molotov': {
         this.sounds.push('shoot');
+        this.weaponEvents.push({ kind: 'throw', charId: c.id, weaponId });
         const v = launchVelocity(angle, power, spec.speed);
         this.spawn(c, weaponId, spec, m.x, m.y, v.vx, v.vy);
         return true;
@@ -634,6 +654,7 @@ export class Battle {
         return true;
       }
       case 'bunker': {
+        this.weaponEvents.push({ kind: 'use', charId: c.id, weaponId });
         const cy = c.y - c.look.size;
         const r = spec.radius || 46, inner = c.look.size + 14;
         this.terrain.applyShape(c.x, cy, r, (dx, dy) => { const d2 = dx * dx + dy * dy; return d2 <= r * r && d2 >= inner * inner && dy < c.look.size; }, 1);
@@ -646,6 +667,7 @@ export class Battle {
 
   airstrike(owner: Character, weaponId: string, spec: WeaponSpec, x: number, count: number, damage: number): void {
     this.sounds.push('shoot');
+    this.weaponEvents.push({ kind: 'flyover', x });
     for (let i = 0; i < count; i++) {
       const bx = x + (i - (count - 1) / 2) * 30;
       this.spawn(owner, weaponId, { ...spec, kind: 'mortar' }, bx, -60 - i * 45, this.wind * 30, 260, { isSub: true, damage, radius: spec.radius || 30 });
@@ -870,7 +892,7 @@ export class Battle {
     if (d.t <= 0) { c.drill = undefined; c.fallStartY = c.y; }
   }
 
-  explode(owner: Character | undefined, x: number, y: number, p: { damage: number; radius: number; spec: WeaponSpec; isSub: boolean }): void {
+  explode(owner: Character | undefined, x: number, y: number, p: { damage: number; radius: number; spec: WeaponSpec; isSub: boolean; /** what it was fired from, for the look of its bomblets */ weaponId?: string }): void {
     const { spec } = p;
     if (spec.gasOnly && spec.cloud) { this.gasBurst(owner, x, y, spec, p.isSub); return; }
     const r = Math.max(4, p.radius);
@@ -924,7 +946,7 @@ export class Battle {
         const a = deg(50 + (80 * i) / Math.max(1, spec.cluster.count - 1)) + (this.rng() - 0.5) * 0.2;
         const sp = 220 + this.rng() * 120;
         this.spawn(owner, '', { ...spec, kind: 'mortar' }, x + Math.cos(a) * 6, y - 8, Math.cos(a) * sp, -Math.sin(a) * sp,
-          { isSub: true, damage: spec.cluster.damage, radius: spec.cluster.radius, maxAge: 8 });
+          { isSub: true, damage: spec.cluster.damage, radius: spec.cluster.radius, maxAge: 8, art: p.weaponId });
       }
     }
   }
@@ -1159,7 +1181,8 @@ export class Battle {
       p.travelled = (p.travelled ?? 0) + Math.hypot(p.x - px0, p.y - py0);
       if (!hit) continue;
       p.dead = true;
-      if (hit.type === 'explode') this.explode(this.char(p.ownerId), hit.x, hit.y, { damage: p.damage * this.rangeMult(p, hit.x, hit.y), radius: p.radius, spec: p.spec, isSub: p.isSub });
+      if (hit.type === 'explode' && SHOWS_IMPACT.has(p.spec.kind)) this.weaponEvents.push({ kind: 'impact', x: hit.x, y: hit.y, weaponId: p.weaponId || p.art || '', blast: p.spec.gasOnly ? 60 : p.radius > 20 ? p.radius : undefined });
+      if (hit.type === 'explode') this.explode(this.char(p.ownerId), hit.x, hit.y, { damage: p.damage * this.rangeMult(p, hit.x, hit.y), radius: p.radius, spec: p.spec, isSub: p.isSub, weaponId: p.weaponId });
       else if (hit.type === 'water' && this.map?.waterLevel !== null) { this.sounds.push('splash'); this.particlesBurst(hit.x, hit.y, 8, '#cfefff', 150, 'bubble'); }
     }
     this.projectiles = this.projectiles.filter((p) => !p.dead);
@@ -1381,7 +1404,7 @@ export class Battle {
   }
 
   // ------------------------------------------------------------------ co-op lockstep
-  private static NOT_STATE = new Set(['setup', 'theme', 'terrain', 'rng', 'ai', 'particles', 'sounds', 'netOut', 'localHeroId', 'aiDebug', 'terrainEvents', 'terrainLog', 'width', 'height', 'boss', 'map', 'waterStart']);
+  private static NOT_STATE = new Set(['setup', 'theme', 'terrain', 'rng', 'ai', 'particles', 'weaponEvents', 'sounds', 'netOut', 'localHeroId', 'aiDebug', 'terrainEvents', 'terrainLog', 'width', 'height', 'boss', 'map', 'waterStart']);
 
   /** Everything the fight depends on, as plain JSON (co-op: the host sends it when the two games drift apart). */
   saveState(): Record<string, unknown> {

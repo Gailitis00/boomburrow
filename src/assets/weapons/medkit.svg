@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" stroke-linejoin="round" stroke-linecap="round" data-weapon="medkit" data-tier="epic" data-pivot="133.2,204.5" data-angle="-35" data-tip="100,-30" data-size="0.42" data-level="1">
+<title>Medkit</title>
+<defs><radialGradient id="medkit-r0"><stop offset="0" stop-color="#ff8aa0" stop-opacity="0.7"/><stop offset=".45" stop-color="#ff8aa0" stop-opacity="0.32"/><stop offset="1" stop-color="#ff8aa0" stop-opacity="0"/></radialGradient><linearGradient id="medkit-g1" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#ffe27a"/><stop offset="0.50" stop-color="#f2a933"/><stop offset="1.00" stop-color="#c06a34"/></linearGradient><clipPath id="medkit-c2"><path d="M0 88C-40 56 -100 20 -96 -28C-92 -74 -28 -84 0 -44C28 -84 92 -74 96 -28C100 20 40 56 0 88Z"/></clipPath><linearGradient id="medkit-g3" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#ff8a8a"/><stop offset="0.50" stop-color="#e8384e"/><stop offset="1.00" stop-color="#a82050"/></linearGradient><clipPath id="medkit-c4"><path d="M0 72.16C-32.8 45.919999999999995 -82 16.4 -78.72 -22.959999999999997C-75.44 -60.68 -22.959999999999997 -68.88 0 -36.08C22.959999999999997 -68.88 75.44 -60.68 78.72 -22.959999999999997C82 16.4 32.8 45.919999999999995 0 72.16Z"/></clipPath><linearGradient id="medkit-g5" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#ffffff"/><stop offset="1.00" stop-color="#f2e4ee"/></linearGradient><linearGradient id="medkit-g6" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#ffe2c4"/><stop offset="1.00" stop-color="#e6ae8c"/></linearGradient></defs>
+<g transform="translate(133.2 204.5) scale(1.3077) rotate(-35)">
+<g transform="translate(34 -34) rotate(0) scale(1)">
+<circle cx="0" cy="0" r="106" fill="url(#medkit-r0)"/>
+<path d="M-28 -62C-30 -108 30 -108 28 -62" fill="none" stroke="#2a1a2e" stroke-width="25"/>
+<path d="M-28 -62C-30 -108 30 -108 28 -62" fill="none" stroke="#f2a933" stroke-width="13"/>
+<path d="M0 88C-40 56 -100 20 -96 -28C-92 -74 -28 -84 0 -44C28 -84 92 -74 96 -28C100 20 40 56 0 88Z" fill="url(#medkit-g1)"/>
+<g clip-path="url(#medkit-c2)"><path d="M60 -90C70 0 30 50 -60 40L-60 100L110 100L110 -90Z" fill="#a04c3c"/></g>
+<path d="M0 88C-40 56 -100 20 -96 -28C-92 -74 -28 -84 0 -44C28 -84 92 -74 96 -28C100 20 40 56 0 88Z" fill="none" stroke="#2a1a2e" stroke-width="6.0"/>
+<path d="M0 72.16C-32.8 45.919999999999995 -82 16.4 -78.72 -22.959999999999997C-75.44 -60.68 -22.959999999999997 -68.88 0 -36.08C22.959999999999997 -68.88 75.44 -60.68 78.72 -22.959999999999997C82 16.4 32.8 45.919999999999995 0 72.16Z" fill="url(#medkit-g3)"/>
+<g clip-path="url(#medkit-c4)"><path d="M50 -80C58 0 20 36 -70 22L-70 90L100 90L100 -80Z" fill="#8e1c50"/><path d="M-60 -20C-60 -38 -50 -48 -36 -50" fill="none" stroke="#fff" stroke-width="10" opacity=".9"/></g>
+<path d="M0 72.16C-32.8 45.919999999999995 -82 16.4 -78.72 -22.959999999999997C-75.44 -60.68 -22.959999999999997 -68.88 0 -36.08C22.959999999999997 -68.88 75.44 -60.68 78.72 -22.959999999999997C82 16.4 32.8 45.919999999999995 0 72.16Z" fill="none" stroke="#2a1a2e" stroke-width="6.0"/>
+<path d="M-14 -34L14 -34L14 -14L34 -14L34 14L14 14L14 34L-14 34L-14 14L-34 14L-34 -14L-14 -14Z" fill="url(#medkit-g5)"/>
+<path d="M-14 -34L14 -34L14 -14L34 -14L34 14L14 14L14 34L-14 34L-14 14L-34 14L-34 -14L-14 -14Z" fill="none" stroke="#2a1a2e" stroke-width="6.0"/>
+<g transform="translate(52 24) rotate(-48) scale(1)">
+<path d="M-28 -11L28 -11C35 -11 35 11 28 11L-28 11C-35 11 -35 -11 -28 -11Z" fill="url(#medkit-g6)"/>
+<path d="M-28 -11L28 -11C35 -11 35 11 28 11L-28 11C-35 11 -35 -11 -28 -11Z" fill="none" stroke="#2a1a2e" stroke-width="5.0"/>
+<path d="M-8 -5L-8 5M8 -5L8 5" fill="none" stroke="#b8705c" stroke-width="5"/>
+</g>
+</g>
+</g>
+</svg>
