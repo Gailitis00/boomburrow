@@ -4,6 +4,9 @@ import type { Character } from '../data/types';
 import { Camera } from './camera';
 import { Parallax } from './parallax';
 import { TerrainView } from './terrainView';
+import { MapGround } from './mapGround';
+import { MapScene } from './mapScene';
+import { drawHazard } from './hazards';
 import { drawCharacter, roundRect } from './critters';
 import { getItem } from '../data/items';
 import { launchVelocity, simulateFlight } from '../physics/ballistics';
@@ -28,17 +31,25 @@ const SANS = "'Source Sans 3', 'Segoe UI', system-ui, sans-serif";
 
 export class BattleRenderer {
   readonly cam: Camera;
-  private parallax: Parallax;
-  private terrainView: TerrainView;
+  /** generated boss ground */
+  private parallax: Parallax | null = null;
+  private terrainView: TerrainView | null = null;
+  /** hand-made maps */
+  private scene: MapScene | null = null;
+  private ground: MapGround | null = null;
   /** co-op resync: the ground was rebuilt from scratch, so repaint it */
-  rebuildTerrain(): void { this.terrainView = new TerrainView(this.b.terrain, this.b.theme, this.b.setup.seed); }
+  rebuildTerrain(): void {
+    const b = this.b;
+    if (b.map) this.ground = new MapGround(b.terrain, b.theme, b.map);
+    else this.terrainView = new TerrainView(b.terrain, b.theme, b.setup.seed);
+  }
   private time = 0;
   private anim: BattleAnimator;
 
   constructor(private b: Battle) {
     this.cam = new Camera(b.width, b.height);
-    this.parallax = new Parallax(b.theme, b.setup.seed);
-    this.terrainView = new TerrainView(b.terrain, b.theme, b.setup.seed);
+    if (b.map) this.scene = new MapScene(b.map, b.theme); else this.parallax = new Parallax(b.theme, b.setup.seed);
+    this.rebuildTerrain();
     this.anim = new BattleAnimator(b.chars);
     const h = b.localHero();
     if (h) { this.cam.x = this.cam.tx = h.x; this.cam.y = this.cam.ty = h.y - 100; }
@@ -47,7 +58,7 @@ export class BattleRenderer {
   update(dt: number): void {
     this.time += dt;
     this.anim.update(this.b.chars, dt);
-    for (const ev of this.b.terrainEvents) this.terrainView.apply(ev);
+    for (const ev of this.b.terrainEvents) (this.ground ?? this.terrainView)!.apply(ev);
     this.b.terrainEvents.length = 0;
     // follow: projectile > current character
     const p = this.b.projectiles[0];
@@ -63,16 +74,17 @@ export class BattleRenderer {
     const b = this.b, cam = this.cam;
     // the caller scales to the screen's pixel density (2-3x on phones): build on that instead of resetting it
     const screen = g.getTransform();
-    this.parallax.draw(g, cam, this.time);
+    if (this.scene) this.scene.drawBehind(g, cam); else this.parallax!.draw(g, cam, this.time);
     const sx = b.shake ? (Math.random() - 0.5) * b.shake : 0;
     const sy = b.shake ? (Math.random() - 0.5) * b.shake : 0;
     cam.apply(g, sx, sy);
 
     this.drawClouds(g);
-    g.drawImage(this.terrainView.backdrop, 0, 0);
-    g.drawImage(this.terrainView.canvas, 0, 0);
+    if (this.ground) this.ground.draw(g);
+    else { g.drawImage(this.terrainView!.backdrop, 0, 0); g.drawImage(this.terrainView!.canvas, 0, 0); }
     this.drawTelegraphs(g);
     for (const gr of b.graves) this.drawGrave(g, gr.x, gr.y);
+    for (const h of b.hazards) drawHazard(g, h, this.time);
     for (const cr of b.crates) this.drawCrate(g, cr);
     for (const c of b.chars) if (c.alive && c.rope) this.drawRope(g, c);
     const cur = b.current();
@@ -82,7 +94,7 @@ export class BattleRenderer {
     this.drawProjectiles(g);
     this.drawParticles(g);
     this.drawBolts(g);
-    this.drawWater(g);
+    if (this.scene) this.scene.drawLiquid(g, b.waterLevel, this.time); else this.drawWater(g);
     if (cur && cur.alive) this.drawAim(g, cur, view);
     for (const c of b.chars) if (c.alive) this.drawBars(g, c, c === cur);
     this.drawFloaters(g);

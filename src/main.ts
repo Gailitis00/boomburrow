@@ -9,6 +9,8 @@ import './wardrobe.css';
 import './races.css';
 import './shop.css';
 import './arena.css';
+import './mapPicker.css';
+import { randomMap } from './maps';
 import './turnPhone.css';
 import { loadProfile, purgeExpired, saveProfile } from './rpg/profile';
 import { spendBattleToken } from './rpg/tokens';
@@ -73,7 +75,7 @@ function startBattle(setup: BattleSetup, net?: CoopLink) {
     saveProfile(profile);
     battle?.dispose();
     battle = null;
-    if (rematch) startBattle({ ...setup, seed: (Math.random() * 1e9) | 0 });
+    if (rematch) startBattle({ ...setup, seed: (Math.random() * 1e9) | 0, ...(setup.randomMap ? { mapId: randomMap().id } : {}) });
     else showHub();
   }, net);
   battle = view;

@@ -1,0 +1,143 @@
+/** The hand-made maps: fair starts, every place reachable, and the same ground every time. */
+import { dangers } from '../src/ui/mapPicker';
+import { describe, expect, it } from 'vitest';
+import { MAPS, mapThumb, getMap, mapSpawns, mapTerrain, randomMap, type GameMap } from '../src/maps';
+import { HARD } from '../src/terrain/mask';
+import { findGroundY } from '../src/terrain/collision';
+import { Battle } from '../src/game/battle';
+import { PHYS } from '../src/physics/constants';
+import { newProfile } from '../src/rpg/profile';
+import { reachReport } from './mapReach';
+
+const fight = (m: GameMap, seed = 1, bots = 1) => new Battle({ mode: 'arena', difficulty: 'easy', seed, bots, mapId: m.id }, newProfile());
+const run = (b: Battle, secs: number) => { for (let i = 0; i < secs / PHYS.DT; i++) b.update(PHYS.DT); };
+
+describe.each(MAPS.map((m) => [m.name, m] as const))('%s', (_n, m) => {
+  const t = mapTerrain(m);
+  it('has 8 safe starting points in mirrored pairs', () => {
+    expect(m.spawns).toHaveLength(8);
+    for (let i = 0; i < 8; i += 2) {
+      const [a, b] = [m.spawns[i], m.spawns[i + 1]];
+      expect([a.side, b.side]).toEqual(['left', 'right']);
+      expect(a.x + b.x).toBe(m.width);
+      expect(Math.abs(a.y - b.y)).toBeLessThanOrEqual(3);
+    }
+    for (const s of m.spawns) {
+      expect(t.isSolid(s.x, s.y)).toBe(true);
+      for (let k = 1; k < 40; k++) expect(t.isSolid(s.x, s.y - k)).toBe(false);
+      expect(s.y).toBeLessThan((m.waterLevel ?? m.height) - 60);
+      for (const h of [...m.hazards.barrels, ...m.hazards.mines]) expect(Math.hypot(h.x - s.x, h.y - s.y)).toBeGreaterThan(75);
+      for (const o of m.spawns) if (o !== s) expect(Math.hypot(o.x - s.x, o.y - s.y)).toBeGreaterThan(55);
+    }
+  });
+  it('is the same on the left and on the right', () => {
+    // a few pixels decide if you can step onto a rock, so the two halves have to match
+    for (let x = 0; x < m.width / 2; x++) {
+      const a = findGroundY(t, x, 0), b = findGroundY(t, m.width - 1 - x, 0);
+      expect(a === null, `x ${x}`).toBe(b === null);
+      if (a !== null && b !== null) expect(Math.abs(a - b), `x ${x}`).toBeLessThanOrEqual(3);
+    }
+  });
+  it('walks and jumps the same from both sides', () => {
+    // hold "forward" from each start and jump when something is in the way: both teams must get equally far
+    const forward = (seed: number, x0: number, y0: number, dir: 1 | -1) => {
+      const b = fight(m, seed), c = b.hero()!;
+      for (let k = 0; !(b.isPlayerTurn() && b.phase === 'aim') && k < 7200; k++) b.update(PHYS.DT);
+      c.x = x0; c.y = y0 - 1; c.vx = c.vy = 0;
+      for (const e of b.enemiesOf(c)) { e.x = dir === 1 ? m.width - 20 : 20; e.y = -400; }
+      let wait = 0;
+      for (let k = 0; k < 6 / PHYS.DT && c.alive; k++) {
+        const x = c.x; b.move(dir, PHYS.DT);
+        wait = c.grounded && Math.abs(c.x - x) < 0.01 ? wait + 1 : 0;
+        if (wait > 12) { b.jump(false); wait = 0; }
+        b.update(PHYS.DT);
+      }
+      return dir === 1 ? c.x : m.width - c.x;
+    };
+    for (let i = 0; i < 8; i += 2) {
+      const [l, r] = [m.spawns[i], m.spawns[i + 1]];
+      const a = forward(1, l.x, l.y, 1), b = forward(1, r.x, r.y, -1);
+      expect(Math.abs(a - b), `start ${i / 2 + 1}: ${a.toFixed(0)} and ${b.toFixed(0)}`).toBeLessThan(25);
+    }
+  }, 30_000);
+  it('drops crates on dry ground and has a hazard', () => {
+    for (const [a, b] of m.crateZones) { let ok = 0; for (let x = a; x <= b; x += 6) { const y = findGroundY(t, x, 0); if (y !== null && y < (m.waterLevel ?? m.height) - 40) ok++; } expect(ok).toBeGreaterThan(4); }
+    expect(m.waterLevel === null || m.waterLevel < m.height || m.hazards.barrels.length > 0).toBe(true);
+    expect(m.wind[0]).toBeLessThanOrEqual(m.wind[1]);
+  });
+  it('can be crossed everywhere, with no pit you cannot leave', () => {
+    const r = reachReport(m);
+    expect(r.nodes.length).toBeGreaterThan(100);
+    expect(r.unreached).toEqual([]);
+    expect(r.traps).toEqual([]);
+  }, 60_000);
+  it('starts everyone standing where the map says, on opposite sides', () => {
+    for (let seed = 0; seed < 8; seed++) {
+      const b = fight(m, seed, 3), before = b.chars.map((c) => c.x);
+      expect(before.slice(1).every((x) => (x < m.width / 2) !== (before[0] < m.width / 2))).toBe(true);
+      expect(new Set(before).size).toBe(4);
+      run(b, 1);
+      b.chars.forEach((c, i) => { expect(c.alive && c.grounded).toBe(true); expect(Math.abs(c.x - before[i])).toBeLessThan(4); });
+    }
+  });
+  it('is the same ground every time', () => {
+    expect(fight(m, 1).terrain.data).toEqual(fight(m, 99).terrain.data);
+  });
+});
+
+describe('maps in battle', () => {
+  const castle = getMap('castle-arena')!, sky = getMap('floating-islands')!;
+  it('keeps metal and old stone when something explodes', () => {
+    const t = mapTerrain(castle), hard = t.data.reduce((n, v) => n + (v === HARD ? 1 : 0), 0);
+    expect(hard).toBeGreaterThan(1000);
+    expect(t.carveCircle(1200, 930, 60)).toBeGreaterThan(0);
+    expect(t.data.reduce((n, v) => n + (v === HARD ? 1 : 0), 0)).toBe(hard);
+    expect(t.isSolid(1200, 960)).toBe(true); expect(t.isSolid(1200, 900)).toBe(false);
+  });
+  it('sets off barrels and mines, once', () => {
+    const b = fight(castle), n = b.hazards.length, h = b.hazards[0], hero = b.hero()!;
+    hero.x = h.x + 40; hero.y = h.y; const hp = hero.hp;
+    b.explode(undefined, h.x + 10, h.y - 10, { damage: 0, radius: 10, spec: b.weaponSpec(hero)!, isSub: true });
+    run(b, 0.5);
+    expect(b.hazards).toHaveLength(n - 1); expect(hero.hp).toBeLessThan(hp);
+    const s = fight(sky), mine = s.hazards.find((x) => x.kind === 'mine')!, me = s.hero()!;
+    me.x = mine.x; me.y = mine.y; const full = me.hp;
+    run(s, 1.2);
+    expect(s.hazards).toHaveLength(1); expect(me.hp).toBeLessThan(full);
+  });
+  it('kills whoever falls off the islands, and nothing splashes', () => {
+    const b = fight(sky), c = b.hero()!;
+    c.x = 1500; c.y = 1000; c.grounded = false; b.sounds.length = 0;
+    run(b, 2);
+    expect(c.alive).toBe(false); expect(b.sounds).not.toContain('splash');
+  });
+  it('blows within the range of the map', () => {
+    for (const m of MAPS) for (let seed = 0; seed < 12; seed++) {
+      const b = fight(m, seed); run(b, 3);
+      expect(Math.abs(b.wind)).toBeGreaterThanOrEqual(m.wind[0] - 0.05); expect(Math.abs(b.wind)).toBeLessThanOrEqual(m.wind[1] + 0.05);
+    }
+  });
+  it('restores hazards and ground from a co-op state', () => {
+    const a = fight(castle, 5), b = fight(castle, 5);
+    a.explode(undefined, a.hazards[0].x, a.hazards[0].y - 12, { damage: 10, radius: 40, spec: a.weaponSpec(a.hero()!)!, isSub: true });
+    run(a, 0.5);
+    b.loadState(a.saveState());
+    expect(b.stateHash()).toBe(a.stateHash()); expect(b.terrain.data).toEqual(a.terrain.data);
+  });
+  it('picks random maps from the hand-made ones', () => {
+    const seen = new Set(Array.from({ length: 60 }, (_, i) => randomMap(() => (i % 10) / 10).id));
+    expect([...seen].sort()).toEqual(MAPS.map((m) => m.id).sort());
+    expect(mapSpawns(castle, 1, 3, 7).enemies).toHaveLength(3);
+  });
+});
+
+describe('map selection', () => {
+  it('has a picture for every map and says what is dangerous there', () => {
+    for (const m of MAPS) {
+      expect(mapThumb(m.id), m.id).toBeTruthy();
+      expect(dangers(m)).toContain(m.waterLevel === null ? 'deadly falls' : 'deep water');
+      if (m.hazards.barrels.length) expect(dangers(m)).toContain('explosive barrels');
+      if (m.hazards.mines.length) expect(dangers(m)).toContain('mines');
+    }
+  });
+});

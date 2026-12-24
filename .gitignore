@@ -4,3 +4,4 @@ dist
 .env
 .env.local
 dist-anim
+__pycache__

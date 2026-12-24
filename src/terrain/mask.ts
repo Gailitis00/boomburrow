@@ -1,3 +1,6 @@
+/** What a pixel of ground is made of. Hard ground (metal, old stone) stops everything and can't be carved. */
+export const AIR = 0, GROUND = 1, HARD = 2;
+
 /**
  * Authoritative destructible terrain: a 1-byte-per-pixel solid mask.
  * Rendering lives in render/terrainView.ts; this file has no DOM dependency
@@ -20,7 +23,21 @@ export class TerrainMask {
   isSolid(x: number, y: number): boolean {
     const ix = x | 0, iy = y | 0;
     if (ix < 0 || iy < 0 || ix >= this.width || iy >= this.height || x !== x || y !== y) return false;
-    return this.data[iy * this.width + ix] === 1;
+    return this.data[iy * this.width + ix] !== AIR;
+  }
+
+  /** Ground that can't be destroyed. */
+  isHard(x: number, y: number): boolean {
+    const ix = x | 0, iy = y | 0;
+    return ix >= 0 && iy >= 0 && ix < this.width && iy < this.height && this.data[iy * this.width + ix] === HARD;
+  }
+
+  /** Lay a packed picture mask (see scripts/vite-map-mask.ts) over the ground. */
+  unpack(runs: string, kind: 1 | 2): void {
+    let i = 0, on = false;
+    for (const r of runs.split(' ')) { const n = parseInt(r, 36); if (on) this.data.fill(kind, i, i + n); i += n; on = !on; }
+    if (i !== this.data.length) throw new Error(`map picture has ${i} pixels, expected ${this.data.length}`);
+    this.revision++;
   }
 
   set(x: number, y: number, v: 0 | 1): void {
@@ -46,7 +63,8 @@ export class TerrainMask {
     for (let y = y0; y <= y1; y++) {
       const row = y * this.width;
       for (let x = x0; x <= x1; x++) {
-        if (inside(x - cx, y - cy) && this.data[row + x] !== v) {
+        const was = this.data[row + x];
+        if (was !== HARD && (was === AIR) === (v === GROUND) && inside(x - cx, y - cy)) {
           this.data[row + x] = v;
           changed++;
         }

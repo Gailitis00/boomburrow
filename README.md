@@ -2,7 +2,7 @@
 
 A 2D singleplayer, turn-based artillery RPG for the browser, inspired by the genre of Wormix-style games (but with its own critters, names, art and UI). The main menu is a snowy 3D-style village: the **Shop** (left), the **Arena** fortress (centre, with Bots and Bosses tabs) and your **Home** (right, with picture buttons at the top right for Weapons, Races, Wardrobe, Achievements and the Workshop). The top bar shows only your level, coins, gems and a settings gear.
 
-* HTML5 Canvas + TypeScript + Vite. No physics engine, no image or audio assets: terrain, critters, icons and sounds are generated in code.
+* HTML5 Canvas + TypeScript + Vite. No physics engine and no audio assets: critters, icons and sounds are generated in code. The hand-made maps are image files made by `tools/maps/`.
 * Fixed timestep (`1/120 s`, frame time clamped), so the physics are identical at 60, 120 and 144 Hz.
 * The AI aims with the **same** `stepBody` function, constants and timestep as real projectiles.
 
@@ -11,7 +11,7 @@ A 2D singleplayer, turn-based artillery RPG for the browser, inspired by the gen
 ```bash
 npm install
 npm run dev          # http://localhost:5173
-npm test             # 141 unit + simulation tests (vitest)
+npm test             # 198 unit + simulation tests (vitest)
 npm run build        # production build in dist/
 npm run build:anim-test # the character animation test page, dist-anim/anim-test.html
 npm run build:single # one self-contained dist/index.html you can double-click or share
@@ -55,6 +55,7 @@ src/
   terrain/mask.ts         authoritative destructible bitmap (Uint8Array), carve/add circles and custom shapes
   terrain/collision.ts    isSolid, findGroundY, getSurfaceNormal, lineOfSight, circleHitsTerrain
   terrain/generator.ts    seeded hills / canyon / islands layouts + spawn picking
+  maps/                   the hand-made maps, one folder each, and index.ts (list, starts, Random map)
   terrain/themes.ts       colour themes per map
   data/types.ts           all core data models
   data/items.ts           THE unified item catalog (weapons, masks, artifacts, materials)
@@ -107,6 +108,14 @@ interface Profile { version; level; xp; statPoints; allocated; race; races; achi
 **Characters.** Feet-point physics: walk with step-up (≤7 px), refuse walls, walk off ledges, slide on slopes steeper than 58°, fall with gravity when the ground is blown away (falls never hurt), and get KO'd in water or out of bounds. Knockback scales with blast falloff, and Heavy Shield resists it.
 
 **Projectiles.** Each step uses `stepBody`, then `sweepSegment` checks every ≤2 px along the path, so a 3,800 px/s sniper round can't tunnel through 1 px walls (there's a test for this). Grenades bounce off surface normals and their fuse keeps counting. Mortars can split into bomblets. Homing missiles lock on after 0.55 s. Airstrikes drop bombs on the x chosen with the keyboard marker.
+
+**Hand-made maps.** Bot fights in the Arena are played on fixed maps: you choose one (thumbnail, 1 to 3 stars) or "Random map", which picks one of them. Boss fights still use generated ground. Each folder in `src/maps/` has:
+
+* `map.json`: name, difficulty, theme, water level (`null` = deadly falls), 8 spawn points in mirrored pairs, supply crate zones, barrels, mines and the wind range.
+* `terrain.png` (destructible) and `solid.png` (indestructible, optional): what is ground. `scripts/vite-map-mask.ts` packs them into the build. The `.svg` files with the same names are what you see, cut to the mask, with the outline and the grass, snow or stone strip redrawn around every crater.
+* `sky`, `far`, `near`, `back` and `decor.svg`: parallax layers, inside walls, and decoration. `thumb.png`: the picture in the map selection.
+
+`tools/maps/<name>.py` draws a map; `python3 tools/maps/build.py [id]` writes its files and `node scripts/map-shots.mjs thumbs` its thumbnail (needs `npm run dev`). `tests/maps.test.ts` checks with the real physics that both sides are the same, that every spot can be reached and that there is no pit you can't leave. Barrels do 45 damage and set each other off, mines do 35 when you step close.
 
 **Grappling hook.** Free and in every loadout. The hook flies straight up to 480 px and sticks to any terrain. Attached, you are a pendulum: gravity plus a tangential swing force, and the rope only pulls when taut. W/S change its length, it wraps around corners (a new pivot is added when the line is blocked) and unwraps when you swing back. Releasing keeps your velocity, and you can fire again mid-air. It never uses up your turn.
 

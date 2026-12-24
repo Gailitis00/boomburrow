@@ -10,6 +10,7 @@ import { portraitURL } from '../render/critters';
 import { BATTLE_TOKENS_MAX, BOSS_TOKENS_PER_DAY, fightBlock, mmss, nextTokenIn, refreshTokens, type FightMode } from '../rpg/tokens';
 import { art, fightButton, rewardRow } from './arenaParts';
 import { renderBosses } from './bossMap';
+import { openMapPicker } from './mapPicker';
 import { leaveLobby, renderCoop } from './coopLobby';
 import { synth } from '../audio/synth';
 import castleUrl from '../assets/arena/castle.svg?url';
@@ -56,7 +57,8 @@ export function openArena(ctx: AppCtx, start: ArenaTab = 'bots'): void {
   const esc = (e: KeyboardEvent) => {
     if (e.key !== 'Escape') return;
     e.preventDefault(); e.stopImmediatePropagation();
-    close();
+    const maps = stage.querySelector('.mp');
+    if (maps) maps.remove(); else close();
   };
   const close = () => {
     window.clearInterval(clock); root.remove();
@@ -136,7 +138,7 @@ function renderBots(host: HTMLElement, ctx: AppCtx, close: () => void): void {
       const on = g.id === picked;
       el.classList.toggle('on', on);
       action.replaceChildren(on
-        ? fightButton(ctx, 'arena', () => { close(); ctx.startBattle({ mode: 'arena', difficulty: g.id, bots: rollBots(g.id), seed: (Math.random() * 1e9) | 0 }); })
+        ? fightButton(ctx, 'arena', () => openMapPicker(host.parentElement!, (map) => { close(); ctx.startBattle({ mode: 'arena', difficulty: g.id, bots: rollBots(g.id), seed: (Math.random() * 1e9) | 0, ...map }); }))
         : h('button', { class: 'ar-btn', 'aria-label': `Select ${g.name.toLowerCase()}`, onclick: () => { synth.play('click'); select(g.id); } }, 'SELECT'));
     }
   };

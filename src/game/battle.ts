@@ -10,6 +10,7 @@ import { TerrainMask } from '../terrain/mask';
 import { generateTerrain, pickSpawns } from '../terrain/generator';
 import { findGroundY } from '../terrain/collision';
 import { THEMES } from '../terrain/themes';
+import { getMap, MAPS, mapSpawns, mapTerrain, type GameMap } from '../maps';
 import { PHYS } from '../physics/constants';
 import { launchVelocity, worldAngle } from '../physics/ballistics';
 import { stepProjectile, type Projectile, type ProjectileWorld } from '../physics/projectile';
@@ -29,6 +30,10 @@ export interface BattleSetup {
   bossId?: string;
   nodeId?: string;
   bots?: number;
+  /** hand-made map (src/maps); left out: the seed picks one */
+  mapId?: string;
+  /** the player chose "Random map", so a rematch picks again */
+  randomMap?: boolean;
   /** online co-op: the friend's profile (their hero joins the player team, turns go host, friend, boss) */
   coop?: { guest: Profile };
 }
@@ -44,13 +49,18 @@ export interface Floater { x: number; y: number; text: string; color: string; t:
 export interface Cloud { x: number; y: number; r: number; turns: number; damage: number; ownerId: string }
 export interface Telegraph { x: number; radius: number; count: number; damage: number; ownerId: string }
 export interface Crate { id: number; x: number; y: number; vy: number; landed: boolean; chute: boolean; loot: Record<string, number>; dead?: boolean }
+export interface Hazard { id: number; kind: 'barrel' | 'mine'; x: number; y: number; vy: number; /** seconds until it goes off (0 = quiet) */ fuse: number }
 export interface Bolt { x0: number; y0: number; x1: number; y1: number; t: number }
 export type TerrainEvent = { type: 'carve' | 'add'; x: number; y: number; r: number; inner?: number; half?: 'top' | 'bottom' };
 export type SoundEvent = 'boom' | 'small_boom' | 'shoot' | 'gun' | 'swing' | 'hurt' | 'jump' | 'splash' | 'heal' | 'shield' | 'zap' | 'freeze' | 'turn' | 'win' | 'lose' | 'bounce' | 'click' | 'phase' | 'anvil';
 
 export interface BossState { def: BossDef; charId: string; phase: number; cooldowns: Record<string, number>; minionCount: number }
 
+/** generated boss ground */
 const W = 2600, H = 1300, WATER = 1235;
+
+/** Barrels and mines on hand-made maps. They hurt everyone the same, whoever set them off. */
+export const HAZARD_BLAST = { barrel: { damage: 45, radius: 58, knockback: 330 }, mine: { damage: 35, radius: 44, knockback: 300 } };
 
 /** Supply crate material odds (sum to 1). */
 export const CRATE_TABLE: [string, number][] = [['scrap', 0.24], ['toxin', 0.14], ['crystal', 0.12], ['powder', 0.13], ['wire', 0.1], ['hide', 0.08], ['oil', 0.08], ['ember', 0.05], ['storm', 0.03], ['core', 0.03]];
@@ -84,10 +94,14 @@ function climbDir(cl: NonNullable<Character['climb']>, dir: -1 | 1): number {
 
 export class Battle {
   readonly setup: BattleSetup;
-  readonly width = W;
-  readonly height = H;
+  readonly width: number;
+  readonly height: number;
+  /** hand-made map of this fight (boss fights still use generated ground until all 13 maps exist) */
+  readonly map: GameMap | undefined;
+  /** water line at the start; far below the map when there is no water */
+  readonly waterStart: number;
   /** water line (bosses can flood it higher) */
-  waterLevel = WATER;
+  waterLevel: number;
   /** storm winds: turns left */
   galeTurns = 0;
   /** boss turns taken (Old Moss raises a totem every 4th) */
@@ -108,6 +122,8 @@ export class Battle {
   bolts: Bolt[] = [];
   graves: { x: number; y: number; name: string }[] = [];
   crates: Crate[] = [];
+  /** explosive barrels and mines */
+  hazards: Hazard[] = [];
   /** materials the player picked up from supply crates this battle */
   loot: Record<string, number> = {};
   /** grappling-hook input for the active character, set each tick by the UI */
@@ -171,8 +187,10 @@ export class Battle {
       return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
     };
     const bossDef = setup.bossId ? BOSSES[setup.bossId] : undefined;
-    const themeIds = Object.keys(THEMES);
-    this.theme = THEMES[bossDef?.theme ?? themeIds[setup.seed % 2 === 0 ? 0 : 0]] ?? THEMES.meadow;
+    this.map = bossDef ? undefined : getMap(setup.mapId) ?? MAPS[Math.abs(setup.seed) % MAPS.length];
+    this.width = this.map?.width ?? W; this.height = this.map?.height ?? H;
+    this.waterStart = this.waterLevel = this.map ? this.map.waterLevel ?? this.map.height + 400 : WATER;
+    this.theme = THEMES[bossDef?.theme ?? this.map?.theme ?? 'meadow'] ?? THEMES.meadow;
     this.terrain = this.freshTerrain();
 
     const hero = createHero(profile);
@@ -194,8 +212,17 @@ export class Battle {
       for (let i = 0; i < n; i++) enemies.push(createBot(setup.difficulty, setup.seed + i, profile.level));
     }
     this.chars = [...heroes, ...enemies];
-    const heroSpawn = pickSpawns(this.terrain, WATER, 150, W * 0.4, heroes.length, setup.seed + 1);
-    const enemySpawn = pickSpawns(this.terrain, WATER, W * 0.6, W - 150, enemies.length, setup.seed + 2);
+    if (this.map) {
+      const at = mapSpawns(this.map, heroes.length, enemies.length, setup.seed);
+      heroes.forEach((c, i) => this.place(c, at.heroes[i]));
+      enemies.forEach((c, i) => this.place(c, at.enemies[i]));
+      for (const c of this.chars) c.facing = c.x < this.width / 2 ? 1 : -1;
+      for (const kind of ['barrel', 'mine'] as const) for (const p of this.map.hazards[`${kind}s`]) this.hazards.push({ id: this.pid++, kind, x: p.x, y: p.y, vy: 0, fuse: 0 });
+      this.ai = new BotController(this);
+      return;
+    }
+    const heroSpawn = pickSpawns(this.terrain, this.waterStart, 150, this.width * 0.4, heroes.length, setup.seed + 1);
+    const enemySpawn = pickSpawns(this.terrain, this.waterStart, this.width * 0.6, this.width - 150, enemies.length, setup.seed + 2);
     heroes.forEach((c, i) => this.place(c, heroSpawn[i] ?? heroSpawn[0]));
     enemies.forEach((e, i) => this.place(e, enemySpawn[i]));
     this.ai = new BotController(this);
@@ -219,7 +246,7 @@ export class Battle {
   weaponSpec(c: Character): WeaponSpec | undefined { const it = getItem(c.weaponId); return isWeapon(it) ? it.weapon : undefined; }
   enemiesOf(c: Character): Character[] { return this.alive().filter((o) => o.team !== c.team); }
   isSolid = (x: number, y: number): boolean => this.terrain.isSolid(x, y);
-  bounds() { return { width: W, height: H, waterLevel: this.waterLevel }; }
+  bounds() { return { width: this.width, height: this.height, waterLevel: this.waterLevel }; }
 
   // ------------------------------------------------------------------ commands
   move(dir: -1 | 1, dt: number): void {
@@ -601,10 +628,10 @@ export class Battle {
   }
 
   /** Bogling leaps out of the water onto the nearest dry ground. */
-  private swimEscape(c: Character, msg = 'ESCAPED THE WATER!', teleport = false): boolean {
-    for (let d = 0; d < W; d += 12) {
+  private swimEscape(c: Character, msg = 'ESCAPED THE this.waterStart!', teleport = false): boolean {
+    for (let d = 0; d < this.width; d += 12) {
       for (const x of [c.x - d, c.x + d]) {
-        if (x < 30 || x > W - 30) continue;
+        if (x < 30 || x > this.width - 30) continue;
         const gy = findGroundY(this.terrain, x, 0);
         if (gy !== null && gy < this.waterLevel - 20) {
           this.particlesBurst(c.x, this.waterLevel, 14, '#bfe8ff', 200, 'bubble');
@@ -629,7 +656,7 @@ export class Battle {
     if (c.team !== 'player') this.stats.kills++;
     if (this.boss && c.id === this.boss.charId) this.stats.bossKilled = true;
     if (why === 'water') { this.sounds.push('splash'); this.particlesBurst(c.x, this.waterLevel, 20, '#bfe8ff', 220, 'bubble'); this.float(c.x, this.waterLevel - 30, 'SPLASH KO!', '#bfe8ff', true); }
-    else if (why === 'out') this.float(clamp(c.x, 40, W - 40), c.y - 30, 'OUT!', '#ffffff', true);
+    else if (why === 'out') this.float(clamp(c.x, 40, this.width - 40), Math.min(c.y - 30, this.height - 60), 'OUT!', '#ffffff', true);
     else if (c.totem) { this.particlesBurst(c.x, c.y - 30, 22, '#8a5a32', 220, 'debris'); this.particlesBurst(c.x, c.y - 40, 12, '#b8f0ff', 140, 'spark'); this.float(c.x, c.y - 70, 'TOTEM BROKEN!', '#b8f0ff', true); } // totems leave no grave
     else { this.particlesBurst(c.x, c.y - 10, 18, '#ffffff', 160, 'smoke'); this.graves.push({ x: c.x, y: c.y, name: c.name }); this.float(c.x, c.y - 60, 'KO!', '#ffffff', true); }
     if (this.boss && c.id === this.boss.charId) this.banner = { text: `${c.name} is defeated!`, t: 2.5, color: '#ffd24a' };
@@ -714,8 +741,11 @@ export class Battle {
     for (let k = 1; k <= 8 && !support; k += 2) for (const ox of [-r * 0.5, 0, r * 0.5]) if (this.terrain.isSolid(c.x + ox, c.y + k)) { support = true; break; }
     if (support) d.vy = 0;
     else d.vy = Math.min((d.vy ?? 0) + PHYS.CHAR_GRAVITY * dt, 600);
-    c.x = clamp(c.x + Math.cos(d.angle) * sp * dt, 10, W - 10);
-    c.y = clamp(c.y + Math.sin(d.angle) * sp * dt + (d.vy ?? 0) * dt, r * 2 + 4, H);
+    // metal and old stone stop the drill: it can only be steered away
+    const bite = [0, 0.7, -0.7].some((a) => this.terrain.isHard(c.x + Math.cos(d.angle + a) * (r + 5), c.y - r + Math.sin(d.angle + a) * (r + 5)));
+    const go = bite ? 0 : sp * dt;
+    c.x = clamp(c.x + Math.cos(d.angle) * go, 10, this.width - 10);
+    c.y = clamp(c.y + Math.sin(d.angle) * go + (d.vy ?? 0) * dt, r * 2 + 4, this.map?.waterLevel === null ? this.height + 80 : this.height);
     c.vx = 0; c.vy = 0; c.grounded = false; c.facing = fwd as 1 | -1;
     d.carveT -= dt;
     if (d.carveT <= 0) {
@@ -746,6 +776,8 @@ export class Battle {
     this.crates = this.crates.filter((cr) => !cr.dead);
     this.particlesBurst(x, y, Math.round(r / 4), '#ffd27a', r * 4, 'spark');
     this.particlesBurst(x, y, Math.round(r / 5), '#e8e0d8', r * 1.5, 'smoke');
+    // barrels and mines caught in the blast go off a moment later
+    for (const h of this.hazards) if (!h.fuse && Math.hypot(h.x - x, h.y - 14 - y) < r + 14) h.fuse = 0.18;
     const hit = new Set<string>();
     for (const c of this.alive()) {
       const cy = c.y - c.look.size;
@@ -837,8 +869,11 @@ export class Battle {
     this.turnFired = false;
     this.shotsThisTurn = 0;
     this.charging = false;
+    const span = this.map?.wind;
     const windScale = this.setup.mode === 'boss' ? 0.9 : { easy: 0.5, medium: 0.75, hard: 1 }[this.setup.difficulty];
-    this.wind = Math.round((this.rng() * 2 - 1) * windScale * 10) / 10;
+    const gust = this.rng() * 2 - 1;
+    // hand-made maps set their own weakest and strongest wind
+    this.wind = Math.round((span ? Math.sign(gust) * (span[0] + (span[1] - span[0]) * Math.abs(gust)) : gust * windScale) * 10) / 10;
     if (this.galeTurns > 0) { this.galeTurns--; this.wind = (this.wind >= 0 ? 1 : -1) * Math.round((2 + this.rng() * 0.6) * 10) / 10; }
     c.jetFuel = c.abilities.includes('flight') ? 2.5 : 0;
     c.jetItem = false;
@@ -929,6 +964,7 @@ export class Battle {
           const r = c.look.size;
           if (Math.hypot(c.x - x, c.y - r - y) < r) return c.id;
         }
+        for (const h of this.hazards) if (h.kind === 'barrel' && Math.hypot(h.x - x, h.y - 14 - y) < 14) return 'barrel';
         return null;
       },
       charPos: (id) => { const c = this.char(id); return c && c.alive ? { x: c.x, y: c.y } : null; },
@@ -969,8 +1005,10 @@ export class Battle {
         if (stepRope(c, this.terrain, dt, c === cur ? this.ropeInput : { swing: 0, climb: 0 }) === 'missed') this.sounds.push('click');
         ev = {};
         if (c.y - c.look.size * 0.5 > this.waterLevel) ev.ko = 'water';
-        else if (c.x < -PHYS.OUT_OF_BOUNDS_MARGIN || c.x > W + PHYS.OUT_OF_BOUNDS_MARGIN) ev.ko = 'out';
+        else if (c.x < -PHYS.OUT_OF_BOUNDS_MARGIN || c.x > this.width + PHYS.OUT_OF_BOUNDS_MARGIN) ev.ko = 'out';
       } else ev = stepCharacter(c, this.terrain, dt, this.waterLevel, thrust);
+      // no water below: falling off the map is what kills
+      if (this.map?.waterLevel === null && !ev.ko && c.y > this.height + 50) ev.ko = 'out';
       // backflip spin animation
       if (c.spin !== undefined) { c.spin += dt * (Math.PI * 2) / 0.62; if (c.spin >= Math.PI * 2 || c.grounded) c.spin = undefined; }
       // no fall damage by design. Bogling: escape the water once per battle
@@ -990,6 +1028,7 @@ export class Battle {
     this.climbMoved = false;
     this.updateFires(dt);
     this.updateCrates(dt);
+    this.updateHazards(dt);
 
     // projectiles
     const w = this.world();
@@ -1002,7 +1041,7 @@ export class Battle {
       if (!hit) continue;
       p.dead = true;
       if (hit.type === 'explode') this.explode(this.char(p.ownerId), hit.x, hit.y, { damage: p.damage * this.rangeMult(p, hit.x, hit.y), radius: p.radius, spec: p.spec, isSub: p.isSub });
-      else if (hit.type === 'water') { this.sounds.push('splash'); this.particlesBurst(hit.x, hit.y, 8, '#cfefff', 150, 'bubble'); }
+      else if (hit.type === 'water' && this.map?.waterLevel !== null) { this.sounds.push('splash'); this.particlesBurst(hit.x, hit.y, 8, '#cfefff', 150, 'bubble'); }
     }
     this.projectiles = this.projectiles.filter((p) => !p.dead);
 
@@ -1043,7 +1082,7 @@ export class Battle {
   }
 
   allSettled(): boolean {
-    return !this.projectiles.length && this.alive().every((c) => c.grounded && !c.rope && !c.drill) && this.crates.every((c) => c.landed);
+    return !this.projectiles.length && this.alive().every((c) => c.grounded && !c.rope && !c.drill) && this.crates.every((c) => c.landed) && this.hazards.every((h) => !h.fuse && !h.vy);
   }
 
   /** Damage is still landing (someone is burning or was just hit): the next turn waits for it. */
@@ -1066,7 +1105,8 @@ export class Battle {
   }
 
   spawnCrate(): void {
-    const sp = pickSpawns(this.terrain, WATER, 120, W - 120, 1, Math.floor(this.rng() * 1e9))[0];
+    const zone = this.map?.crateZones[Math.floor(this.rng() * this.map.crateZones.length)] ?? [120, this.width - 120];
+    const sp = pickSpawns(this.terrain, this.waterStart, zone[0], zone[1], 1, Math.floor(this.rng() * 1e9))[0];
     if (!sp || sp.y <= 0) return;
     this.crates.push({ id: this.pid++, x: sp.x, y: -80, vy: 70, landed: false, chute: true, loot: this.rollLoot() });
     this.banner = { text: 'A supply crate is dropping!', t: 1.6, color: '#e8c070' };
@@ -1101,6 +1141,26 @@ export class Battle {
       }
     }
     this.crates = this.crates.filter((cr) => !cr.dead && cr.y < this.waterLevel);
+  }
+
+  // ------------------------------------------------------------------ barrels and mines
+  private updateHazards(dt: number): void {
+    for (const h of [...this.hazards]) {
+      const floor = () => [-7, 0, 7].some((dx) => this.terrain.isSolid(h.x + dx, h.y + 1));
+      if (!floor()) {
+        h.vy = Math.min(h.vy + 700 * dt, 500);
+        const end = h.y + h.vy * dt;
+        while (h.y < end && !floor()) h.y += 1;
+      } else h.vy = 0;
+      if (h.kind === 'mine' && !h.fuse && this.alive().some((c) => Math.abs(c.x - h.x) < c.look.size + 8 && Math.abs(c.y - h.y) < 26)) { h.fuse = 0.7; this.sounds.push('click'); }
+      if (h.y > Math.min(this.waterLevel + 10, this.height + 60)) { this.hazards = this.hazards.filter((o) => o !== h); continue; }
+      if (!h.fuse) continue;
+      h.fuse -= dt;
+      if (h.fuse > 0) continue;
+      this.hazards = this.hazards.filter((o) => o !== h);
+      const blast = HAZARD_BLAST[h.kind];
+      this.explode(undefined, h.x, h.y - 10, { ...blast, spec: { ...getItem('dynamite')!.weapon!, knockback: blast.knockback }, isSub: true });
+    }
   }
 
   // ------------------------------------------------------------------ fx
@@ -1153,7 +1213,7 @@ export class Battle {
   /** Old Moss (every 2nd boss turn): a one-hit ward totem rises somewhere on the map; the boss takes 35% damage while it stands. */
   spawnWardTotem(): void {
     if (!this.boss || this.chars.some((c) => c.totem && c.alive)) return;
-    const spots = pickSpawns(this.terrain, this.waterLevel, 100, W - 100, 8, Math.floor(this.rng() * 1e9)).filter((p) => p.y > 0 && p.y < this.waterLevel - 20);
+    const spots = pickSpawns(this.terrain, this.waterLevel, 100, this.width - 100, 8, Math.floor(this.rng() * 1e9)).filter((p) => p.y > 0 && p.y < this.waterLevel - 20);
     const sp = spots[Math.floor(this.rng() * spots.length)];
     if (!sp) return;
     const t = createTotem(this.boss.def, ++this.totemCount, 1);
@@ -1197,12 +1257,12 @@ export class Battle {
   }
 
   private freshTerrain(): TerrainMask {
-    const s = this.setup, bossDef = s.bossId ? BOSSES[s.bossId] : undefined;
-    return generateTerrain({ width: W, height: H, waterLevel: WATER, seed: s.seed, theme: this.theme, layout: bossDef?.layout ?? (['hills', 'canyon', 'islands'] as const)[s.seed % 3] });
+    if (this.map) return mapTerrain(this.map);
+    return generateTerrain({ width: this.width, height: this.height, waterLevel: this.waterStart, seed: this.setup.seed, theme: this.theme, layout: BOSSES[this.setup.bossId!].layout });
   }
 
   // ------------------------------------------------------------------ co-op lockstep
-  private static NOT_STATE = new Set(['setup', 'theme', 'terrain', 'rng', 'ai', 'particles', 'sounds', 'netOut', 'localHeroId', 'aiDebug', 'terrainEvents', 'terrainLog', 'width', 'height', 'boss']);
+  private static NOT_STATE = new Set(['setup', 'theme', 'terrain', 'rng', 'ai', 'particles', 'sounds', 'netOut', 'localHeroId', 'aiDebug', 'terrainEvents', 'terrainLog', 'width', 'height', 'boss', 'map', 'waterStart']);
 
   /** Everything the fight depends on, as plain JSON (co-op: the host sends it when the two games drift apart). */
   saveState(): Record<string, unknown> {
@@ -1236,6 +1296,7 @@ export class Battle {
     const parts: number[] = [this.rngA, this.turnNo, r(this.clock), this.projectiles.length, this.terrainLog.length];
     for (const c of this.chars) parts.push(r(c.x), r(c.y), r(c.hp), c.alive ? 1 : 0, r(c.aimAngle));
     for (const p of this.projectiles) parts.push(r(p.x), r(p.y));
+    for (const h of this.hazards) parts.push(r(h.x), r(h.y), r(h.fuse));
     let h = 0x811c9dc5;
     for (const v of parts) { h ^= v | 0; h = Math.imul(h, 16777619) >>> 0; }
     return h >>> 0;
@@ -1248,7 +1309,7 @@ export class Battle {
     const b = this.char(this.boss.charId)!;
     for (let i = 0; i < n; i++) {
       const m = createMinion(this.boss.def, b.stats.damageMult, ++this.boss.minionCount);
-      const x = clamp(b.x + (i % 2 ? 1 : -1) * (80 + i * 50), 60, W - 60);
+      const x = clamp(b.x + (i % 2 ? 1 : -1) * (80 + i * 50), 60, this.width - 60);
       const gy = findGroundY(this.terrain, x, 0);
       m.x = x; m.y = (gy ?? b.y) - 1; m.grounded = false; m.fallStartY = m.y;
       this.chars.push(m);
@@ -1258,7 +1319,7 @@ export class Battle {
 
   teleport(c: Character): void {
     const hero = this.hero();
-    const sp = pickSpawns(this.terrain, WATER, 100, W - 100, 6, Math.floor(this.rng() * 1e6));
+    const sp = pickSpawns(this.terrain, this.waterStart, 100, this.width - 100, 6, Math.floor(this.rng() * 1e6));
     const far = sp.filter((p) => p.y > 0).sort((a, b) => Math.abs(b.x - (hero?.x ?? 0)) - Math.abs(a.x - (hero?.x ?? 0)))[0];
     if (!far) return;
     this.particlesBurst(c.x, c.y - 15, 16, '#7a4aff', 120, 'smoke');
@@ -1268,15 +1329,15 @@ export class Battle {
 
   /** The water rises for the rest of the fight. */
   flood(amount: number): void {
-    const rise = Math.min(amount, FLOOD_MAX - (WATER - this.waterLevel));
+    const rise = Math.min(amount, FLOOD_MAX - (this.waterStart - this.waterLevel));
     if (rise <= 0) return;
     this.waterLevel -= rise;
-    this.particlesBurst(W / 2, this.waterLevel, 30, '#bfe8ff', 300, 'bubble');
+    this.particlesBurst(this.width / 2, this.waterLevel, 30, '#bfe8ff', 300, 'bubble');
     this.sounds.push('splash');
   }
 
   /** Storm winds for the next round. */
-  gale(turns: number): void { this.galeTurns = turns; this.float(W / 2, 200, 'A GALE RISES', '#bfe8ff', true); }
+  gale(turns: number): void { this.galeTurns = turns; this.float(this.width / 2, 200, 'A GALE RISES', '#bfe8ff', true); }
 
   armorUp(c: Character, value: number): void { this.addStatus(c, { id: 'armored', turns: 2, value }); this.float(c.x, c.y - 60, 'ARMOR UP', '#c0c8d0', true); }
 
