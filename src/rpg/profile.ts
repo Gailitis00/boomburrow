@@ -27,7 +27,7 @@ export function newProfile(): Profile {
     loadout: { mask: null, artifact: null, quickBar: ['bazooka', 'grapple', 'grenade', 'shotgun', 'hunting_rifle', 'wrench'] },
     progress: {},
     settings: { sound: true, debug: false, keys: { ...DEFAULT_KEYS } },
-    stats: { wins: 0, losses: 0, shots: 0, kills: 0, bossKills: 0, damage: 0, crates: 0, ropes: 0, crafted: 0, flawless: 0, bigHits: 0 },
+    stats: { wins: 0, losses: 0, shots: 0, kills: 0, bossKills: 0, damage: 0, crates: 0, ropes: 0, crafted: 0, flawless: 0, bigHits: 0, barrelKills: 0 },
     tokens: freshTokens(Date.now()),
     streak: { wins: 0, lastWin: '' },
   };

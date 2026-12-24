@@ -54,6 +54,7 @@ src/
   physics/projectile.ts   live projectiles: bounce, fuse, homing, swept hits
   physics/character.ts    walking, step-up, slope slide, falling (no fall damage), knockback, water/out KO
   physics/rope.ts         grappling hook: aiming, hook flight, pendulum, corner wrap/unwrap
+  physics/barrel.ts       the rolling oil barrel; barrelSettings.ts has every number of it
   physics/ropeSettings.ts every number of the grappling hook
   terrain/mask.ts         authoritative destructible bitmap (Uint8Array), carve/add circles and custom shapes
   terrain/collision.ts    isSolid, findGroundY, getSurfaceNormal, lineOfSight, circleHitsTerrain
@@ -65,6 +66,7 @@ src/
   data/recipes.ts         Workbench upgrade tree
   data/bosses.ts          boss definitions (rising strength), map nodes, rewards, trophy masks
   game/battle.ts          battle state machine + combat resolution (damage pipeline, statuses, explosions)
+  game/oilBarrels.ts      oil barrels, burning puddles and floating oil
   game/factory.ts         builds hero / bots / bosses / minions from profile and data
   ai/solver.ts            ballistic solver (grid search + refinement) and difficulty spread
   ai/controller.ts        decision scoring and animated plans (attack, heal, shield, move, boss abilities)
@@ -125,6 +127,10 @@ interface Profile { version; level; xp; statPoints; allocated; race; races; achi
 
 **Rope practice.** Settings > Rope practice opens a fixed level (`src/terrain/ropeLevel.ts`) with pillars, a ceiling, gaps, a tunnel and a high ledge, five flags to reach and sliders for the rope's numbers. It costs no token, gives no rewards, and slider changes last until you leave. `?rope` in the URL opens it directly, and `npm run build:rope-test` builds it as one file.
 
+**Oil barrels.** The Oil Barrel (Shop > Special) is a free action: pick it and press Space, and the character puts it down right where they carry it, in front of their feet. The ring on the ground is white where it may stand and red where not. It then stays a rolling body on the map (`src/physics/barrel.ts`): slopes, craters, explosions near it and melee hits move it. Fire (Molotov, burning ground, a burning character) makes it flash for half a second first; bullets and explosions set it off at once, so barrels chain. The burning oil it leaves gives Oiled and Burning (10 damage a turn, 2 turns; other fire hurts an Oiled character 50% more). A barrel that sinks lets its oil float up, and fire lights that too. Every number is in one object, `BARREL_DEFAULTS` in `src/physics/barrelSettings.ts`; the rules are in `src/game/oilBarrels.ts`. Bots shoot barrels that stand near you and step away from the ones beside them. These are not the fixed red barrels that belong to a map.
+
+**Barrel test.** Settings > Barrel test (or `?barrels` in the URL, or `npm run build:barrel-test` for one file) opens a level with a hill, three barrels in a row, floating oil and three dummies that come back when knocked out. It has sliders for the barrel's numbers and a switch that makes the dummies fight back.
+
 **Supply crates.** At the start of a turn there is a small chance (14%, max 2 on the map) that a crate parachutes in. Walk into it to collect crafting materials (scrap, toxin, crystal, rarely a power core). Enemies smash crates they touch, and explosions destroy them. This is the only way to get materials.
 
 **AI.** `solveShot` runs a grid search over angle and power with `simulateFlight` (same physics as real shots), including terrain collision and body hit tests. Blocked arcs end early and score badly, and friendly fire or self-splash is penalised. The best result is then refined locally. A difficulty spread (Gaussian angle and power error) is applied on top: Easy 6°, Medium 2.8°, Hard 1°, Boss 0.6°. The controller scores every option: each weapon against each enemy (expected damage × hit quality × accuracy, plus bonuses for finishing a kill or applying a status), heal or shield when low, repositioning when no clean shot exists or HP is low (with a ledge-safety check), and boss abilities with cooldowns and phase gates. Abilities are summons, armor-lock (−50% damage), heal, teleport, poison rain, and a telegraphed barrage: a red danger zone is marked, then missiles land on the boss's next turn. Turn on the debug overlay (G) to see the AI's predicted path and target.
@@ -147,7 +153,7 @@ interface Profile { version; level; xp; statPoints; allocated; race; races; achi
 
 ## Content
 
-* **Weapons (30):** Close range: Trusty Wrench, War Hammer (35% of the target's health, 60 to 280, and buries them), Knockout Wrench* (much more knockback), Combat Shotgun, Sawed-Off, Dragon's Breath*. Special: Dynamite (dropped at your feet, 3 s fuse, 75 damage), Rock Drill (tunnels for 5 s, steer with W/S, falls if there's no ground under it, unlimited), Frag Grenade, Poison Grenade, Cluster Mortar, Freeze Orb, Shock Orb, Jetpack, Medkit, Bubble Shield, Bunker Kit, Grappling Hook, Toxic Cluster*, Plague Mortar*, Frost Mortar*, Storm Orb*. Long range: Molotov Cocktail (burning ground, 8 HP/s for 5 s), Hunting Rifle (unlimited, 2 shots a turn), Sniper Rifle and Railgun* (ignore 10% armor), Bazooka, Plasma Launcher*, Homing Missile, Airstrike. (* = crafted at the Workbench)
+* **Weapons (31):** Close range: Trusty Wrench, War Hammer (35% of the target's health, 60 to 280, and buries them), Knockout Wrench* (much more knockback), Combat Shotgun, Sawed-Off, Dragon's Breath*. Special: Oil Barrel (place it, then shoot, burn or knock it), Dynamite (dropped at your feet, 3 s fuse, 75 damage), Rock Drill (tunnels for 5 s, steer with W/S, falls if there's no ground under it, unlimited), Frag Grenade, Poison Grenade, Cluster Mortar, Freeze Orb, Shock Orb, Jetpack, Medkit, Bubble Shield, Bunker Kit, Grappling Hook, Toxic Cluster*, Plague Mortar*, Frost Mortar*, Storm Orb*. Long range: Molotov Cocktail (burning ground, 8 HP/s for 5 s), Hunting Rifle (unlimited, 2 shots a turn), Sniper Rifle and Railgun* (ignore 10% armor), Bazooka, Plasma Launcher*, Homing Missile, Airstrike. (* = crafted at the Workbench)
 * **Masks:** Gas Mask, Medic Cap, Tactician Visor, Horned Helm, Storm Crown. Boss trophies (24h): Fizzwick's Goggles, Spirit Feathers, GR-1ND Faceplate, Umbral Hood, Rime Kabuto (Skarn's samurai helmet) and more. The Homing Missile hits up to 60% harder the further it flies.
 * **Artifacts:** Vampire Fang, Heavy Shield, Wind Feather, Thorn Idol, Shadow Eye.
 * **Bosses (15, five per sea on a treasure map):** Dr. Fizzwick, Old Moss, GR-1ND, Nyx, Skarn the Frost Wyrm, Basalt the Living Mountain, Morrow the Storm Raven, Grublord the Bog King, Hollow Whisker the Night Stalker, Gorrak the Deep Driller, Pyraxis the Ember Tyrant, Malgrin the Hex Warlock, AUREX the Gilded Titan, Dr. Morbus the Plague Doctor and Vorr the Abyss Sovereign. Each one is tougher than the last, and from Nyx onwards they teleport back up instead of drowning. Bosses and their minions are the same races players use. Every boss wears its own trophy mask (with its stats) and drops it for 24 hours. Bosses start at level 2.

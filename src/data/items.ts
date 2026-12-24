@@ -4,6 +4,7 @@
  */
 import type { Item, StatBlock, WeaponSpec } from './types';
 import { RECIPES } from './recipes';
+import { BARREL } from '../physics/barrelSettings';
 
 const W = (spec: Partial<WeaponSpec> & Pick<WeaponSpec, 'kind'>): WeaponSpec => ({
   damage: 0, radius: 0, speed: 900, windFactor: 0, gravityFactor: 1, knockback: 200,
@@ -36,6 +37,9 @@ export const ITEMS: Item[] = [
   { id: 'dynamite', name: 'Dynamite', category: 'weapon', subCategory: 'special', cost: { coins: 650 }, requiredLevel: 2, stats: {}, icon: 'weapon', color: '#c8302a',
     description: 'Drop it at your feet, then run: it goes off after 3 seconds for 75 damage.',
     weapon: W({ kind: 'dynamite', damage: 75, radius: 52, speed: 0, knockback: 380, fuseSec: 3, uses: 4, endsTurn: false, fixedPower: true }) },
+  { id: 'oil_barrel', name: 'Oil Barrel', category: 'weapon', subCategory: 'special', cost: { coins: 700 }, requiredLevel: 2, stats: {}, icon: 'weapon', color: '#d2323c',
+    description: 'Put it down in front of you, then still move and attack. Fire, bullets and explosions set it off, and it leaves burning oil for 2 turns. Hit it with a wrench or hammer to send it rolling. It hurts you too!',
+    weapon: W({ kind: 'barrel', damage: BARREL.damage, radius: BARREL.radius, speed: 0, knockback: BARREL.knockback, uses: BARREL.perBattle, startUses: BARREL.perBattle, maxUses: BARREL.perBattle, endsTurn: false, fixedPower: true }) },
   { id: 'drill', name: 'Rock Drill', category: 'weapon', subCategory: 'special', cost: { coins: 1400 }, requiredLevel: 4, stats: {}, icon: 'weapon', color: '#d8a030',
     description: 'Bores a tunnel straight ahead for 5 seconds. Steer up and down with W/S. Unlimited, and it does not end your turn.',
     weapon: W({ kind: 'drill', uses: -1, endsTurn: false, fixedPower: true, amount: 5 }) },
@@ -255,7 +259,7 @@ export const startUses = (it: Item | undefined): number => (it?.weapon?.uses ===
 
 /** Shop prices were too low: weapons x2.5, masks and artifacts x3 (rounded to 10). */
 const PRICE_MULT: Record<string, number> = { weapon: 2.5, mask: 3, artifact: 3 };
-const NEW_PRICED = new Set(['hammer', 'dynamite', 'drill', 'molotov']);
+const NEW_PRICED = new Set(['hammer', 'dynamite', 'drill', 'molotov', 'oil_barrel']);
 for (const it of ITEMS) {
   const m = PRICE_MULT[it.category];
   if (m && it.cost.coins && !NEW_PRICED.has(it.id)) it.cost = { ...it.cost, coins: Math.round((it.cost.coins * m) / 10) * 10 };

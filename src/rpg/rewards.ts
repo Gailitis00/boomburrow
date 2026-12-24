@@ -122,6 +122,7 @@ export function settleBattle(p: Profile, b: Battle, now = Date.now()): Payout {
   p.stats.crates += b.stats.crates;
   p.stats.ropes += b.stats.ropes;
   p.stats.bigHits += b.stats.bigHits;
+  p.stats.barrelKills += b.stats.barrelKills;
   if (b.stats.bossKilled) p.stats.bossKills++;
   if (win && b.stats.damageTaken === 0) p.stats.flawless++;
   if (win && b.setup.nodeId && !coop) {

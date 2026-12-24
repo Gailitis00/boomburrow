@@ -17,7 +17,7 @@ const HIT_DELAY = SWING.lift + SWING.slam;
 const SHOT_TIME = 0.8, IMPACT_TIME = 0.34, BLAST_TIME = 0.55, PUFF_TIME = 0.45, BEAM_TIME = 0.4, FLYOVER_TIME = 2.2;
 /** A throw: the arm swings, stays empty, and takes out the next one. */
 const THROW = { swing: 0.12, empty: 0.7, grow: 0.2 };
-const USE_TIME = 0.8;
+const USE_TIME = 0.8, WRECK_TIME = 1.3;
 const THROW_TIME = THROW.empty + THROW.grow;
 
 interface Look { edge: string; mid: string; core: string; shell?: string; pellet?: [string, string]; fire?: boolean; /** smoke: shade and light */ smoke?: [string, string]; /** fire out of the back too */ back?: boolean; /** how long a bullet's streak is, and how wide */ streak?: [number, number]; beam?: boolean }
@@ -38,6 +38,7 @@ const LOOKS: Record<string, Look> = {
   homing_missile: PLAIN,
   airstrike: PLAIN,
   dynamite: PLAIN,
+  oil_barrel: { edge: '#f2442a', mid: '#ff9a2a', core: '#fff3b0', smoke: ['#2f2542', '#5c4c70'] },
   grenade: PLAIN,
   cluster_mortar: PLAIN,
   poison_grenade: { edge: '#3f9a3c', mid: '#a8f03a', core: '#f4ffc0', smoke: ['#8edb2e', '#d8ff7a'] },
@@ -71,6 +72,8 @@ export class WeaponFx {
   private impacts: Impact[] = [];
   private puffs: Puff[] = [];
   private beams = new Map<number, Beam>();
+  /** pieces of a burst oil barrel */
+  private wrecks: { x: number; y: number; vx: number; vy: number; a: number; spin: number; t: number; kind: number }[] = [];
   private planes: { x: number; y: number; t: number }[] = [];
   /** where each flying thing last left a puff */
   private tails = new Map<number, { x: number; y: number }>();
@@ -86,8 +89,11 @@ export class WeaponFx {
     this.puffs = this.puffs.filter((p) => p.t < PUFF_TIME);
     for (const p of this.planes) p.t += dt;
     this.planes = this.planes.filter((p) => p.t < FLYOVER_TIME);
+    for (const w of this.wrecks) { w.t += dt; w.vy += 760 * dt; w.x += w.vx * dt; w.y += w.vy * dt; w.a += w.spin * dt; }
+    this.wrecks = this.wrecks.filter((w) => w.t < WRECK_TIME);
     this.follow(flying, dt);
     for (const e of events) {
+      if (e.kind === 'impact' && e.weaponId === 'oil_barrel') for (let k = 0; k < 8; k++) { const a = -Math.PI * (0.12 + (0.76 * k) / 7), v = 330 + ((k * 137) % 5) * 55; this.wrecks.push({ x: e.x, y: e.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, a: k * 1.3, spin: (k % 2 ? 1 : -1) * (8 + (k % 3) * 4), t: 0, kind: k % 4 }); }
       if (e.kind === 'impact') this.impacts.push({ x: e.x, y: e.y, r: e.melee ? 19 : e.blast ? e.blast * 0.72 : lookOf(e.weaponId).beam ? 20 : lookOf(e.weaponId).streak ? 14 : 10, blast: !!e.blast, t: e.melee ? -HIT_DELAY : 0, look: lookOf(e.weaponId), seed: this.count++ });
       else if (e.kind === 'flyover') this.planes.push({ x: e.x, y: PLANE_Y, t: 0 });
       else { const c = chars.find((o) => o.id === e.charId); if (c) this.moves.set(c.id, { kind: e.kind, weaponId: e.weaponId, t: 0, aim: c.aimAngle }); }
@@ -164,6 +170,7 @@ export class WeaponFx {
 
   /** Sparks and explosions where something was hit, in the world. */
   drawImpacts(g: G): void {
+    for (const w of this.wrecks) drawWreck(g, w);
     for (const i of this.impacts) {
       if (i.t < 0) continue;
       const t = i.t / (i.blast ? BLAST_TIME : IMPACT_TIME), r = i.r * (0.55 + 0.45 * ease(Math.min(1, t * 2.5))), fade = 1 - part(t, 0.55, 0.45);
@@ -274,6 +281,17 @@ export function drawPellet(g: G, weaponId: string, small = false): void {
 
 /** Outline first, colour on top, so the line stays outside the shape. */
 function paint(g: G, fill: string, line: number): void { g.strokeStyle = INK; g.lineWidth = line; g.stroke(); g.fillStyle = fill; g.fill(); }
+
+/** Bent steel, a rib, the lid or a scrap of the red band. */
+function drawWreck(g: G, w: { x: number; y: number; a: number; t: number; kind: number }): void {
+  g.save(); g.translate(w.x, w.y); g.rotate(w.a); g.lineJoin = 'round'; g.globalAlpha = 1 - part(w.t, WRECK_TIME - 0.3, 0.3);
+  g.beginPath();
+  if (w.kind === 3) g.ellipse(0, 0, 9, 4.5, 0, 0, Math.PI * 2);
+  else for (const [x, y] of [[[-7, -5], [5, -7], [8, 2], [1, 6], [-3, 3], [-8, 5]], [[-10, -2], [0, -4], [10, -1], [9, 3], [0, 1], [-9, 3]], [[-6, -6], [6, -4], [4, 6], [-1, 3], [-6, 5]]][w.kind]) g.lineTo(x, y);
+  g.closePath(); paint(g, ['#6d7499', '#a9b3cf', '#d2323c', '#8d95b8'][w.kind], 4);
+  g.fillStyle = ['#b8c0dc', '#eef2fb', '#ff8a72', '#4d5378'][w.kind]; g.beginPath(); g.ellipse(-1, -1.5, 3.6, 1.6, 0, 0, Math.PI * 2); g.fill();
+  g.restore();
+}
 
 function dot(g: G, x: number, y: number, r: number): void { if (r <= 0) return; g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill(); }
 

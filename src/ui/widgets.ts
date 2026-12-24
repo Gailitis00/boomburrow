@@ -2,6 +2,7 @@
 import type { Item, StatBlock } from '../data/types';
 import { h } from './dom';
 import { iconURL } from '../render/icons';
+import { BARREL } from '../physics/barrelSettings';
 
 export const STAT_LABEL: Record<string, string> = {
   maxHp: 'HP', hp: 'HP', armor: 'Armor', damageMult: 'Damage', damage: 'Damage', critChance: 'Crit', mobility: 'Mobility',
@@ -53,6 +54,7 @@ export function damageText(it: Item): string {
     case 'grapple': case 'jetpack': case 'bunker': case 'drill': return 'No damage';
     default: break;
   }
+  if (w.kind === 'barrel') return `${BARREL.damage} + burning oil ${BARREL.burnDamage}/turn for ${BARREL.burnTurns} turns`;
   const parts: string[] = [];
   if (w.kind === 'pellets') parts.push(`${w.damage} × ${w.count ?? 1} pellets (${w.damage * (w.count ?? 1)} if all hit)`);
   else if (w.kind === 'airstrike') parts.push(`${w.count ?? 5} bombs × ${w.damage}`);

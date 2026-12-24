@@ -13,14 +13,14 @@ import { BattleAnimator } from './battleAnim';
 
 const INK = '#2a1a2e', AIMS = [60, 30, 0, -30];
 const GROUPS: [string, string[]][] = [
-  ['Special', ['grenade', 'grapple', 'bunker', 'dynamite', 'drill', 'cluster_mortar', 'freeze_orb', 'shock_orb', 'jetpack', 'bubble_shield', 'medkit', 'poison_grenade', 'toxic_cluster', 'plague_mortar', 'frost_mortar', 'storm_orb']],
+  ['Special', ['grenade', 'grapple', 'bunker', 'dynamite', 'oil_barrel', 'drill', 'cluster_mortar', 'freeze_orb', 'shock_orb', 'jetpack', 'bubble_shield', 'medkit', 'poison_grenade', 'toxic_cluster', 'plague_mortar', 'frost_mortar', 'storm_orb']],
   ['Long range', ['bazooka', 'hunting_rifle', 'sniper', 'molotov', 'homing_missile', 'airstrike', 'plasma_bazooka', 'railgun']],
   ['Close range', ['wrench', 'heavy_wrench', 'shotgun', 'sawed_off', 'dragon_shotgun', 'hammer']],
 ];
 const kindOf = (id: string) => getItem(id)!.weapon!.kind;
 const isMelee = (id: string) => kindOf(id) === 'melee' || kindOf(id) === 'hammer';
 /** Used on yourself: nobody to hit. */
-const isSelf = (id: string) => ['jetpack', 'heal', 'shield', 'bunker', 'drill'].includes(kindOf(id));
+const isSelf = (id: string) => ['jetpack', 'heal', 'shield', 'bunker', 'drill', 'barrel'].includes(kindOf(id));
 const isLobbed = (id: string) => ['molotov', 'grenade', 'mortar'].includes(kindOf(id));
 /** Aim when shooting at the target, in degrees. Anything not listed shoots almost straight. */
 const LOB: Record<string, number> = { grapple: 12, homing_missile: 40, airstrike: 20, bazooka: 9, plasma_bazooka: 9 };
@@ -79,7 +79,7 @@ function useWeapon(s: Stage): void {
     return;
   }
   s.used = 0;
-  if (isSelf(s.id)) { if (spec.kind !== 'jetpack' && spec.kind !== 'drill') s.events.push({ kind: 'use', charId: c.id, weaponId: s.id }); return; }
+  if (isSelf(s.id)) { if (spec.kind !== 'jetpack' && spec.kind !== 'drill') s.events.push({ kind: spec.kind === 'barrel' ? 'throw' : 'use', charId: c.id, weaponId: s.id }); return; }
   if (spec.kind === 'grapple') return;
   const thrown = isLobbed(s.id) || ['homing', 'airstrike', 'dynamite'].includes(spec.kind);
   s.events.push({ kind: thrown ? 'throw' : 'shot', charId: c.id, weaponId: s.id });

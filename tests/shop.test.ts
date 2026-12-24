@@ -39,7 +39,7 @@ describe('shop screen', () => {
   it('has 3 items on a shelf and scrolls the rest', () => {
     expect(PER_SHELF).toBe(3);
     expect(['close_range', 'long_range', 'mask', 'artifact'].map((t) => shelfColumns(itemsFor(t as ShopTab).length))).toEqual([3, 3, 3, 3]);
-    expect(shelfColumns(itemsFor('special').length)).toBe(6);
+    expect(shelfColumns(itemsFor('special').length)).toBe(7);
   });
   it('sells the same items as before, cheapest first', () => {
     expect(itemsFor('close_range').map((i) => i.id)).toEqual(['wrench', 'shotgun', 'sawed_off', 'hammer']);

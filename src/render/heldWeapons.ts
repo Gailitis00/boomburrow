@@ -14,13 +14,18 @@ export const GRIP = { x: 0.42, y: 0.34 };
 
 interface HeldArt { size: number; thrown: boolean; level: boolean; x: number; y: number; w: number; h: number; end: { x: number; y: number }; svg: string; sizes?: HTMLCanvasElement[]; loading?: boolean }
 const ART = new Map<string, HeldArt>(), SHOTS = new Map<string, HeldArt>(), EMPTY = new Map<string, HeldArt>();
-for (const [path, svg] of Object.entries(SVGS)) {
-  const [id, use] = path.split('/').pop()!.split('.');
+function read(svg: string, sizeFrom: string): HeldArt {
   const nums = (name: string) => (svg.match(new RegExp(`${name}="([^"]+)"`))?.[1] ?? '').split(/[ ,]+/).map(Number);
   const [x, y, w, h] = nums('viewBox'), [ex, ey] = svg.includes('data-muzzle') ? nums('data-muzzle') : nums('data-tip');
-  // a projectile's size is its length in the world
-  (use === 'match' ? ART : use === 'shot' ? SHOTS : EMPTY).set(id, { size: nums(use === 'shot' ? 'data-length' : 'data-size')[0] || 1, thrown: svg.includes('data-thrown'), level: svg.includes('data-level'), x, y, w, h, end: { x: ex, y: ey }, svg });
+  return { size: nums(sizeFrom)[0] || 1, thrown: svg.includes('data-thrown'), level: svg.includes('data-level'), x, y, w, h, end: { x: ex, y: ey }, svg };
 }
+// a projectile's size is its length in the world
+for (const [path, svg] of Object.entries(SVGS)) {
+  const [id, use] = path.split('/').pop()!.split('.');
+  (use === 'match' ? ART : use === 'shot' ? SHOTS : EMPTY).set(id, read(svg, use === 'shot' ? 'data-length' : 'data-size'));
+}
+/** The Oil Barrel standing on the map: src/assets/barrel/<state>.svg, also made by tools/weapons/build.mjs. */
+const BARRELS = new Map(Object.entries(import.meta.glob<string>('../assets/barrel/*.svg', { eager: true, query: '?raw', import: 'default' })).map(([path, svg]) => [path.split('/').pop()!.replace('.svg', ''), read(svg, 'data-length')]));
 
 export const hasHeldArt = (id: string): boolean => ART.has(id);
 /** The thing itself leaves the hand when it is used. */
@@ -54,7 +59,7 @@ function load(a: HeldArt): void {
 }
 
 /** Load the pictures before the first fight, so a weapon never changes its look in the player's hand. */
-export function preloadHeldWeapons(): void { for (const m of [ART, SHOTS, EMPTY]) for (const a of m.values()) if (!a.loading) load(a); }
+export function preloadHeldWeapons(): void { for (const m of [ART, SHOTS, EMPTY, BARRELS]) for (const a of m.values()) if (!a.loading) load(a); }
 
 /** Draw a weapon with its grip at 0,0. Returns false when it has no picture (yet). */
 export function drawHeldArt(g: CanvasRenderingContext2D, id: string, s: number, empty = false): boolean {
@@ -71,8 +76,10 @@ export function drawLoose(g: CanvasRenderingContext2D, id: string, s: number, dy
   g.restore(); return drawn;
 }
 /** Draw what a weapon fires, centred on 0,0 and flying right. */
-export function drawShotArt(g: CanvasRenderingContext2D, id: string): boolean {
-  const a = SHOTS.get(id);
+export const drawShotArt = (g: CanvasRenderingContext2D, id: string): boolean => drawCentred(g, SHOTS.get(id));
+/** An oil barrel in one of its states, centred on 0,0. */
+export const drawBarrelArt = (g: CanvasRenderingContext2D, state: 'normal' | 'leaking' | 'hot'): boolean => drawCentred(g, BARRELS.get(state));
+function drawCentred(g: CanvasRenderingContext2D, a: HeldArt | undefined): boolean {
   if (!a) return false;
   const k = a.size / a.w;
   g.save(); g.translate(-(a.x + a.w / 2) * k, -(a.y + a.h / 2) * k);

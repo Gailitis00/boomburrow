@@ -100,6 +100,11 @@ export class Synth {
       case 'rope_thunk': this.tone(150, 0.16, 'triangle', 0.6, 55); this.noise(0.07, 0.7, 900); this.tone(1250, 0.12, 'triangle', 0.1, 1100, 0.01); break;
       case 'rope_creak': [0, 0.05, 0.11, 0.18].forEach((d, i) => this.tone(120 + i * 22 + Math.random() * 25, 0.06, 'sawtooth', 0.07, 95 + i * 20, d)); break;
       case 'rope_whoosh': this.sweep(0.45, 0.55, 500, 2600); break;
+      case 'barrel_place': this.tone(95, 0.22, 'triangle', 0.7, 48); this.noise(0.09, 0.8, 700); this.tone(310, 0.3, 'triangle', 0.16, 270, 0.02); this.tone(523, 0.22, 'sine', 0.07, 500, 0.02); break;
+      case 'barrel_ping': this.tone(2350, 0.4, 'triangle', 0.24, 2250); this.tone(3710, 0.26, 'sine', 0.13, 3600); this.noise(0.03, 0.5, 8000); break;
+      case 'barrel_clang': this.tone(240, 0.3, 'triangle', 0.34, 205); this.tone(655, 0.22, 'triangle', 0.14, 610); this.noise(0.06, 0.45, 2200); break;
+      case 'barrel_whoosh': this.sweep(0.5, 0.8, 260, 1500); break;
+      case 'barrel_boom': this.sweep(0.3, 0.9, 400, 2600); this.noise(1.1, 1, 520, 0.05); this.tone(75, 0.75, 'sine', 0.8, 26, 0.05); this.noise(0.25, 0.5, 3200, 0.05); [0.28, 0.41, 0.57].forEach((d, i) => this.tone(900 - i * 190, 0.12, 'triangle', 0.08, 700 - i * 170, d)); break;
       case 'bounce': this.tone(180, 0.06, 'sine', 0.15); break;
       case 'phase': this.tone(110, 0.8, 'sawtooth', 0.25, 55); break;
       case 'win': [523, 659, 784, 1046].forEach((f, i) => this.tone(f, 0.3, 'triangle', 0.25, undefined, i * 0.12)); break;

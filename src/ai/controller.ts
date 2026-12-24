@@ -9,6 +9,8 @@ import { FLOOD_MAX, hammerDamage, poisonResist, type Battle } from '../game/batt
 import { applySpread, AIM_SPREAD, solveShot, type Solution } from './solver';
 import { findGroundY } from '../terrain/collision';
 import { clamp } from '../math/vec';
+import { barrelAt, chainDamage, chainOf } from '../game/oilBarrels';
+import { BARREL } from '../physics/barrelSettings';
 
 type Step =
   | { t: 'wait'; s: number }
@@ -21,7 +23,7 @@ type Step =
   | { t: 'ability'; ability: BossAbility }
   | { t: 'end' };
 
-export interface Option { kind: string; score: number; weaponId?: string; ability?: BossAbility; sol?: Solution; target?: Character; note: string }
+export interface Option { kind: string; score: number; weaponId?: string; ability?: BossAbility; sol?: Solution; target?: Character; /** where to walk */ toX?: number; note: string }
 
 export class BotController {
   private b: Battle;
@@ -126,10 +128,15 @@ export class BotController {
     this.steps.shift();
     if (!best) { this.steps = [{ t: 'end' }]; return; }
 
+    if (best.kind === 'avoid' && best.toX !== undefined) {
+      this.moved = true;
+      this.steps = [{ t: 'move', toX: best.toX, maxS: 3 }, { t: 'wait', s: 0.3 }, { t: 'aimSolve' }];
+      return;
+    }
     if (best.kind === 'reposition' && best.target) {
       this.moved = true;
       const dir = best.target.x > c.x ? 1 : -1;
-      const toX = clamp(c.x + dir * 200, 30, this.b.width - 30);
+      const toX = this.shortOfBarrels(c, clamp(c.x + dir * 200, 30, this.b.width - 30));
       this.steps = [{ t: 'move', toX, maxS: 3.5 }, { t: 'wait', s: 0.3 }, { t: 'aimSolve' }];
       return;
     }
@@ -137,7 +144,7 @@ export class BotController {
       this.moved = true;
       const enemy = this.b.enemiesOf(c)[0];
       const dir = enemy && enemy.x > c.x ? -1 : 1;
-      this.steps = [{ t: 'move', toX: clamp(c.x + dir * 150, 30, this.b.width - 30), maxS: 3 }, { t: 'wait', s: 0.3 }, { t: 'aimSolve' }];
+      this.steps = [{ t: 'move', toX: this.shortOfBarrels(c, clamp(c.x + dir * 150, 30, this.b.width - 30)), maxS: 3 }, { t: 'wait', s: 0.3 }, { t: 'aimSolve' }];
       return;
     }
     if (best.kind === 'ability' && best.ability) {
@@ -168,6 +175,43 @@ export class BotController {
     this.steps = [{ t: 'end' }];
   }
 
+  /** How close to an oil barrel is too close. */
+  private danger = (c: Character) => BARREL.radius + c.look.size + 12;
+
+  /** Stop a walk before it ends next to an oil barrel. */
+  private shortOfBarrels(c: Character, toX: number): number {
+    const dir = Math.sign(toX - c.x), near = this.danger(c);
+    for (const o of this.b.barrels) if (Math.abs(o.y - c.y) < 120 && (o.x - c.x) * dir > 0 && Math.abs(toX - o.x) < near) toX = dir > 0 ? Math.max(c.x, Math.min(toX, o.x - near)) : Math.min(c.x, Math.max(toX, o.x + near));
+    return toX;
+  }
+
+  /** A place to walk to, away from the oil barrels beside `c`; undefined when it is safe or there is nowhere to go. */
+  private awayFromBarrels(c: Character): number | undefined {
+    const b = this.b, near = this.danger(c), all = b.barrels;
+    const risk = (x: number, y: number) => all.reduce((s, o) => s + Math.max(0, near - Math.hypot(o.x - x, o.y - (y - c.look.size))), 0);
+    const now = risk(c.x, c.y);
+    if (!now) return undefined;
+    let best: number | undefined, least = now * 0.6;
+    for (const dir of [-1, 1]) {
+      let y = c.y;
+      for (let d = 10; d <= 220; d += 10) {
+        const x = c.x + dir * d, gy = findGroundY(b.terrain, x, y - 14);
+        if (x < 30 || x > b.width - 30 || gy === null || gy < y - 12 || gy > y + 60 || gy > b.waterLevel - 30) break; // a wall, a drop or water
+        y = gy;
+        const r = risk(x, y) + d * 0.02; // the nearest of the safe places
+        if (r < least) { least = r; best = x; }
+      }
+    }
+    return best;
+  }
+
+  /** Damage to enemies minus harm to its own side when this chain of barrels goes up. */
+  private worth(c: Character, chain: ReturnType<typeof chainOf>): number {
+    const b = this.b, foes = b.enemiesOf(c).reduce((s, t) => s + Math.min(t.hp, chainDamage(chain, t)), 0);
+    const own = b.alive(c.team).reduce((s, t) => s + chainDamage(chain, t) * (t === c ? 2 : 1), 0);
+    return foes - own * 1.5;
+  }
+
   scoreOptions(c: Character): Option[] {
     const b = this.b;
     const out: Option[] = [];
@@ -175,6 +219,14 @@ export class BotController {
     if (!enemies.length) return out;
     const hpFrac = c.hp / c.stats.maxHp;
     const cy = c.y - c.look.size;
+
+    // --- first of all: not next to an oil barrel
+    if (!this.moved && b.shotsThisTurn === 0 && b.barrels.length) {
+      const toX = this.awayFromBarrels(c);
+      if (toX !== undefined) return [{ kind: 'avoid', toX, score: 100, note: 'step away from a barrel' }];
+    }
+    // barrels worth shooting
+    const barrels = b.barrels.map((o) => ({ o, worth: this.worth(c, chainOf(b, o)) }));
 
     // --- attacks: every usable weapon vs every enemy
     for (const id of c.quickBar) {
@@ -203,6 +255,8 @@ export class BotController {
             fromX: c.x, fromY: cy, targetX: t.x, targetY: ty, spec, wind: b.wind, isSolid: b.isSolid, bounds: b.bounds(),
             muzzle: c.look.size + 8,
             bodyAt: (x, y) => {
+              const o = barrelAt(b, x, y);
+              if (o) return (barrels.find((q) => q.o === o)?.worth ?? 0) < 0 ? 'friend' : null; // would hurt its own side
               for (const o of b.alive()) {
                 if (Math.hypot(o.x - x, o.y - o.look.size - y) < o.look.size) return o.id === t.id ? 'target' : o.id === c.id ? 'self' : o.team === c.team ? 'friend' : 'target';
               }
@@ -225,6 +279,23 @@ export class BotController {
         const finish = t.hp <= expected * c.stats.damageMult ? 25 : 0;
         const ammoCost = ammo === -1 ? 0 : 4;
         out.push({ kind: 'attack', score: expected * c.stats.damageMult + finish - ammoCost, weaponId: id, sol: sol ?? undefined, target: t, note: `${it.name} -> ${t.name}` });
+      }
+      // --- or a barrel standing near an enemy
+      if (!['bullet', 'pellets', 'rocket', 'mortar', 'molotov'].includes(spec.kind) || spec.gasOnly) continue;
+      for (const { o, worth } of barrels) {
+        if (worth < 12 || (spec.kind === 'pellets' && Math.hypot(o.x - c.x, o.y - cy) > 380)) continue;
+        const sol = solveShot({
+          fromX: c.x, fromY: cy, targetX: o.x, targetY: o.y, spec, wind: b.wind, isSolid: b.isSolid, bounds: b.bounds(), muzzle: c.look.size + 8,
+          bodyAt: (x, y) => {
+            if (barrelAt(b, x, y) === o) return 'target';
+            const who = b.alive().find((q) => Math.hypot(q.x - x, q.y - q.look.size - y) < q.look.size);
+            return !who ? null : who === c ? 'self' : 'friend';
+          },
+        });
+        const reach = spec.radius + BARREL.size, hitQ = sol.miss <= 0 ? 1 : sol.miss < reach ? 0.7 : 0;
+        if (!hitQ || sol.score < -500) continue;
+        const accuracy = { easy: 0.55, medium: 0.75, hard: 0.9, boss: 0.95 }[c.ai?.difficulty ?? 'medium'];
+        out.push({ kind: 'attack', score: worth * hitQ * accuracy * c.stats.damageMult - (ammo === -1 ? 0 : 4), weaponId: id, sol, note: `${it.name} -> barrel` });
       }
     }
 
