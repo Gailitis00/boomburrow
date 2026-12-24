@@ -20,6 +20,9 @@ import { uiPic } from './workbenchParts';
 import bannerVictory from '../assets/results/banner-victory.svg?raw';
 import bannerDefeat from '../assets/results/banner-defeat.svg?raw';
 import raysUrl from '../assets/results/rays.svg?url';
+import coinsUrl from '../assets/results/coins.svg?url';
+import xpUrl from '../assets/results/xp.svg?url';
+import gemsUrl from '../assets/results/gems.svg?url';
 import starUrl from '../assets/results/star.svg?url';
 import noStarUrl from '../assets/results/star-empty.svg?url';
 
@@ -29,11 +32,17 @@ const ABOVE = 270, ABOVE_LOW = 150, LOW_SCREEN = 620;
 /** The canvases, in window units: the character's, and the one for confetti and flying coins. */
 const HERO = { x: 80, y: -300, w: 480, h: 370, feet: -40, scale: 0.8 };
 const FX = { x: -200, y: -300, w: 1040, h: 790 };
-/** more rewards than this take two rows */
-const ONE_ROW = 5;
 const INK = '#2a1a2e';
 /** pixels per window unit on the canvases */
 const SHARP = () => Math.min(3, Math.max(1, window.devicePixelRatio || 1));
+
+/** How each currency looks, flies and sounds. `pieces` is the most that fly in. */
+const MONEY = {
+  coins: { name: 'Coins', pic: coinsUrl, light: '#ffe45c', pieces: 16, tick: 'coin-tick', land: 'coins-land', rate: 1 },
+  xp: { name: 'XP', pic: xpUrl, light: '#8fdcff', pieces: 12, tick: 'xp-tick', land: 'xp-land', rate: 1.25 },
+  gems: { name: 'Gems', pic: gemsUrl, light: '#ffb3c4', pieces: 8, tick: 'gem-tick', land: 'gems-land', rate: 1.5 },
+} as const;
+type Currency = keyof typeof MONEY;
 
 const fmt = (n: number) => Math.round(n).toLocaleString('en-US');
 const img = (cls: string, src: string) => h('img', { class: cls, src, alt: '', draggable: 'false' });
@@ -51,7 +60,8 @@ export interface ResultsOptions {
 }
 export interface ResultsView { root: HTMLElement; main: Timeline; frame: (dt: number) => void; close: () => void }
 
-interface Flight { at: number; secs: number; from: { x: number; y: number }; to: { x: number; y: number }; bend: number; xp: boolean }
+interface Flight { at: number; secs: number; from: { x: number; y: number }; to: { x: number; y: number }; bend: number; kind: Currency }
+interface Burst { at: number; x: number; y: number; color: string; big: boolean; turn: number }
 
 export function showResults(o: ResultsOptions): ResultsView {
   const r = o.result, calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -81,44 +91,55 @@ export function showResults(o: ResultsOptions): ResultsView {
   /** A thing is stamped on from above: big first, then flat on the paper. */
   const stampOn = (el: HTMLElement, at: number, tilt: number) => main.add(at, 0.24, linear, (u) => { el.style.opacity = String(Math.min(1, u * 4)); scale(el, 1 + 1.3 * (1 - outBack(u)), `rotate(${tilt}deg)`); });
 
-  // the rewards stand in the middle: coins, XP, then what else was won
+  // what else was won: small tiles in one row under the currencies
   interface Tile { el: HTMLElement; wish: number }
   const tiles: Tile[] = [];
   const tile = (cls: string, pic: HTMLElement, value: string, label: string, wish: number) => {
-    const number = h('b', {}, value), el = h('div', { class: `rs-tile ${cls}`, title: label }, pic, number, h('small', {}, label));
+    const el = h('div', { class: `rs-tile ${cls}`, title: label }, pic, h('b', {}, value), h('small', {}, label));
     tiles.push({ el, wish });
-    return { el, number };
+    return el;
   };
   const itemTile = (id: string, value: string, wish = 104) => { const it = getItem(id)!; return tile(it.category, img('', iconURL(it, 128)), value, it.name, wish); };
-  /** One centred row of big tiles, or two rows of smaller ones when there are many. */
   const placeTiles = () => {
-    const two = tiles.length > ONE_ROW, first = two ? Math.ceil(tiles.length / 2) : tiles.length, height = two ? 84 : 118, gap = two ? 9 : 12;
-    win.classList.toggle('two', two);
-    [tiles.slice(0, first), tiles.slice(first)].forEach((row, i) => {
-      const wish = row.reduce((n, t) => n + t.wish, 0), k = Math.min(1, (552 - gap * (row.length - 1)) / wish);
-      let x = 320 - (wish * k + gap * (row.length - 1)) / 2;
-      for (const t of row) { put(t.el, x, (two ? 134 : r.win ? 162 : 146) + i * (height + gap), t.wish * k, height); x += t.wish * k + gap; }
+    const gap = 9, wish = tiles.reduce((n, t) => n + t.wish, 0), k = Math.min(1, (552 - gap * (tiles.length - 1)) / wish);
+    let x = 320 - (wish * k + gap * (tiles.length - 1)) / 2;
+    for (const t of tiles) { put(t.el, x, 241, t.wish * k, 76); x += t.wish * k + gap; }
+  };
+
+  // the currencies: big plaques that get filled by what flies in
+  const money = (['coins', 'xp', 'gems'] as const).filter((kind) => kind !== 'gems' || r.gems > 0).map((kind) => {
+    const icon = img('', MONEY[kind].pic), number = h('b', {}, '+0'), flash = h('i', { class: 'rs-flash' });
+    const el = h('div', { class: `rs-money ${kind} ${r[kind] > 999 ? 'long' : ''}`, title: MONEY[kind].name }, h('i', { class: 'rs-shine' }), flash, h('span', { class: 'rs-pile' }, icon), h('div', {}, number, h('small', {}, MONEY[kind].name)));
+    return { kind, amount: r[kind], el, icon, number, flash, at: { x: 0, y: 0 } };
+  });
+  type Money = (typeof money)[number];
+  /** One centred row, larger when there is nothing under it. Its sizes are in em. */
+  const placeMoney = () => {
+    const alone = !tiles.length, em = !alone ? 10 : money.length > 2 ? 10.4 : 13, w = 17 * em, gap = 1.5 * em, y = !alone ? 143 : r.win ? 176 : 150;
+    // the pile hangs over the left edge, so the row is centred with it
+    let x = 320 + 0.5 * em - (w * money.length + gap * (money.length - 1)) / 2;
+    for (const m of money) { put(m.el, x, y, w, 8.2 * em).style.fontSize = `${em}px`; m.at = { x: x + 3 * em, y: y + 3.8 * em }; x += w + gap; }
+  };
+
+  /** Sparks, and a ring for the last one, where currency lands. */
+  const bursts: Burst[] = [];
+  const burst = (m: Money, big: boolean) => { if (!calm) bursts.push({ at: time, x: m.at.x, y: m.at.y, color: MONEY[m.kind].light, big, turn: bursts.length * 2.4 }); };
+  /** A currency flies in piece by piece, each piece knocks the pile, and the full amount lands with a punch. Returns when it lands. */
+  const collect = (m: Money, at: number, froms: { x: number; y: number }[]): number => {
+    const look = MONEY[m.kind], n = Math.max(1, Math.min(look.pieces, m.amount)), gap = 0.42 / look.pieces, first = at + 0.36, last = first + gap * (n - 1), secs = Math.max(0.12, last - first);
+    for (let i = 0; i < n; i++) {
+      flights.push({ at: at + i * gap, secs: 0.36, from: froms[i % froms.length], to: m.at, bend: ((i * 37) % 11 - 5) * 16, kind: m.kind });
+      main.cue(first + i * gap, () => { resultSound(look.tick, 0.5, 0.8 + (0.9 * i) / n); if (i % 3 === 0) burst(m, false); });
+    }
+    main.cue(at, () => resultSound('coin-fly', 0.8, look.rate));
+    main.add(first, secs, linear, (u) => { if (u > 0) m.number.textContent = `+${fmt(m.amount * u)}`; if (u < 1) scale(m.icon, 1 + 0.1 * Math.abs(Math.sin(u * n * 1.6))); });
+    main.add(first + secs, 0.34, linear, (u) => {
+      if (u <= 0) return;
+      const k = Math.sin(Math.PI * Math.sqrt(u)) * (1 - u * 0.5);
+      scale(m.icon, 1 + 0.34 * k, `rotate(${-10 * k}deg)`); scale(m.number, 1 + 0.25 * k); m.flash.style.opacity = String(0.5 * (1 - u));
     });
-  };
-  const middle = (el: HTMLElement) => ({ x: parseFloat(el.style.left) + parseFloat(el.style.width) / 2, y: parseFloat(el.style.top) + parseFloat(el.style.height) * 0.32 });
-
-  const counter = (cls: string, icon: HTMLElement, label: string) => {
-    const { el, number } = tile(cls, icon, '+0', label, r.win ? 124 : 160);
-    const bump = (at: number) => main.add(at, 0.24, linear, (u) => scale(el, 1 + 0.14 * Math.sin(Math.PI * u) * (1 - u * 0.4)));
-    /** Count up from 0, ticking higher and higher. */
-    const count = (at: number, secs: number, to: number, sound: 'coin-tick' | 'xp-tick') => {
-      main.add(at, secs, outCubic, (u) => { if (u > 0) number.textContent = `+${fmt(to * u)}`; });
-      const ticks = Math.min(Math.round(secs / 0.045), Math.max(1, to));
-      for (let i = 0; i < ticks; i++) main.cue(at + (secs * i) / ticks, () => resultSound(sound, 0.5, 0.8 + (0.9 * i) / ticks));
-    };
-    return { el, bump, count };
-  };
-  const coins = counter('coins', uiPic('ui-coin', ''), 'Coins');
-  const xp = counter('xp', h('i', { class: 'rs-xp' }, 'XP'), 'XP');
-
-  /** Coins or XP fly along an arc from some places to a box. */
-  const fly = (at: number, froms: { x: number; y: number }[], to: { x: number; y: number }, n: number, isXp: boolean) => {
-    for (let i = 0; i < n; i++) flights.push({ at: at + i * 0.028, secs: 0.36, from: froms[i % froms.length], to, bend: ((i * 37) % 11 - 5) * 14, xp: isXp });
+    main.cue(first + secs, () => { resultSound(look.land, 0.8); burst(m, true); });
+    return first + secs;
   };
 
   // ---------------------------------------------------------------- buttons
@@ -146,17 +167,10 @@ export function showResults(o: ResultsOptions): ResultsView {
   /** the clock of the character, which starts later than the window's */
   const heroAt = r.win ? 0.4 : 0.35;
 
-  /** Coins, then XP, fly from somewhere into their tiles and count up. Returns when they are done. */
+  /** The currencies one after another. Returns when the last one has landed. */
   function countUp(t: number, from: { x: number; y: number }[]): number {
-    pop(coins.el, t - 0.2); pop(xp.el, t - 0.14);
-    fly(t, from, middle(coins.el), 11, false);
-    main.cue(t, () => resultSound('coin-fly', 0.8));
-    coins.count(t + 0.3, 0.42, r.coins, 'coin-tick'); coins.bump(t + 0.7);
-    t += 0.46;
-    fly(t, from, middle(xp.el), 9, true);
-    main.cue(t, () => resultSound('coin-fly', 0.6, 1.25));
-    xp.count(t + 0.3, 0.32, r.xp, 'xp-tick'); xp.bump(t + 0.6);
-    return t + 0.6;
+    money.forEach((m, i) => { pop(m.el, t - 0.2 + i * 0.06); t = collect(m, t, from) - 0.18; });
+    return t + 0.36;
   }
 
   function victory(): void {
@@ -179,11 +193,10 @@ export function showResults(o: ResultsOptions): ResultsView {
 
     // rewards
     const loot: HTMLElement[] = [];
-    if (r.gems) loot.push(tile('gems', uiPic('ui-gem', ''), `+${r.gems}`, 'Gems', 104).el);
-    for (const [id, n] of Object.entries(r.materials)) loot.push(itemTile(id, `+${n}`).el);
-    if (r.exclusive) loot.push(itemTile(r.exclusive, 'NEW!', 120).el);
-    if (r.mask) loot.push(itemTile(r.mask.id, `${r.mask.hours}h`, 120).el);
-    placeTiles();
+    for (const [id, n] of Object.entries(r.materials)) loot.push(itemTile(id, `+${n}`));
+    if (r.exclusive) loot.push(itemTile(r.exclusive, 'NEW!', 140));
+    if (r.mask) loot.push(itemTile(r.mask.id, `${r.mask.hours}h`, 140));
+    placeTiles(); placeMoney();
     t = countUp(t, starAt.filter((_s, i) => r.stars[i].earned));
     loot.forEach((el, i) => { pop(el, t - 0.1 + i * 0.08); main.cue(t - 0.1 + i * 0.08, () => resultSound('loot', 0.8, 1 + i * 0.08)); });
     t += loot.length * 0.08;
@@ -194,7 +207,7 @@ export function showResults(o: ResultsOptions): ResultsView {
   function defeat(): void {
     bannerIn(0);
     main.cue(heroAt + 0.35, () => resultSound('dizzy', 0.6));
-    placeTiles();
+    placeMoney();
     const t = countUp(0.95, [{ x: 320, y: 60 }]);
     buttonRow(o.rematch ? [['main revenge', 'REVENGE', true], ['side', 'BACK TO HUB', false]] : [['main', 'BACK TO HUB', false]], 326, 58, t);
   }
@@ -203,7 +216,7 @@ export function showResults(o: ResultsOptions): ResultsView {
 
   // ---------------------------------------------------------------- canvases
   const pieces = r.win && !calm ? confetti() : [];
-  const coinPic = new Image(); coinPic.src = (uiPic('ui-coin') as HTMLImageElement).src;
+  const coinPic = uiPic('ui-coin'), gemPic = uiPic('ui-gem');
 
   function drawHero(): void {
     const t = time - heroAt;
@@ -232,15 +245,39 @@ export function showResults(o: ResultsOptions): ResultsView {
       fg.fillStyle = p.color; fg.fillRect(-p.size / 2, -p.size * 0.32, p.size, p.size * 0.64); fg.lineWidth = 2; fg.strokeStyle = INK; fg.strokeRect(-p.size / 2, -p.size * 0.32, p.size, p.size * 0.64);
       fg.restore();
     }
+    drawBursts();
     if (main.finished) return;
     for (const f of flights) {
       const t = main.t - f.at;
       if (t < 0 || t > f.secs) continue;
       const u = inOutSine(t / f.secs), v = 1 - u, mx = (f.from.x + f.to.x) / 2 + f.bend, my = Math.min(f.from.y, f.to.y) - 24 + Math.abs(f.bend) * 0.3;
-      const s = 24 * Math.min(1, t / 0.08) * (1 - 0.25 * u);
+      const s = 30 * Math.min(1, t / 0.08) * (1 - 0.25 * u);
       fg.save(); fg.translate(v * v * f.from.x + 2 * v * u * mx + u * u * f.to.x, v * v * f.from.y + 2 * v * u * my + u * u * f.to.y);
-      if (f.xp) { fg.beginPath(); fg.arc(0, 0, s * 0.42, 0, Math.PI * 2); fg.lineWidth = 5; fg.strokeStyle = INK; fg.stroke(); fg.fillStyle = '#4aa3ea'; fg.fill(); fg.beginPath(); fg.arc(-s * 0.13, -s * 0.13, s * 0.13, 0, Math.PI * 2); fg.fillStyle = '#e4f6ff'; fg.fill(); }
-      else if (coinPic.complete) fg.drawImage(coinPic, -s / 2, -s / 2, s, s);
+      if (f.kind === 'xp') { fg.beginPath(); fg.arc(0, 0, s * 0.42, 0, Math.PI * 2); fg.lineWidth = 5; fg.strokeStyle = INK; fg.stroke(); fg.fillStyle = '#4aa3ea'; fg.fill(); fg.beginPath(); fg.arc(-s * 0.13, -s * 0.13, s * 0.13, 0, Math.PI * 2); fg.fillStyle = '#e4f6ff'; fg.fill(); }
+      else {
+        const pic = f.kind === 'gems' ? gemPic : coinPic;
+        // coins flip as they fly
+        if (f.kind === 'coins') fg.scale(Math.max(0.25, Math.abs(Math.cos(t * 13 + f.bend))), 1);
+        if (pic.complete) fg.drawImage(pic, -s / 2, -s / 2, s, s);
+      }
+      fg.restore();
+    }
+  }
+
+  function drawBursts(): void {
+    for (const b of bursts) {
+      const life = b.big ? 0.6 : 0.32, u = (time - b.at) / life;
+      if (u < 0 || u >= 1) continue;
+      const out = 1 - (1 - u) ** 3, n = b.big ? 10 : 4, reach = b.big ? 86 : 58;
+      fg.save(); fg.translate(b.x, b.y); fg.strokeStyle = b.color; fg.fillStyle = b.color;
+      if (b.big) { fg.globalAlpha = 1 - u; fg.lineWidth = 9 * (1 - u); fg.beginPath(); fg.arc(0, 0, 22 + 52 * out, 0, Math.PI * 2); fg.stroke(); fg.globalAlpha = 1; }
+      for (let i = 0; i < n; i++) {
+        const a = b.turn + (i * Math.PI * 2) / n, d = 34 + (reach - 34) * out * (i % 2 ? 0.7 : 1), s = (b.big ? 11 : 7) * (1 - u);
+        const x = Math.cos(a) * d, y = Math.sin(a) * d;
+        // a four-pointed sparkle
+        fg.beginPath(); fg.moveTo(x, y - s); fg.quadraticCurveTo(x, y, x + s, y); fg.quadraticCurveTo(x, y, x, y + s); fg.quadraticCurveTo(x, y, x - s, y); fg.quadraticCurveTo(x, y, x, y - s);
+        fg.lineWidth = 4; fg.strokeStyle = INK; fg.stroke(); fg.fill();
+      }
       fg.restore();
     }
   }
@@ -255,7 +292,8 @@ export function showResults(o: ResultsOptions): ResultsView {
     if (main.finished) return;
     main.skip();
     time = Math.max(time, heroAt + 0.5);
-    resultSound('buttons', 0.8);
+    resultSound('coins-land', 0.8);
+    for (const m of money) burst(m, true);
   }
 
   /** smaller character on low screens, so the ribbon and the window keep their size */

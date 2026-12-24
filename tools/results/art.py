@@ -117,6 +117,31 @@ def stars():
     save('star-empty', '0 0 100 100', 'Star not earned', S('empty', d, '#cdb58a', [('M0 0H100V30L60 34L48 14L36 36L0 44Z', '#a98f6c')], 6))
 
 
+def currencies():
+    """Piles for the big plaques, 128 x 128. The coin and the gem match the ones in the shop (ui-coin, ui-gem)."""
+    def coin(x, y, s, turn=0):
+        c = S('coin', ell(0, 0, 54), '#f7b93c', [('M40 -54C48 6 16 44 -50 40V70H70V-54Z', '#d07a2c')], 9)
+        c += P(ell(0, 0, 36), '#ffd766', '#b0623f', 6) + P('M0 -24C13 -9 17 -1 17 6A17 17 0 0 1 -17 6C-17 -1 -13 -9 0 -24Z', '#b0623f', None) + L('M-37 -10Q-32 -30 -14 -37', '#fffbe0', 8)
+        return G(c, f'translate({x} {y}) rotate({turn}) scale({s})')
+    def edge_on(x, y, w=27):
+        """a coin lying flat in a stack"""
+        d = f'M{x-w} {y}Q{x} {y-13} {x+w} {y}V{y+9}Q{x} {y+22} {x-w} {y+9}Z'
+        return S('flat', d, '#e2962f', [(f'M{x+w*.3} {y-20}H{x+w+9}V{y+30}H{x+w*.3}Z', '#b9652b')], 5) + P(ell(x, y, w, 7), '#ffd766', INK, 4.5) + L(f'M{x-w*.6} {y-.5}Q{x-w*.2} {y-4} {x+w*.1} {y-3.5}', '#fffbe0', 3.5)
+    twinkle = lambda x, y, s: P(f'M{x} {y-s}Q{x} {y} {x+s} {y}Q{x} {y} {x} {y+s}Q{x} {y} {x-s} {y}Q{x} {y} {x} {y-s}Z', '#fffbe0', INK, 3, ' paint-order="stroke"')
+    save('coins', '0 0 128 128', 'Coins', ''.join(edge_on(97 + (i % 2) * 3, 104 - i * 15) for i in range(4)) + ''.join(edge_on(32 - (i % 2) * 2, 106 - i * 15) for i in range(2)) + coin(60, 62, .8, -8) + twinkle(106, 30, 13) + twinkle(22, 28, 8))
+    orb = star(64, 66, 58, 45, k=8, turn=-90, soft=.3)
+    body = S('xp', orb, '#3f8fe0', [('M96 0C104 60 74 100 10 104V130H130V0Z', '#2b5fb8')], 7)
+    body += S('xp', ell(64, 66, 36), '#5cc0f7', [('M90 20C98 68 72 92 28 92V110H110V20Z', '#3a93dd'), L('M36 60Q39 43 54 37', '#e9faff', 6)], 5)
+    word = 'M43 52L62 82M62 52L43 82M73 82V52H79Q90 53 90 62Q90 71 79 71H73'
+    save('xp', '0 0 128 128', 'XP', body + L(word, INK, 17) + L(word, '#fff8e2', 8.5) + twinkle(108, 24, 13) + twinkle(20, 30, 8))
+    def gem(x, y, s, turn, c):
+        d = 'M-28 -48H28L56 -10L0 54L-56 -10Z'
+        g = S('gem', d, c[0], [('M-56 -10L-28 -48L-12 -10L0 54Z', c[1]), ('M-28 -48H28L12 -10H-12Z', c[2]), ('M28 -48L56 -10H12Z', c[3]), ('M12 -10H56L0 54Z', c[4])], 8 if s > .6 else 11)
+        return G(g + L('M-52 -10H52', INK, 5) + L('M-34 -20L-24 -36', '#fff', 7), f'translate({x} {y}) rotate({turn}) scale({s})')
+    red = ('#e8354a', '#ff8a94', '#ffc2c6', '#c22348', '#8c1d43')
+    save('gems', '0 0 128 128', 'Gems', gem(96, 82, .5, 24, red) + gem(31, 84, .52, -24, red) + gem(64, 62, .84, 0, red) + twinkle(104, 26, 13) + twinkle(20, 40, 8))
+
+
 def rays():
     # rays: two tones of wedge around the middle, faded out by the page
     k = 14; wedge = lambda a, half, r: f'M0 0L{math.cos(a-half)*r:.0f} {math.sin(a-half)*r:.0f}L{math.cos(a+half)*r:.0f} {math.sin(a+half)*r:.0f}Z'
@@ -127,4 +152,4 @@ os.makedirs(OUT, exist_ok=True)
 window()
 banner('victory', 'VICTORY!', dict(b='#e23b3b', mid='#c42c3c', lo='#a32040', hi='#ff8f7a', tail='#b82a3e', fold='#6b1636', gold='#ffd052', goldlo='#d98a2c', text='#fff8e2', size=60, y=86))
 banner('defeat', 'DEFEAT', dict(b='#7f93b2', mid='#6c7f9f', lo='#566488', hi='#c3d3e6', tail='#647696', fold='#3b4163', gold='#c9d2e2', goldlo='#8c97b4', text='#f3f6fb', size=60, y=86))
-stars(); rays()
+stars(); rays(); currencies()

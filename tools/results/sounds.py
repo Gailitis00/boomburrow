@@ -52,6 +52,11 @@ SOUNDS = {
     'buttons': mix((0, .6, tone(C, .25, 11, parts=BELL)), (.07, .6, tone(G, .4, 9, parts=BELL))),
     'defeat-drop': mix((0, .3, whoosh(.4, 200, 1400)), (.28, .7, tone(150, .4, 10, to=75)), *[(.2 + i * .17, .35, tone(f, .35, 7, a=.02, parts=((1, 1), (2, .3), (3, .1)))) for i, f in enumerate((392, 349, 294))]),
     'dizzy': mix(*[(i * .13, .5 - i * .06, tone(f, .3, 9, a=.01, parts=((1, 1), (3, .2)), to=f * .82)) for i, f in enumerate((980, 860, 930, 800))]),
+    # a full pile of coins, a full XP orb, a handful of gems
+    'coins-land': mix((0, .6, tone(1976, .1, 20, parts=BELL)), (.07, .9, tone(2637, .7, 6, parts=BELL)), (0, .35, tone(170, .14, 24, to=90)), *[(.05 + i * .035, .3, tone(f, .12, 34, parts=((1, 1), (2.4, .5)))) for i, f in enumerate((3100, 2700, 3400, 2900, 3600))]),
+    'xp-land': mix((0, .4, tone(300, .3, 8, to=900)), *[(.05 + i * .05, .6, tone(f, .5, 7, parts=BELL)) for i, f in enumerate((G, C2, E2))]),
+    'gem-tick': mix((0, .7, tone(2093, .16, 24, a=.001, parts=BELL)), (0, .2, tone(3136, .1, 30))),
+    'gems-land': mix(*[(i * .045, .7 - i * .08, tone(f, .8, 6, parts=BELL)) for i, f in enumerate((E2, G2, C2 * 2, E2 * 2))], (.02, .12, noise(.4, 5000, 12000, 9))),
 }
 
 os.makedirs(OUT, exist_ok=True)
