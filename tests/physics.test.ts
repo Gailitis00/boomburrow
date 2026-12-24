@@ -74,7 +74,7 @@ describe('movement & rope', () => {
     const m = new TerrainMask(1200, 1000);
     for (let y = 0; y < 100; y++) for (let x = 0; x < 1200; x++) m.data[y * 1200 + x] = 1; // ceiling
     const c = hero(); c.x = 600; c.y = 400; c.grounded = false; c.vx = 0; c.vy = 0;
-    fireHook(c, Math.PI / 2 + 0.3);
+    fireHook(c, m, Math.PI / 2 + 0.3);
     let i = 0;
     while (c.rope?.state !== 'attached' && i++ < 200) stepRope(c, m, PHYS.DT, { swing: 0, climb: 0 });
     expect(c.rope?.state).toBe('attached');
@@ -98,7 +98,7 @@ describe('movement & rope', () => {
     const m = new TerrainMask(1200, 1000);
     for (let y = 0; y < 100; y++) for (let x = 0; x < 1200; x++) m.data[y * 1200 + x] = 1;
     const c = hero(); c.x = 600; c.y = 400; c.grounded = false;
-    fireHook(c, Math.PI / 2);
+    fireHook(c, m, Math.PI / 2);
     for (let i = 0; i < 200 && c.rope?.state !== 'attached'; i++) stepRope(c, m, PHYS.DT, { swing: 0, climb: 0 });
     const l0 = c.rope!.length;
     for (let i = 0; i < 60; i++) stepRope(c, m, PHYS.DT, { swing: 0, climb: 1 });
@@ -107,7 +107,7 @@ describe('movement & rope', () => {
   it('a hook fired into open sky misses', () => {
     const m = new TerrainMask(1200, 1000);
     const c = hero(); c.x = 600; c.y = 900;
-    fireHook(c, Math.PI / 2);
+    fireHook(c, m, Math.PI / 2);
     let res: string | null = null;
     for (let i = 0; i < 400 && !res; i++) res = stepRope(c, m, PHYS.DT, { swing: 0, climb: 0 });
     expect(res).toBe('missed');

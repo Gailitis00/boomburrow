@@ -82,7 +82,7 @@ def cover(X, side):
     x = X(375 if left else 383); art = crate(38, 34)[1]
     m.add(poly([(x - 19, 872), (x - 19, 838), (x + 19, 838), (x + 19, 872)]), at(x, 872, art))
     # log pile against the cottage
-    x = X(690 if left else 707); logs = [(-24, -9), (0, -9), (24, -9), (-12, -27), (12, -27)]
+    x = X(680 if left else 707); logs = [(-24, -9), (0, -9), (24, -9), (-12, -27), (12, -27)]
     d = poly([(x - 37, 876), (x - 37, 855), (x - 24, 836), (x + 24, 836), (x + 37, 855), (x + 37, 876)])
     b = ''.join(P(ell(x + a, 868 + c, 11.5), '#e3b27a', INK, 3) + P(ell(x + a, 868 + c, 5.5), 'none', '#a8683f', 2.2) for a, c in logs)
     m.add(d, shape(d, '#8a5038', b))

@@ -58,6 +58,8 @@ export interface Pose {
   tail: number; handFront: Part; handBack: Part; footNear: Part; footFar: Part;
   /** held item, around the front hand */
   weapon: number;
+  /** both hands are busy (on a rope): the held item is put away */
+  bareHands?: boolean;
   face: Face;
   /** red laid over the whole character, 0 to 1 */
   red: number;

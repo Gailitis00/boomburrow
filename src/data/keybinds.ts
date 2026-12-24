@@ -2,8 +2,8 @@
 export const ACTIONS = [
   ['left', 'Walk left / swing left'],
   ['right', 'Walk right / swing right'],
-  ['up', 'Aim up / climb rope / fly / glide'],
-  ['down', 'Aim down / lower rope'],
+  ['up', 'Aim up / shorten rope / fly / glide'],
+  ['down', 'Aim down / lengthen rope'],
   ['fire', 'Fire (hold to charge)'],
   ['jump', 'Jump'],
   ['backflip', 'Backflip'],

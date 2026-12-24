@@ -43,7 +43,7 @@ export function reachReport(m: GameMap): { nodes: Node[]; unreached: Node[]; tra
   const hook = (i: number, want: (n: number) => boolean): boolean => {
     for (const deg of [85, 70, 55, 40, 25, 10]) for (const f of [1, -1] as const) for (const pull of [0.45, 1.1, 2.0]) for (const way of [1, -1] as const) {
       const c = put(nodes[i], f), a = (deg * Math.PI) / 180;
-      fireHook(c, f === 1 ? a : Math.PI - a);
+      fireHook(c, t, f === 1 ? a : Math.PI - a);
       for (let k = 0; k < 600 && c.rope; k++) {
         // swing with the movement to build up height, like a player does
         const swing = Math.abs(c.vx) > 12 ? (c.vx > 0 ? 1 : -1) : way;

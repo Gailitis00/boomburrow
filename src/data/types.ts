@@ -202,10 +202,14 @@ export interface Rope {
   state: 'flying' | 'attached';
   /** hook head while flying */
   hx: number; hy: number; hvx: number; hvy: number;
+  /** where the hook was fired from (its range is measured from here) */
+  ox: number; oy: number;
   /** wrap points; last one is the active pivot. side = which way the rope bent when it wrapped */
   anchors: { x: number; y: number; side?: number }[];
   /** free length from the active pivot */
   length: number;
+  /** seconds until the rope may creak again */
+  creakT?: number;
 }
 
 export interface CharacterLook {
@@ -253,6 +257,8 @@ export interface Character {
   /** held artifact (drawn in hand) */
   artifact?: string;
   rope?: Rope;
+  /** battle clock when the rope was last let go, until the character lands */
+  releasedAt?: number;
   /** race movement abilities */
   abilities: RaceAbility[];
   /** backflip spin angle in radians while airborne (undefined = not flipping) */

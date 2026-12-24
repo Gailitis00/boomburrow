@@ -15,6 +15,8 @@ import type { CoopSession, NetMsg } from '../net/coop';
 import { EMPTY_INPUT, LocalTicks, RemoteTicks, TickControl, type TickCmd, type TickInput } from '../net/lockstep';
 import type { Character } from '../data/types';
 import { PHYS } from '../physics/constants';
+import { ROPE, resetRope } from '../physics/ropeSettings';
+import { ropePanel } from './ropePractice';
 
 /** What the control code reads: the keyboard, or the friend's controls arriving over the network. */
 interface ControlInput {
@@ -88,6 +90,7 @@ export class BattleView {
     this.keys = Object.fromEntries((Object.keys(DEFAULT_KEYS) as Action[]).map((a) => [a, [bound[a], ...(ALT_KEYS[a] ?? [])]])) as Record<Action, string[]>;
     this.dock = h('div', { class: 'dock' });
     this.ui.append(this.dock, this.sideControls());
+    if (setup.practice) this.ui.append(ropePanel(() => this.onExit(null, true), () => this.onExit(null, false)));
     // click a character to see its stats and item bonuses; any other click closes the card
     this.onCanvasClick = (e: MouseEvent) => this.inspectAt(e);
     canvas.addEventListener('click', this.onCanvasClick);
@@ -99,6 +102,7 @@ export class BattleView {
   private outside = (e: MouseEvent) => { if (this.card && !this.card.contains(e.target as Node) && e.target !== this.canvas) this.closeCard(); };
 
   private inspectAt(e: MouseEvent): void {
+    if (this.hookMode()) return; // the click was for the hook
     const r = this.canvas.getBoundingClientRect();
     const w = this.renderer.cam.screenToWorld(e.clientX - r.left, e.clientY - r.top);
     const c = this.battle.alive().filter((x) => !x.totem).find((x) => Math.hypot(w.x - x.x, w.y - (x.y - x.look.size)) < x.look.size * 1.5);
@@ -129,6 +133,7 @@ export class BattleView {
   private disposed = false;
   dispose(): void {
     this.disposed = true; this.input.dispose();
+    if (this.battle.setup.practice) resetRope();
     this.closeCard(); this.canvas.removeEventListener('click', this.onCanvasClick);
     for (const f of this.netOff) f();
     this.net?.session.close();
@@ -238,12 +243,15 @@ export class BattleView {
       if (inp.hit(...this.k('skip'))) this.cmd({ t: 'cmd', cmd: 'skip' });
       if (inp.hit(...this.k('arsenal'))) this.arsenal();
     }
+    const hook = !blocked && !this.openModal && this.hookMode();
+    if (hook) this.mouseHook();
     if (this.net) {
       // co-op: presses wait for the next tick, which records and sends them
       if (b.isLocalTurn() && !this.openModal) {
         const c = b.current()!;
         const pr = this.pending;
         for (const a of NET_ACTIONS) { if (inp.hit(...this.k(a))) pr.pressed.push(a); if (inp.up(...this.k(a))) pr.released.push(a); }
+        if (hook && inp.mousePressed && !this.shootsFromRope()) pr.pressed.push('fire');
         for (let i = 1; i <= 8; i++) if (inp.hit(`Digit${i}`)) {
           pr.pressed.push(`Digit${i}`);
           const id = c.quickBar[i - 1]; if (id && !(c.ammo[id] === -1 || c.ammo[id] > 0)) toast('No ammo for that weapon', 'bad');
@@ -254,6 +262,45 @@ export class BattleView {
       if (b.isLocalTurn() && !this.openModal) this.control(inp, this.k);
     }
     inp.endFrame();
+  }
+
+  /** Our turn, with the hook in hand or hanging on it: the mouse aims and a click is the fire button. */
+  private hookMode(): boolean {
+    const b = this.battle, c = b.current();
+    return !!c && b.isLocalTurn() && b.canMove() && (!!c.rope || b.weaponSpec(c)?.kind === 'grapple');
+  }
+
+  /** Hanging with a weapon that is shot rather than dropped ('endsRope' setting): it charges and aims as usual. */
+  private shootsFromRope(): boolean {
+    const b = this.battle, c = b.current();
+    return !!c?.rope && ROPE.attackWhileHanging === 'endsRope' && b.canAim() && b.weaponSpec(c)?.kind !== 'grapple';
+  }
+
+  /** the last mouse aim sent, and when the aim keys were last used (the mouse takes over again once it moves) */
+  private sentAim = NaN;
+  private keyAimAt = 0;
+
+  /** Angle from the character to the mouse, or null while the keys are aiming. */
+  private mouseAngle(): number | null {
+    const c = this.battle.current(), m = this.input.mouse;
+    if (!c || (!this.input.mousePressed && m.movedAt <= this.keyAimAt)) return null;
+    const w = this.renderer.cam.screenToWorld(m.x, m.y), dx = w.x - c.x, dy = c.y - c.look.size - w.y;
+    return Math.hypot(dx, dy) < 12 ? null : Math.round(Math.atan2(dy, dx) * 1000) / 1000;
+  }
+
+  private mouseHook(): void {
+    const b = this.battle, c = b.current()!, inp = this.input;
+    if (!c.rope && inp.down(...this.k('up'), ...this.k('down'))) this.keyAimAt = performance.now();
+    const a = this.mouseAngle();
+    const fire = inp.mousePressed || inp.hit(...this.k('fire')) || inp.up(...this.k('fire'));
+    // walking turns the character, so the mouse only aims again when it stops (or fires)
+    if (a === null || (c.rope && !this.shootsFromRope()) || (!fire && c.grounded && inp.down(...this.k('left'), ...this.k('right')))) return;
+    if (!this.net) { b.aimAt(a); return; }
+    // co-op: small mouse shakes are not worth a message, but a shot always goes exactly where the mouse is
+    if (!fire && Math.abs(a - this.sentAim) < 0.02) return;
+    this.sentAim = a;
+    this.pending.cmds = this.pending.cmds.filter((q) => q.c !== 'aim');
+    this.pending.cmds.push({ c: 'aim', a });
   }
 
   /** Co-op: the airstrike marker is placed on this screen; the drop spot goes out as a command. */
@@ -277,14 +324,16 @@ export class BattleView {
     for (let i = 1; i <= 8; i++) if (inp.hit(`Digit${i}`)) { const id = c.quickBar[i - 1]; if (id && !b.selectWeapon(id) && local) toast('No ammo for that weapon', 'bad'); }
 
     const spec = getItem(c.weaponId)?.weapon;
-    // keyboard fires; the mouse is for the camera, plus double-click targeting for the airstrike.
-    const firePressed = inp.hit(...k('fire'));
+    // keyboard fires; the mouse is for the camera, the hook, and double-click targeting for the airstrike.
+    const firePressed = inp.hit(...k('fire')) || (local && inp.mousePressed && this.hookMode() && !this.shootsFromRope());
     const fireReleased = inp.up(...k('fire'));
     if (spec?.targeted && b.canAim()) {
       if (this.strikeX === null) this.strikeX = (b.enemiesOf(c)[0]?.x ?? c.x + 300);
     } else this.strikeX = null;
-    if ((c.rope || spec?.kind === 'grapple') && firePressed && b.canMove()) {
-      b.useGrapple();
+    if (b.canDrop(c) && b.canAim()) {
+      if (firePressed) b.fire(1);
+    } else if ((c.rope || spec?.kind === 'grapple') && !this.shootsFromRope() && b.canMove()) {
+      if (firePressed) b.useGrapple();
     } else if (spec && b.canAim()) {
       const instant = spec.fixedPower || ['jetpack', 'heal', 'shield', 'bunker', 'drill', 'dynamite'].includes(spec.kind);
       if (spec.targeted) {
@@ -376,6 +425,7 @@ export class BattleView {
     for (const c of t.cmds as TickCmd[]) {
       if (c.c === 'select') b.selectWeapon(c.id);
       else if (c.c === 'skip') b.skipTurn();
+      else if (c.c === 'aim') b.aimAt(c.a);
       else if (c.c === 'strike' && b.canAim()) b.fire(1, { x: Math.max(20, Math.min(b.width - 20, c.x)), y: 0 });
     }
     if (!b.isPlayerTurn()) return;
@@ -440,7 +490,7 @@ export class BattleView {
     g.save();
     g.setTransform(1, 0, 0, 1, 0, 0);
     g.scale(this.canvas.width / (this.canvas.clientWidth || window.innerWidth), this.canvas.height / (this.canvas.clientHeight || window.innerHeight));
-    this.renderer.draw(g, { debug: this.debug, mouseWorld: this.input.mouse.inside ? this.mouseWorld() : null, fps: this.fps, strikeX: this.strikeX });
+    this.renderer.draw(g, { debug: this.debug, mouseWorld: this.input.mouse.inside ? this.mouseWorld() : null, fps: this.fps, strikeX: this.strikeX, nextHook: this.hookMode() && this.input.mouse.inside && !this.shootsFromRope() ? this.mouseAngle() : null });
     g.restore();
     this.updateDock();
   }
@@ -508,13 +558,14 @@ export class BattleView {
       h('div', { class: 'btn-row' },
         h('button', { class: 'btn green', onclick: () => m.close() }, 'Resume'),
         h('button', { class: 'btn', onclick: () => { synth.enabled = !synth.enabled; this.profile.settings.sound = synth.enabled; toast(`Sound ${synth.enabled ? 'on' : 'off'}`); } }, 'Toggle sound'),
-        h('button', { class: 'btn red', onclick: () => { m.close(); this.forfeit(); } }, this.net ? 'Leave fight' : 'Forfeit'),
+        h('button', { class: 'btn red', onclick: () => { m.close(); this.forfeit(); } }, this.net ? 'Leave fight' : this.battle.setup.practice ? 'Leave practice' : 'Forfeit'),
       ),
     );
   }
 
   private forfeit(): void {
     const b = this.battle;
+    if (b.setup.practice) { this.onExit(null, false); return; }
     if (this.net) {
       // leaving: your friend carries on alone; no rewards for you
       this.net!.session.send({ t: 'cmd', cmd: 'leave' });
@@ -565,14 +616,15 @@ export function controlsFor(keys: Partial<Record<Action, string>>): [string, str
     [`${k('up')} / ${k('down')}  or  ↑ ↓`, 'Aim angle up / down'],
     [`Hold ${k('fire')}, release`, 'Charge power and fire (rifles, shotguns, wrench fire instantly)'],
     ['Airstrike', `Double-click where to drop it, or ${k('left')}/${k('right')} to move the marker and ${k('fire')} to call it`],
-    ['Grappling hook', `${k('fire')} fires · ${k('up')}/${k('down')} climb · ${k('left')}/${k('right')} swing · ${k('fire')} releases`],
+    ['Grappling hook', `Aim with the mouse or ${k('up')}/${k('down')}, click or ${k('fire')} to shoot. Hanging: ${k('left')}/${k('right')} swing, ${k('up')}/${k('down')} shorten or lengthen the rope, click, ${k('fire')} or ${k('jump')} lets go`],
+    ['Bombs from the rope', 'Hang on the rope, pick dynamite or a grenade, then fire to drop it'],
     [`${k('jump')} / ${k('backflip')}`, 'Jump / backflip (higher, further back, with a full spin)'],
     [`${k('jump')} ${k('jump')}`, 'Felids: double-tap to climb. Walk on walls and ceilings with left/right, tap Jump to let go'],
     [`${k('up')} with Jetpack`, 'Fly (steer left/right). Wyrmlings: jump, then hold to fly'],
     [`${k('up')} in the air`, 'Corvids glide'],
     ['1 – 8', 'Quick-bar weapons'],
     [`${k('arsenal')} / Tab`, 'Full arsenal grid'],
-    [`Wheel, ${k('zoomIn')} / ${k('zoomOut')}`, 'Zoom (mouse is for the camera only)'],
+    [`Wheel, ${k('zoomIn')} / ${k('zoomOut')}`, 'Zoom'],
     ['Right-drag', `Pan camera (${k('center')} re-centres)`],
     [k('debug'), 'Debug overlay (AI trajectory, hitboxes, wind)'],
     [k('skip'), 'Skip turn'],

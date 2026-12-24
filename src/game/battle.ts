@@ -12,10 +12,12 @@ import { findGroundY } from '../terrain/collision';
 import { THEMES } from '../terrain/themes';
 import { getMap, MAPS, mapSpawns, mapTerrain, type GameMap } from '../maps';
 import { PHYS } from '../physics/constants';
-import { launchVelocity, worldAngle } from '../physics/ballistics';
+import { launchVelocity } from '../physics/ballistics';
 import { stepProjectile, type Projectile, type ProjectileWorld } from '../physics/projectile';
-import { aimWorldAngle, applyKnockback, climbStep, jump, startClimb, stepCharacter, walk } from '../physics/character';
+import { aimWorldAngle, applyKnockback, climbRotation, climbStep, jump, startClimb, stepCharacter, walk } from '../physics/character';
 import { fireHook, releaseRope, stepRope, type RopeInput } from '../physics/rope';
+import { ROPE } from '../physics/ropeSettings';
+import { ROPE_START, ropeFlags, ropeLevel, type Flag } from '../terrain/ropeLevel';
 import { clamp, deg, normalize } from '../math/vec';
 import { resetCharIds, createBoss, createBot, createHero, createMinion, createTotem, passiveValue } from './factory';
 import type { Profile } from '../data/types';
@@ -36,7 +38,12 @@ export interface BattleSetup {
   randomMap?: boolean;
   /** online co-op: the friend's profile (their hero joins the player team, turns go host, friend, boss) */
   coop?: { guest: Profile };
+  /** the rope practice level: no enemies, no rewards, and falling in the water puts you back at the start */
+  practice?: boolean;
 }
+
+/** The rope practice level (Settings > Rope practice). */
+export const ROPE_PRACTICE: BattleSetup = { mode: 'arena', seed: 1, difficulty: 'easy', practice: true };
 
 /** Co-op bosses are tougher versions of the solo bosses. */
 export const COOP_BOSS = { hp: 1.8, armor: 6, damage: 1.15 };
@@ -52,7 +59,7 @@ export interface Crate { id: number; x: number; y: number; vy: number; landed: b
 export interface Hazard { id: number; kind: 'barrel' | 'mine'; x: number; y: number; vy: number; /** seconds until it goes off (0 = quiet) */ fuse: number }
 export interface Bolt { x0: number; y0: number; x1: number; y1: number; t: number }
 export type TerrainEvent = { type: 'carve' | 'add'; x: number; y: number; r: number; inner?: number; half?: 'top' | 'bottom' };
-export type SoundEvent = 'boom' | 'small_boom' | 'shoot' | 'gun' | 'swing' | 'hurt' | 'jump' | 'splash' | 'heal' | 'shield' | 'zap' | 'freeze' | 'turn' | 'win' | 'lose' | 'bounce' | 'click' | 'phase' | 'anvil';
+export type SoundEvent = 'boom' | 'small_boom' | 'shoot' | 'gun' | 'swing' | 'hurt' | 'jump' | 'splash' | 'heal' | 'shield' | 'zap' | 'freeze' | 'turn' | 'win' | 'lose' | 'bounce' | 'click' | 'phase' | 'anvil' | 'rope_fire' | 'rope_thunk' | 'rope_creak' | 'rope_whoosh';
 
 export interface BossState { def: BossDef; charId: string; phase: number; cooldowns: Record<string, number>; minionCount: number }
 
@@ -167,6 +174,10 @@ export class Battle {
   private settleT = 0;
   /** shots fired this turn with a multi-shot weapon (Hunting Rifle) */
   shotsThisTurn = 0;
+  /** hooks fired this turn */
+  hooksThisTurn = 0;
+  /** places to reach in the rope practice level */
+  flags: Flag[] = [];
   /** simulation clock in seconds */
   clock = 0;
   /** clock time of the last damage dealt to anyone (the turn waits for damage to finish) */
@@ -187,7 +198,7 @@ export class Battle {
       return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
     };
     const bossDef = setup.bossId ? BOSSES[setup.bossId] : undefined;
-    this.map = bossDef ? undefined : getMap(setup.mapId) ?? MAPS[Math.abs(setup.seed) % MAPS.length];
+    this.map = bossDef || setup.practice ? undefined : getMap(setup.mapId) ?? MAPS[Math.abs(setup.seed) % MAPS.length];
     this.width = this.map?.width ?? W; this.height = this.map?.height ?? H;
     this.waterStart = this.waterLevel = this.map ? this.map.waterLevel ?? this.map.height + 400 : WATER;
     this.theme = THEMES[bossDef?.theme ?? this.map?.theme ?? 'meadow'] ?? THEMES.meadow;
@@ -207,11 +218,21 @@ export class Battle {
       }
       enemies.push(b);
       this.boss = { def: bossDef, charId: b.id, phase: 0, cooldowns: {}, minionCount: 0 };
-    } else {
+    } else if (!setup.practice) {
       const n = clamp(setup.bots ?? 1, 1, 3);
       for (let i = 0; i < n; i++) enemies.push(createBot(setup.difficulty, setup.seed + i, profile.level));
     }
     this.chars = [...heroes, ...enemies];
+    if (setup.practice) {
+      this.flags = ropeFlags();
+      hero.quickBar = ['grapple', 'dynamite', 'grenade'];
+      for (const id of hero.quickBar) hero.ammo[id] = -1;
+      hero.weaponId = 'grapple';
+      hero.aimAngle = deg(55);
+      this.place(hero, ROPE_START);
+      this.ai = new BotController(this);
+      return;
+    }
     if (this.map) {
       const at = mapSpawns(this.map, heroes.length, enemies.length, setup.seed);
       heroes.forEach((c, i) => this.place(c, at.heroes[i]));
@@ -279,7 +300,8 @@ export class Battle {
 
   jump(back = false): void {
     const c = this.current();
-    if (!c || !this.canMove() || c.drill || c.rope) return;
+    if (!c || !this.canMove() || c.drill) return;
+    if (c.rope) { if (c.rope.state === 'attached') this.letGo(c, back); return; }
     const now = this.clock;
     // Felid: a second tap of Jump right after the first enters climbing mode
     if (c.climb) {
@@ -348,16 +370,21 @@ export class Battle {
     const spec = it.weapon;
     if (spec.kind === 'grapple') return this.useGrapple();
     if (this.phase !== 'aim' || this.turnFired || this.isFrozen(c)) return false;
-    if (c.rope) return false; // release the rope first
+    if (c.rope) {
+      if (c.rope.state !== 'attached') return false;
+      if (ROPE.attackWhileHanging === 'endsRope') this.letGo(c);
+      else if (!this.canDrop(c)) return false; // let go of the rope first
+    }
     if (c.drill) return false; // still drilling
     const ammo = c.ammo[c.weaponId] ?? 0;
     if (ammo !== -1 && ammo <= 0) return false;
     if (spec.targeted && !target) return false;
     if (ammo !== -1) c.ammo[c.weaponId] = ammo - 1;
+    const hanging = !!c.rope;
     this.charging = false;
     c.power = spec.fixedPower ? 1 : clamp(power, PHYS.MIN_POWER, 1);
     this.stats.shots += c.team === 'player' ? 1 : 0;
-    const res = this.useWeapon(c, c.weaponId, spec, c.power, target);
+    const res = hanging ? this.dropFromRope(c, spec) : this.useWeapon(c, c.weaponId, spec, c.power, target);
     if (spec.kind === 'heal' && c.ai && res) { this.turnFired = true; this.phase = 'flight'; this.phaseT = 0; } // bots heal instead of attacking
     const multi = (spec.shots ?? 1) > 1 && spec.endsTurn;
     if (multi) this.shotsThisTurn++;
@@ -378,8 +405,9 @@ export class Battle {
     }
     if (c.ammo[c.weaponId] === 0) {
       const next = c.quickBar.find((id) => c.ammo[id] === -1 || (c.ammo[id] ?? 0) > 0) ?? 'bazooka';
-      if (spec.endsTurn) c.weaponId = next; else c.weaponId = next;
+      c.weaponId = next;
     }
+    if (hanging && c.ammo.grapple) c.weaponId = 'grapple'; // the fire button is for the rope again, to get away
     return res;
   }
 
@@ -387,13 +415,99 @@ export class Battle {
   useGrapple(): boolean {
     const c = this.current();
     if (!c || !this.canMove() || this.isFrozen(c)) return false;
-    if (c.rope) { releaseRope(c); this.sounds.push('click'); return true; }
+    if (c.rope) {
+      if (c.rope.state !== 'attached') return false; // the hook is still on its way
+      this.letGo(c);
+      return true;
+    }
+    if (this.hooksLeft() <= 0) { this.float(c.x, c.y - c.look.size * 2 - 30, 'No hooks left this turn', '#ffb0b0'); this.sounds.push('click'); return false; }
+    const angle = aimWorldAngle(c);
     c.cling = undefined;
     this.leaveClimb(c);
-    fireHook(c, worldAngle(c.aimAngle, c.facing));
+    fireHook(c, this.terrain, angle);
+    this.hooksThisTurn++;
     if (c.team === 'player') this.stats.ropes++;
-    this.sounds.push('swing');
+    this.sounds.push('rope_fire');
     return true;
+  }
+
+  hooksLeft(): number { return Math.max(0, ROPE.hooksPerTurn - this.hooksThisTurn); }
+
+  /** Can the chosen weapon be dropped while hanging on the rope? */
+  canDrop(c: Character): boolean {
+    const kind = this.weaponSpec(c)?.kind;
+    return ROPE.attackWhileHanging === 'drop' && c.rope?.state === 'attached' && (kind === 'dynamite' || kind === 'grenade');
+  }
+
+  /** Let go of the rope and fly off; a fast one turns into a backflip. */
+  private letGo(c: Character, flip = false): void {
+    const speed = Math.hypot(c.vx, c.vy);
+    releaseRope(c);
+    c.releasedAt = this.clock;
+    if (flip || speed > ROPE.backflipSpeed) {
+      if (Math.abs(c.vx) > 60) c.facing = c.vx > 0 ? 1 : -1;
+      c.spin = 0;
+    }
+    this.sounds.push(speed > 200 ? 'rope_whoosh' : 'click');
+  }
+
+  /** Dynamite or a grenade let go from the rope: it falls with the speed of the swing. */
+  private dropFromRope(c: Character, spec: WeaponSpec): boolean {
+    const fuse = spec.fuseSec ?? 3;
+    this.spawn(c, c.weaponId, spec, c.x, c.y + 4, c.vx * 0.6, c.vy * 0.6, { fuse, maxAge: fuse + 2 });
+    this.sounds.push('click');
+    this.float(c.x, c.y - 46, 'RUN!', '#ffb04a', true);
+    this.turnFired = true;
+    this.phase = 'retreat';
+    this.timer = fuse + 0.3;
+    this.phaseT = 0;
+    return true;
+  }
+
+  /** Aim the hook anywhere, also while walking or in the air (angle in radians on screen, up is positive). */
+  aimAt(angle: number): void {
+    const c = this.current();
+    if (!c || !this.canMove() || !Number.isFinite(angle) || (c.rope && ROPE.attackWhileHanging === 'drop')) return;
+    const a = angle + climbRotation(c); // from the screen to the character's own up
+    c.facing = Math.cos(a) >= 0 ? 1 : -1;
+    c.aimAngle = Math.atan2(Math.sin(a), Math.abs(Math.cos(a)));
+  }
+
+  /** Move the current character's rope by one tick. */
+  private swing(c: Character, dt: number, input: RopeInput): void {
+    const r = c.rope!, way = Math.sign(c.vx);
+    const ev = stepRope(c, this.terrain, dt, input);
+    if (ev === 'missed') this.sounds.push('click');
+    else if (ev === 'loose') { c.releasedAt = this.clock; this.sounds.push('small_boom'); this.float(c.x, c.y - 50, 'The hook came loose!', '#ffb0b0'); }
+    else if (ev === 'attached') {
+      c.spin = undefined; c.releasedAt = undefined;
+      this.sounds.push('rope_thunk');
+      this.shake = Math.max(this.shake, 4);
+      this.particlesBurst(r.anchors[0].x, r.anchors[0].y, 6, this.theme.dirt[0], 110, 'debris');
+    } else if (c.rope?.state === 'attached') {
+      // the rope groans at each end of a swing
+      r.creakT = Math.max(0, (r.creakT ?? 0.4) - dt);
+      if (way && Math.sign(c.vx) === -way && r.creakT <= 0) { this.sounds.push('rope_creak'); r.creakT = 0.55; }
+    }
+  }
+
+  /** Practice: back to the start instead of a knock-out. */
+  private backToStart(c: Character): void {
+    this.particlesBurst(c.x, Math.min(c.y, this.waterLevel), 14, '#bfe8ff', 200, 'bubble');
+    this.sounds.push('splash');
+    c.hp = c.stats.maxHp; c.vx = 0; c.vy = 0; c.rope = undefined; c.spin = undefined; c.releasedAt = undefined; c.burnT = undefined; c.statuses = [];
+    this.place(c, ROPE_START);
+  }
+
+  private checkFlags(c: Character): void {
+    for (const f of this.flags) {
+      if (f.done || Math.hypot(c.x - f.x, c.y - f.y) > 46) continue;
+      f.done = true;
+      const n = this.flags.filter((q) => q.done).length;
+      this.float(f.x, f.y - 70, `${f.name}!`, '#ffe08a', true);
+      this.banner = { text: n === this.flags.length ? 'You reached every flag!' : `Flag ${n} of ${this.flags.length}`, t: 2, color: '#ffe08a' };
+      this.sounds.push('heal');
+    }
   }
 
   skipTurn(): void {
@@ -651,6 +765,7 @@ export class Battle {
 
   private kill(c: Character, why: 'hp' | 'water' | 'out'): void {
     if (!c.alive) return;
+    if (this.setup.practice) { this.backToStart(c); return; }
     c.alive = false;
     c.hp = 0;
     if (c.team !== 'player') this.stats.kills++;
@@ -868,6 +983,7 @@ export class Battle {
     this.currentId = c.id;
     this.turnFired = false;
     this.shotsThisTurn = 0;
+    this.hooksThisTurn = 0;
     this.charging = false;
     const span = this.map?.wind;
     const windScale = this.setup.mode === 'boss' ? 0.9 : { easy: 0.5, medium: 0.75, hard: 1 }[this.setup.difficulty];
@@ -877,7 +993,7 @@ export class Battle {
     if (this.galeTurns > 0) { this.galeTurns--; this.wind = (this.wind >= 0 ? 1 : -1) * Math.round((2 + this.rng() * 0.6) * 10) / 10; }
     c.jetFuel = c.abilities.includes('flight') ? 2.5 : 0;
     c.jetItem = false;
-    if (this.rng() < 0.14 && this.crates.length < 2) this.spawnCrate();
+    if (!this.setup.practice && this.rng() < 0.14 && this.crates.length < 2) this.spawnCrate();
     c.power = 0;
     if (c.ammo[c.weaponId] !== -1 && !(c.ammo[c.weaponId] > 0)) c.weaponId = c.quickBar.find((id) => c.ammo[id] === -1 || c.ammo[id] > 0) ?? 'bazooka';
     this.sounds.push('turn');
@@ -927,7 +1043,7 @@ export class Battle {
   endTurn(): void {
     this.charging = false;
     const c = this.current();
-    if (c?.rope) releaseRope(c);
+    if (c?.rope) this.letGo(c);
     this.phase = 'settle';
     this.settleT = 0;
     this.phaseT = 0;
@@ -943,6 +1059,7 @@ export class Battle {
   }
 
   private checkOver(): boolean {
+    if (this.setup.practice) return false;
     const heroAlive = this.alive('player').length > 0;
     const bossDead = this.boss ? !this.char(this.boss.charId)?.alive : false;
     if (!heroAlive || !this.alive('enemy').length || bossDead) {
@@ -1002,13 +1119,21 @@ export class Battle {
         ev = {};
         if (c.y - c.look.size * 0.5 > this.waterLevel) { ev.ko = 'water'; c.drill = undefined; }
       } else if (c.rope) {
-        if (stepRope(c, this.terrain, dt, c === cur ? this.ropeInput : { swing: 0, climb: 0 }) === 'missed') this.sounds.push('click');
-        ev = {};
-        if (c.y - c.look.size * 0.5 > this.waterLevel) ev.ko = 'water';
+        // while the hook flies the character still falls, stands or walks
+        if (c.rope.state === 'flying') ev = stepCharacter(c, this.terrain, dt, this.waterLevel, thrust);
+        else ev = {};
+        this.swing(c, dt, c === cur ? this.ropeInput : { swing: 0, climb: 0 });
+        if (ev.ko) { /* already out */ } else if (c.y - c.look.size * 0.5 > this.waterLevel) ev.ko = 'water';
         else if (c.x < -PHYS.OUT_OF_BOUNDS_MARGIN || c.x > this.width + PHYS.OUT_OF_BOUNDS_MARGIN) ev.ko = 'out';
       } else ev = stepCharacter(c, this.terrain, dt, this.waterLevel, thrust);
       // no water below: falling off the map is what kills
       if (this.map?.waterLevel === null && !ev.ko && c.y > this.height + 50) ev.ko = 'out';
+      // the first moments after a rope release don't count as a fall
+      if (c.releasedAt !== undefined) {
+        if (c.grounded) c.releasedAt = undefined;
+        else if (this.clock - c.releasedAt < ROPE.noFallDamageTime) c.fallStartY = c.y;
+      }
+      if (this.flags.length && c === cur) this.checkFlags(c);
       // backflip spin animation
       if (c.spin !== undefined) { c.spin += dt * (Math.PI * 2) / 0.62; if (c.spin >= Math.PI * 2 || c.grounded) c.spin = undefined; }
       // no fall damage by design. Bogling: escape the water once per battle
@@ -1257,6 +1382,7 @@ export class Battle {
   }
 
   private freshTerrain(): TerrainMask {
+    if (this.setup.practice) return ropeLevel(W, H);
     if (this.map) return mapTerrain(this.map);
     return generateTerrain({ width: this.width, height: this.height, waterLevel: this.waterStart, seed: this.setup.seed, theme: this.theme, layout: BOSSES[this.setup.bossId!].layout });
   }

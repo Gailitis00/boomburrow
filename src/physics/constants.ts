@@ -31,10 +31,5 @@ export const PHYS = {
   RETREAT_TIME: 3,
   JETPACK_THRUST: 1500,
   OUT_OF_BOUNDS_MARGIN: 300,
-  // Grappling hook (ninja rope)
-  ROPE_MAX: 480,
-  ROPE_HOOK_SPEED: 1500,
-  ROPE_CLIMB: 220, // px/s when shortening/lengthening
-  ROPE_SWING: 520, // tangential acceleration from A/D
-  ROPE_MIN: 18,
+  // the grappling hook has its own settings: ropeSettings.ts
 } as const;

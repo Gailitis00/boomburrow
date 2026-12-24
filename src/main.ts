@@ -16,7 +16,7 @@ import { loadProfile, purgeExpired, saveProfile } from './rpg/profile';
 import { spendBattleToken } from './rpg/tokens';
 import { showLevelUp } from './ui/levelUp';
 import type { Profile } from './data/types';
-import type { BattleSetup } from './game/battle';
+import { ROPE_PRACTICE, type BattleSetup } from './game/battle';
 import { startLoop } from './core/loop';
 import { BattleView, type CoopLink } from './ui/battleView';
 import { renderHub } from './ui/hub';
@@ -64,7 +64,7 @@ function showHub() {
 
 function startBattle(setup: BattleSetup, net?: CoopLink) {
   // every fight costs a battle token; bosses also need today's boss token (co-op: today's co-op token)
-  const blocked = spendBattleToken(profile, setup.coop ? 'coop' : setup.mode);
+  const blocked = setup.practice ? null : spendBattleToken(profile, setup.coop ? 'coop' : setup.mode);
   if (blocked) { toast(blocked, 'bad'); net?.session.close(); if (battle) { battle.dispose(); battle = null; } showHub(); return; }
   clear(ui);
   ui.className = 'battle';
@@ -87,6 +87,8 @@ window.addEventListener('pointerdown', () => synth.unlock(), { once: false });
 window.addEventListener('keydown', () => synth.unlock(), { once: false });
 
 showHub();
+// `npm run build:rope-test`: a page that opens straight in the rope practice level
+if (import.meta.env.MODE === 'rope-test' || new URLSearchParams(location.search).has('rope')) startBattle(ROPE_PRACTICE);
 mountTurnPhone();
 // the "turn your phone" notice covers the game, so the battle waits behind it (co-op keeps running: your friend is still playing)
 const waiting = () => heldUpright() && !battleIsCoop;
