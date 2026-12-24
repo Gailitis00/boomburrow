@@ -95,6 +95,7 @@ export class Synth {
       case 'freeze': this.tone(1500, 0.4, 'sine', 0.15, 700); break;
       case 'turn': this.tone(660, 0.1, 'sine', 0.15); this.tone(880, 0.12, 'sine', 0.15, undefined, 0.09); break;
       case 'click': this.tone(900, 0.04, 'square', 0.08); break;
+      case 'tick': this.tone(1300, 0.03, 'square', 0.06); this.tone(650, 0.05, 'triangle', 0.08, undefined, 0.01); break;
       case 'anvil': this.tone(1760, 0.35, 'triangle', 0.18, 1700); this.tone(2640, 0.25, 'sine', 0.1); this.noise(0.08, 0.5, 5000); break;
       case 'rope_fire': this.tone(170, 0.16, 'square', 0.16, 420); this.noise(0.35, 0.3, 2600, 0.02); break;
       case 'rope_thunk': this.tone(150, 0.16, 'triangle', 0.6, 55); this.noise(0.07, 0.7, 900); this.tone(1250, 0.12, 'triangle', 0.1, 1100, 0.01); break;
