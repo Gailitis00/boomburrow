@@ -4,7 +4,7 @@
  * Both players of a co-op fight must run the same values, so change them here, not during a fight.
  */
 export interface JumpSettings {
-  /** launch speed upwards. The height is this squared / 1800, so 425 goes up 100 px (a normal jump: 260, 38 px) */
+  /** launch speed upwards. The height is this squared / 1800, so 340 goes up 64 px (a normal jump: 260, 38 px) */
   backflipUpSpeed: number;
   /** speed backwards, the same during the whole flight */
   backflipBackSpeed: number;
@@ -13,8 +13,8 @@ export interface JumpSettings {
 }
 
 export const JUMP_DEFAULTS: Readonly<JumpSettings> = {
-  backflipUpSpeed: 425,
-  backflipBackSpeed: 47,
+  backflipUpSpeed: 340,
+  backflipBackSpeed: 54,
   backflipAirControl: 0.2,
 };
 

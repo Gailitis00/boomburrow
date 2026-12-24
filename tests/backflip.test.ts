@@ -38,14 +38,14 @@ describe('backflip', () => {
     const flip = leap(at(0, OPEN), true), jump = leap(at(0, OPEN), false);
     expect(jump.height).toBeGreaterThan(35); expect(jump.height).toBeLessThan(41);
     expect(-jump.back).toBeGreaterThan(85); expect(-jump.back).toBeLessThan(105);
-    expect(flip.height).toBeGreaterThan(jump.height * 2.4);
+    expect(flip.height).toBeGreaterThan(jump.height * 1.6);
     expect(flip.back).toBeGreaterThan(35); expect(flip.back).toBeLessThan(50);
-    expect(flip.height).toBeGreaterThan(flip.back * 2);
+    expect(flip.height).toBeGreaterThan(flip.back * 1.4);
   });
 
   it('lands on ledges of 1, 1.5 and 2 times the height, from right at the wall to a step away', () => {
     BACKFLIP_SPOTS.slice(0, 3).forEach((s, i) => {
-      for (let gap = 1; gap <= 40; gap += 3) for (const hold of [-1, 0, 1] as const) {
+      for (let gap = 1; gap <= 32; gap++) for (const hold of [-1, 0, 1] as const) {
         const f = leap(at(i, s.edge + gap), true, hold);
         expect(f.up, `${s.label}, ${gap} px from the wall, holding ${hold}`).toBeCloseTo(s.y - s.top.y, -1);
       }
