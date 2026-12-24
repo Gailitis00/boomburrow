@@ -1,8 +1,11 @@
-/** Writes src/assets/weapons/<id>.svg (icon) and <id>.match.svg (in-battle version). Run: node tools/weapons/build.mjs */
+/** Writes src/assets/weapons/<id>.svg (icon), <id>.match.svg (in-battle version) and, when it fires
+ * something of its own, <id>.shot.svg (the projectile, pointing right, centre at 0,0). A launcher whose
+ * rocket sticks out also gets <id>.empty.svg, shown just after the shot. Run: node tools/weapons/build.mjs */
 import { createRequire } from 'node:module';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { Art, TILT, icon, matchIcon } from './lib.mjs';
 import closeRange from './close_range.mjs';
+import longRange from './long_range.mjs';
 
 const { chromium } = createRequire(import.meta.url)('playwright');
 const OUT = new URL('../../src/assets/weapons/', import.meta.url);
@@ -21,11 +24,16 @@ async function measure(art, angle) {
   }, svg);
 }
 
-for (const [id, w] of Object.entries({ ...closeRange })) {
+for (const [id, w] of Object.entries({ ...closeRange, ...longRange })) {
   const a = new Art(id, false); w.draw(a);
   writeFileSync(new URL(`${id}.svg`, OUT), icon(a, w.meta, await measure(a, TILT)));
-  const m = new Art(id, true); w.draw(m);
-  writeFileSync(new URL(`${id}.match.svg`, OUT), matchIcon(m, w.meta, await measure(m, 0)));
+  const m = new Art(id, true); w.draw(m); const box = await measure(m, 0);
+  writeFileSync(new URL(`${id}.match.svg`, OUT), matchIcon(m, w.meta, box));
+  if (w.reloads) { const e = new Art(`${id}-empty`, true); w.draw(e, true); writeFileSync(new URL(`${id}.empty.svg`, OUT), matchIcon(e, w.meta, box)); }
+  if (w.shot) {
+    const p = new Art(`${id}-shot`, true); w.shot.draw(p);
+    writeFileSync(new URL(`${id}.shot.svg`, OUT), matchIcon(p, { name: `${w.meta.name}: projectile`, tier: w.meta.tier, shot: w.shot.length }, await measure(p, 0)));
+  }
   console.log(id);
 }
 await browser.close();

@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-74 -42 116 84" stroke-linejoin="round" stroke-linecap="round" data-weapon="plasma_bazooka-shot" data-tier="epic" data-pivot="0,0" data-angle="0" data-length="27">
+<title>Plasma Launcher: projectile</title>
+<defs><radialGradient id="plasma_bazooka-shot-r0"><stop offset="0" stop-color="#ff5ae0" stop-opacity="0.8"/><stop offset=".45" stop-color="#ff5ae0" stop-opacity="0.36"/><stop offset="1" stop-color="#ff5ae0" stop-opacity="0"/></radialGradient><linearGradient id="plasma_bazooka-shot-g1" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#ffe6ff"/><stop offset="0.50" stop-color="#ff6af0"/><stop offset="1.00" stop-color="#a82ae0"/></linearGradient><clipPath id="plasma_bazooka-shot-c2"><path d="M34 0C34 22 18 34 0 34C-18 34 -30 26 -40 22C-36 16 -44 12 -62 8C-50 2 -52 -2 -66 -10C-46 -12 -42 -18 -44 -26C-30 -24 -20 -34 0 -34C18 -34 34 -22 34 0Z"/></clipPath></defs>
+<circle cx="0" cy="0" r="60" fill="url(#plasma_bazooka-shot-r0)"/>
+<path d="M34 0C34 22 18 34 0 34C-18 34 -30 26 -40 22C-36 16 -44 12 -62 8C-50 2 -52 -2 -66 -10C-46 -12 -42 -18 -44 -26C-30 -24 -20 -34 0 -34C18 -34 34 -22 34 0Z" fill="url(#plasma_bazooka-shot-g1)"/>
+<g clip-path="url(#plasma_bazooka-shot-c2)"><path d="M-40 14C0 26 24 14 28 -14L44 -14L44 44L-40 44Z" fill="#8a24cc"/></g>
+<path d="M34 0C34 22 18 34 0 34C-18 34 -30 26 -40 22C-36 16 -44 12 -62 8C-50 2 -52 -2 -66 -10C-46 -12 -42 -18 -44 -26C-30 -24 -20 -34 0 -34C18 -34 34 -22 34 0Z" fill="none" stroke="#2a1a2e" stroke-width="9.3"/>
+<path d="M-14 -4C-12 -18 4 -24 14 -18C4 -14 10 -4 20 -4C14 12 -10 12 -14 -4Z" fill="#fff"/>
+</svg>

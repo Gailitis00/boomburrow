@@ -1,15 +1,6 @@
 /** Close range weapons. All coordinates: flat, pointing right, grip at (0,0), light from above. */
 import { INK, TILT } from './lib.mjs';
-
-const TEAL = ['#5fe0cf', '#1fa39c', '#11687c'], TEAL_DARK = '#1d4a72';
-const GOLD = ['#ffe27a', '#f2a933', '#c06a34'], GOLD_DARK = '#a04c3c';
-const RED = ['#ff6a52', '#d2323c', '#94204a'], RED_DARK = '#74184a';
-const STEEL = ['#eef2fb', '#a9b3cf', '#6c6f9a'], STEEL_DARK = '#565483';
-const BRASS = ['#ffe79a', '#dba53c', '#94603a'], BRASS_DARK = '#7c4438';
-const OLIVE = ['#a9b45c', '#6f7f3c', '#465a38'], OLIVE_DARK = '#34453c';
-const WOOD = ['#9a5a3c', '#6d3a34', '#47243a'], WOOD_DARK = '#3a1c36';
-const BLUE_STEEL = ['#b4c6e4', '#6d83b4', '#464f86'], BLUE_STEEL_DARK = '#3a3a70';
-const IRON = ['#8b8fae', '#5a5a80', '#3c3a60'], IRON_DARK = '#322c52';
+import { TEAL, TEAL_DARK, GOLD, GOLD_DARK, RED, RED_DARK, STEEL, STEEL_DARK, BRASS, BRASS_DARK, OLIVE, OLIVE_DARK, WOOD, WOOD_DARK, BLUE_STEEL, BLUE_STEEL_DARK, IRON, IRON_DARK } from './colors.mjs';
 
 export default {
   /** A giant open-end wrench: steel head, chipped red handle, blue tape and a key tag. */

@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-136 -126 321 157" stroke-linejoin="round" stroke-linecap="round" data-weapon="airstrike" data-tier="epic" data-pivot="0,0" data-angle="0" data-muzzle="170,-46" data-size="0.72" data-thrown="1">
+<title>Airstrike</title>
+<defs><linearGradient id="airstrike-g0" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#ffe27a"/><stop offset="0.50" stop-color="#f2a933"/><stop offset="1.00" stop-color="#c06a34"/></linearGradient><clipPath id="airstrike-c1"><path d="M-92 -48L-128 -112C-112 -120 -92 -116 -84 -108L-42 -62Z"/></clipPath><linearGradient id="airstrike-g2" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#ffe27a"/><stop offset="0.50" stop-color="#f2a933"/><stop offset="1.00" stop-color="#c06a34"/></linearGradient><clipPath id="airstrike-c3"><path d="M-84 -46L-124 -40L-126 -22L-70 -26Z"/></clipPath><linearGradient id="airstrike-g4" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#ffe27a"/><stop offset="0.50" stop-color="#f2a933"/><stop offset="1.00" stop-color="#c06a34"/></linearGradient><clipPath id="airstrike-c5"><path d="M160 -52C150 -80 152 -108 166 -118C180 -108 180 -80 170 -52Z"/></clipPath><linearGradient id="airstrike-g6" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#ffe27a"/><stop offset="0.50" stop-color="#f2a933"/><stop offset="1.00" stop-color="#c06a34"/></linearGradient><clipPath id="airstrike-c7"><path d="M160 -44C150 -16 152 12 166 22C180 12 180 -16 170 -44Z"/></clipPath><radialGradient id="airstrike-r8"><stop offset="0" stop-color="#5af0ff" stop-opacity="0.5"/><stop offset=".45" stop-color="#5af0ff" stop-opacity="0.23"/><stop offset="1" stop-color="#5af0ff" stop-opacity="0"/></radialGradient><linearGradient id="airstrike-g9" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#e6ffff"/><stop offset="0.50" stop-color="#6adcff"/><stop offset="1.00" stop-color="#2f86d8"/></linearGradient><clipPath id="airstrike-c10"><path d="M28 -78C30 -106 52 -118 72 -116C92 -114 104 -98 106 -78Z"/></clipPath><linearGradient id="airstrike-g11" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#ff6a52"/><stop offset="0.50" stop-color="#d2323c"/><stop offset="1.00" stop-color="#94204a"/></linearGradient><clipPath id="airstrike-c12"><path d="M-100 -50C-70 -70 10 -92 100 -84C136 -80 158 -66 158 -48C158 -26 132 -10 90 -8C20 -4 -60 -14 -100 -34C-108 -38 -108 -46 -100 -50Z"/></clipPath><linearGradient id="airstrike-g13" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#ffe27a"/><stop offset="0.50" stop-color="#f2a933"/><stop offset="1.00" stop-color="#c06a34"/></linearGradient><clipPath id="airstrike-c14"><path d="M118 -82C142 -76 160 -64 160 -48C160 -30 142 -16 118 -11C126 -34 126 -60 118 -82Z"/></clipPath><linearGradient id="airstrike-g15" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#ffe27a"/><stop offset="1.00" stop-color="#c06a34"/></linearGradient><linearGradient id="airstrike-g16" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#ff8a72"/><stop offset="0.50" stop-color="#dc3a42"/><stop offset="1.00" stop-color="#a02450"/></linearGradient><clipPath id="airstrike-c17"><path d="M66 -50L-2 -48C-18 -30 -34 -6 -36 12C-36 20 -30 24 -22 23L14 18C24 16 30 10 36 0Z"/></clipPath><linearGradient id="airstrike-g18" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#ffe27a"/><stop offset="0.50" stop-color="#f2a933"/><stop offset="1.00" stop-color="#c06a34"/></linearGradient></defs>
+<path d="M-92 -48L-128 -112C-112 -120 -92 -116 -84 -108L-42 -62Z" fill="url(#airstrike-g0)"/>
+<g clip-path="url(#airstrike-c1)"><path d="M-104 -122L-80 -118L-30 -60L-62 -50Z" fill="#a04c3c"/></g>
+<path d="M-92 -48L-128 -112C-112 -120 -92 -116 -84 -108L-42 -62Z" fill="none" stroke="#2a1a2e" stroke-width="9.3"/>
+<path d="M-84 -46L-124 -40L-126 -22L-70 -26Z" fill="url(#airstrike-g2)"/>
+<g clip-path="url(#airstrike-c3)"><path d="M-130 -30L-66 -34L-66 -16L-130 -16Z" fill="#a04c3c"/></g>
+<path d="M-84 -46L-124 -40L-126 -22L-70 -26Z" fill="none" stroke="#2a1a2e" stroke-width="9.3"/>
+<g id="airstrike-prop" data-part="prop" data-pivot="165,-48">
+<path d="M160 -52C150 -80 152 -108 166 -118C180 -108 180 -80 170 -52Z" fill="url(#airstrike-g4)"/>
+<g clip-path="url(#airstrike-c5)"><path d="M166 -122L186 -122L176 -48L166 -48Z" fill="#a04c3c"/></g>
+<path d="M160 -52C150 -80 152 -108 166 -118C180 -108 180 -80 170 -52Z" fill="none" stroke="#2a1a2e" stroke-width="9.3"/>
+<path d="M160 -44C150 -16 152 12 166 22C180 12 180 -16 170 -44Z" fill="url(#airstrike-g6)"/>
+<g clip-path="url(#airstrike-c7)"><path d="M166 -40L186 -40L180 26L166 26Z" fill="#a04c3c"/></g>
+<path d="M160 -44C150 -16 152 12 166 22C180 12 180 -16 170 -44Z" fill="none" stroke="#2a1a2e" stroke-width="9.3"/>
+</g>
+<g id="airstrike-cockpit" data-part="cockpit">
+<circle cx="66" cy="-96" r="46" fill="url(#airstrike-r8)"/>
+<path d="M28 -78C30 -106 52 -118 72 -116C92 -114 104 -98 106 -78Z" fill="url(#airstrike-g9)"/>
+<g clip-path="url(#airstrike-c10)"><path d="M84 -120L112 -100L112 -72L76 -72Z" fill="#2a62cc"/><path d="M42 -88C44 -98 50 -104 58 -106" fill="none" stroke="#fff" stroke-width="7" opacity=".9"/></g>
+<path d="M28 -78C30 -106 52 -118 72 -116C92 -114 104 -98 106 -78Z" fill="none" stroke="#2a1a2e" stroke-width="9.3"/>
+</g>
+<path d="M-100 -50C-70 -70 10 -92 100 -84C136 -80 158 -66 158 -48C158 -26 132 -10 90 -8C20 -4 -60 -14 -100 -34C-108 -38 -108 -46 -100 -50Z" fill="url(#airstrike-g11)"/>
+<g clip-path="url(#airstrike-c12)"><path d="M-110 -40C-20 -26 90 -28 164 -54L164 4L-110 4Z" fill="#74184a"/><path d="M-20 -68C-4 -72 10 -74 26 -75" fill="none" stroke="#fff" stroke-width="7" opacity=".9"/></g>
+<path d="M-100 -50C-70 -70 10 -92 100 -84C136 -80 158 -66 158 -48C158 -26 132 -10 90 -8C20 -4 -60 -14 -100 -34C-108 -38 -108 -46 -100 -50Z" fill="none" stroke="#2a1a2e" stroke-width="9.3"/>
+<path d="M118 -82C142 -76 160 -64 160 -48C160 -30 142 -16 118 -11C126 -34 126 -60 118 -82Z" fill="url(#airstrike-g13)"/>
+<g clip-path="url(#airstrike-c14)"><path d="M112 -34L164 -48L164 -4L112 -4Z" fill="#a04c3c"/><path d="M133 -68C138 -64 141 -61 143 -57" fill="none" stroke="#fff" stroke-width="5" opacity=".9"/></g>
+<path d="M118 -82C142 -76 160 -64 160 -48C160 -30 142 -16 118 -11C126 -34 126 -60 118 -82Z" fill="none" stroke="#2a1a2e" stroke-width="9.3"/>
+<path d="M155 -48A11 11 0 1 1 177 -48A11 11 0 1 1 155 -48Z" fill="url(#airstrike-g15)"/>
+<path d="M155 -48A11 11 0 1 1 177 -48A11 11 0 1 1 155 -48Z" fill="none" stroke="#2a1a2e" stroke-width="6.2"/>
+<circle cx="163.25" cy="-51.85" r="3.3" fill="#fff"/>
+<path d="M66 -50L-2 -48C-18 -30 -34 -6 -36 12C-36 20 -30 24 -22 23L14 18C24 16 30 10 36 0Z" fill="url(#airstrike-g16)"/>
+<g clip-path="url(#airstrike-c17)"><path d="M70 -46L40 6L-10 32L-40 28L0 8C24 -6 44 -26 52 -54Z" fill="#74184a"/></g>
+<path d="M66 -50L-2 -48C-18 -30 -34 -6 -36 12C-36 20 -30 24 -22 23L14 18C24 16 30 10 36 0Z" fill="none" stroke="#2a1a2e" stroke-width="9.3"/>
+<path d="M12 -34L17 -22L29 -21L20 -13L23 -1L12 -8L1 -1L4 -13L-5 -21L7 -22Z" fill="url(#airstrike-g18)"/>
+<path d="M12 -34L17 -22L29 -21L20 -13L23 -1L12 -8L1 -1L4 -13L-5 -21L7 -22Z" fill="none" stroke="#2a1a2e" stroke-width="4.0"/>
+</svg>

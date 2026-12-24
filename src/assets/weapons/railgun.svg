@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" stroke-linejoin="round" stroke-linecap="round" data-weapon="railgun" data-tier="epic" data-pivot="95.4,163.2" data-angle="-35" data-muzzle="250,-26" data-size="0.82">
+<title>Railgun</title>
+<defs><radialGradient id="railgun-r0"><stop offset="0" stop-color="#5af0ff" stop-opacity="0.95"/><stop offset=".45" stop-color="#5af0ff" stop-opacity="0.43"/><stop offset="1" stop-color="#5af0ff" stop-opacity="0"/></radialGradient><linearGradient id="railgun-g1" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#ffffff"/><stop offset="0.50" stop-color="#dfe6f6"/><stop offset="1.00" stop-color="#a3a8cc"/></linearGradient><clipPath id="railgun-c2"><path d="M-10 -44L-70 -50L-104 -38L-108 22L-84 34L-60 4L-6 2Z"/></clipPath><linearGradient id="railgun-g3" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#ffe27a"/><stop offset="0.50" stop-color="#f2a933"/><stop offset="1.00" stop-color="#c06a34"/></linearGradient><clipPath id="railgun-c4"><path d="M-112 -42L-94 -46L-88 34L-110 30Z"/></clipPath><linearGradient id="railgun-g5" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#c98cff"/><stop offset="0.50" stop-color="#7f3fc8"/><stop offset="1.00" stop-color="#472483"/></linearGradient><clipPath id="railgun-c6"><path d="M-6 -6L26 -6L16 42C15 46 11 48 7 48L-10 46C-15 45 -17 41 -16 37Z"/></clipPath><linearGradient id="railgun-g7" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#ffffff"/><stop offset="0.50" stop-color="#dfe6f6"/><stop offset="1.00" stop-color="#a3a8cc"/></linearGradient><clipPath id="railgun-c8"><path d="M64 -74L226 -62L254 -46L240 -40L64 -40Z"/></clipPath><linearGradient id="railgun-g9" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#ffffff"/><stop offset="0.50" stop-color="#dfe6f6"/><stop offset="1.00" stop-color="#a3a8cc"/></linearGradient><clipPath id="railgun-c10"><path d="M64 -12L240 -12L254 -6L226 10L64 22Z"/></clipPath><linearGradient id="railgun-g11" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#ffe27a"/><stop offset="0.50" stop-color="#f2a933"/><stop offset="1.00" stop-color="#c06a34"/></linearGradient><clipPath id="railgun-c12"><path d="M98 -78L118 -77L118 -36L98 -36Z"/></clipPath><linearGradient id="railgun-g13" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#ffe27a"/><stop offset="0.50" stop-color="#f2a933"/><stop offset="1.00" stop-color="#c06a34"/></linearGradient><clipPath id="railgun-c14"><path d="M98 -16L118 -16L118 24L98 26Z"/></clipPath><linearGradient id="railgun-g15" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#ffe27a"/><stop offset="0.50" stop-color="#f2a933"/><stop offset="1.00" stop-color="#c06a34"/></linearGradient><clipPath id="railgun-c16"><path d="M172 -78L192 -77L192 -36L172 -36Z"/></clipPath><linearGradient id="railgun-g17" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#ffe27a"/><stop offset="0.50" stop-color="#f2a933"/><stop offset="1.00" stop-color="#c06a34"/></linearGradient><clipPath id="railgun-c18"><path d="M172 -16L192 -16L192 24L172 26Z"/></clipPath><radialGradient id="railgun-r19"><stop offset="0" stop-color="#5af0ff" stop-opacity="0.9"/><stop offset=".45" stop-color="#5af0ff" stop-opacity="0.41"/><stop offset="1" stop-color="#5af0ff" stop-opacity="0"/></radialGradient><linearGradient id="railgun-g20" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#e6ffff"/><stop offset="0.50" stop-color="#5ad8ff"/><stop offset="1.00" stop-color="#2f74d8"/></linearGradient><clipPath id="railgun-c21"><path d="M-10 -58L-18 -88L-2 -102L16 -58Z"/></clipPath><linearGradient id="railgun-g22" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#e6ffff"/><stop offset="0.50" stop-color="#5ad8ff"/><stop offset="1.00" stop-color="#2f74d8"/></linearGradient><clipPath id="railgun-c23"><path d="M44 -58L58 -98L76 -84L68 -58Z"/></clipPath><linearGradient id="railgun-g24" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#f2ffff"/><stop offset="0.50" stop-color="#7ce8ff"/><stop offset="1.00" stop-color="#2f86e0"/></linearGradient><clipPath id="railgun-c25"><path d="M10 -58L14 -108L32 -128L48 -106L48 -58Z"/></clipPath><linearGradient id="railgun-g26" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#fffaf0"/><stop offset="1.00" stop-color="#e2cdbd"/></linearGradient><linearGradient id="railgun-g27" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#ffffff"/><stop offset="0.50" stop-color="#dfe6f6"/><stop offset="1.00" stop-color="#a3a8cc"/></linearGradient><clipPath id="railgun-c28"><path d="M-14 -64L64 -76C74 -76 80 -70 80 -60L80 8C80 18 74 24 64 24L-2 8L-18 -8L-20 -52Z"/></clipPath><linearGradient id="railgun-g29" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#ffe27a"/><stop offset="0.50" stop-color="#f2a933"/><stop offset="1.00" stop-color="#c06a34"/></linearGradient><linearGradient id="railgun-g30" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#ffffff"/><stop offset="0.50" stop-color="#7cf4ff"/><stop offset="1.00" stop-color="#1fa8d8"/></linearGradient></defs>
+<g transform="translate(95.4 163.2) scale(0.7323) rotate(-35)">
+<g id="railgun-beam" data-part="beam" data-pivot="80,-26">
+<circle cx="182" cy="-26" r="74" fill="url(#railgun-r0)"/>
+<path d="M74 -26L104 -34L122 -18L150 -34L172 -18L200 -33L220 -20L250 -26" fill="none" stroke="#1f8fd8" stroke-width="13"/>
+<path d="M74 -26L104 -34L122 -18L150 -34L172 -18L200 -33L220 -20L250 -26" fill="none" stroke="#7cf4ff" stroke-width="8"/>
+<path d="M74 -26L104 -34L122 -18L150 -34L172 -18L200 -33L220 -20L250 -26" fill="none" stroke="#ffffff" stroke-width="3.5"/>
+</g>
+<path d="M-10 -44L-70 -50L-104 -38L-108 22L-84 34L-60 4L-6 2Z" fill="url(#railgun-g1)"/>
+<g clip-path="url(#railgun-c2)"><path d="M-114 -8L-60 -14L0 -16L0 40L-114 40Z" fill="#8784b4"/><path d="M-88 -36L-66 -41" fill="none" stroke="#fff" stroke-width="6" opacity=".9"/></g>
+<path d="M-10 -44L-70 -50L-104 -38L-108 22L-84 34L-60 4L-6 2Z" fill="none" stroke="#2a1a2e" stroke-width="6.0"/>
+<path d="M-112 -42L-94 -46L-88 34L-110 30Z" fill="url(#railgun-g3)"/>
+<g clip-path="url(#railgun-c4)"><path d="M-116 -4L-84 -6L-84 40L-116 40Z" fill="#a04c3c"/></g>
+<path d="M-112 -42L-94 -46L-88 34L-110 30Z" fill="none" stroke="#2a1a2e" stroke-width="6.0"/>
+<path d="M-6 -6L26 -6L16 42C15 46 11 48 7 48L-10 46C-15 45 -17 41 -16 37Z" fill="url(#railgun-g5)"/>
+<g clip-path="url(#railgun-c6)"><path d="M10 -10L32 -10L20 54L0 54Z" fill="#381a6c"/></g>
+<path d="M-6 -6L26 -6L16 42C15 46 11 48 7 48L-10 46C-15 45 -17 41 -16 37Z" fill="none" stroke="#2a1a2e" stroke-width="6.0"/>
+<path d="M64 -74L226 -62L254 -46L240 -40L64 -40Z" fill="url(#railgun-g7)"/>
+<g clip-path="url(#railgun-c8)"><path d="M60 -52L258 -50L258 -34L60 -34Z" fill="#8784b4"/><path d="M118 -62L150 -60" fill="none" stroke="#fff" stroke-width="5" opacity=".9"/></g>
+<path d="M64 -74L226 -62L254 -46L240 -40L64 -40Z" fill="none" stroke="#2a1a2e" stroke-width="6.0"/>
+<path d="M64 -12L240 -12L254 -6L226 10L64 22Z" fill="url(#railgun-g9)"/>
+<g clip-path="url(#railgun-c10)"><path d="M60 4L258 -2L258 28L60 28Z" fill="#8784b4"/></g>
+<path d="M64 -12L240 -12L254 -6L226 10L64 22Z" fill="none" stroke="#2a1a2e" stroke-width="6.0"/>
+<path d="M98 -78L118 -77L118 -36L98 -36Z" fill="url(#railgun-g11)"/>
+<g clip-path="url(#railgun-c12)"><path d="M109 -84L124 -84L124 -30L109 -30Z" fill="#a04c3c"/></g>
+<path d="M98 -78L118 -77L118 -36L98 -36Z" fill="none" stroke="#2a1a2e" stroke-width="6.0"/>
+<path d="M98 -16L118 -16L118 24L98 26Z" fill="url(#railgun-g13)"/>
+<g clip-path="url(#railgun-c14)"><path d="M109 -20L124 -20L124 30L109 30Z" fill="#a04c3c"/></g>
+<path d="M98 -16L118 -16L118 24L98 26Z" fill="none" stroke="#2a1a2e" stroke-width="6.0"/>
+<path d="M172 -78L192 -77L192 -36L172 -36Z" fill="url(#railgun-g15)"/>
+<g clip-path="url(#railgun-c16)"><path d="M183 -84L198 -84L198 -30L183 -30Z" fill="#a04c3c"/></g>
+<path d="M172 -78L192 -77L192 -36L172 -36Z" fill="none" stroke="#2a1a2e" stroke-width="6.0"/>
+<path d="M172 -16L192 -16L192 24L172 26Z" fill="url(#railgun-g17)"/>
+<g clip-path="url(#railgun-c18)"><path d="M183 -20L198 -20L198 30L183 30Z" fill="#a04c3c"/></g>
+<path d="M172 -16L192 -16L192 24L172 26Z" fill="none" stroke="#2a1a2e" stroke-width="6.0"/>
+<g id="railgun-crystal" data-part="crystal">
+<circle cx="30" cy="-84" r="52" fill="url(#railgun-r19)"/>
+<path d="M-10 -58L-18 -88L-2 -102L16 -58Z" fill="url(#railgun-g20)"/>
+<g clip-path="url(#railgun-c21)"><path d="M0 -106L22 -56L2 -56Z" fill="#2a62cc"/></g>
+<path d="M-10 -58L-18 -88L-2 -102L16 -58Z" fill="none" stroke="#2a1a2e" stroke-width="6.0"/>
+<path d="M44 -58L58 -98L76 -84L68 -58Z" fill="url(#railgun-g22)"/>
+<g clip-path="url(#railgun-c23)"><path d="M66 -100L82 -84L74 -52L60 -52Z" fill="#2a62cc"/></g>
+<path d="M44 -58L58 -98L76 -84L68 -58Z" fill="none" stroke="#2a1a2e" stroke-width="6.0"/>
+<path d="M10 -58L14 -108L32 -128L48 -106L48 -58Z" fill="url(#railgun-g24)"/>
+<g clip-path="url(#railgun-c25)"><path d="M32 -132L56 -106L56 -50L34 -50Z" fill="#2f74d8"/><path d="M22 -100L21 -84" fill="none" stroke="#fff" stroke-width="6" opacity=".9"/></g>
+<path d="M10 -58L14 -108L32 -128L48 -106L48 -58Z" fill="none" stroke="#2a1a2e" stroke-width="6.0"/>
+<path d="M6 -88L54 -96L54 -80L7 -72Z" fill="url(#railgun-g26)"/>
+<path d="M6 -88L54 -96L54 -80L7 -72Z" fill="none" stroke="#2a1a2e" stroke-width="4.5"/>
+</g>
+<path d="M-14 -64L64 -76C74 -76 80 -70 80 -60L80 8C80 18 74 24 64 24L-2 8L-18 -8L-20 -52Z" fill="url(#railgun-g27)"/>
+<g clip-path="url(#railgun-c28)"><path d="M-24 -18L84 -22L84 28L-24 28Z" fill="#8784b4"/><path d="M0 -54L26 -58" fill="none" stroke="#fff" stroke-width="7" opacity=".9"/></g>
+<path d="M-14 -64L64 -76C74 -76 80 -70 80 -60L80 8C80 18 74 24 64 24L-2 8L-18 -8L-20 -52Z" fill="none" stroke="#2a1a2e" stroke-width="6.0"/>
+<g id="railgun-core" data-part="core" data-pivot="40,-26">
+<path d="M14 -26L28 -44L52 -44L64 -26L52 -8L28 -8Z" fill="url(#railgun-g29)"/>
+<path d="M14 -26L28 -44L52 -44L64 -26L52 -8L28 -8Z" fill="none" stroke="#2a1a2e" stroke-width="5.0"/>
+<path d="M26 -26L34 -36L46 -36L53 -26L46 -16L34 -16Z" fill="url(#railgun-g30)"/>
+<path d="M26 -26L34 -36L46 -36L53 -26L46 -16L34 -16Z" fill="none" stroke="#2a1a2e" stroke-width="4.5"/>
+</g>
+</g>
+</svg>

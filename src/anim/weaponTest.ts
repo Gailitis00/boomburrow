@@ -8,22 +8,30 @@ import { createHero } from '../game/factory';
 import { newProfile } from '../rpg/profile';
 import { drawCharacter } from '../render/critters';
 import { hasHeldArt, preloadHeldWeapons } from '../render/heldWeapons';
-import { WeaponFx, drawPellet, insideBarrel } from '../render/weaponFx';
+import { WeaponFx, drawFlying, drawPellet, insideBarrel, type Flying } from '../render/weaponFx';
 import { BattleAnimator } from './battleAnim';
 
 const INK = '#2a1a2e', AIMS = [60, 30, 0, -30];
-const WEAPONS = ['wrench', 'heavy_wrench', 'shotgun', 'sawed_off', 'dragon_shotgun', 'hammer'].filter(hasHeldArt);
+const GROUPS: [string, string[]][] = [
+  ['Long range', ['bazooka', 'hunting_rifle', 'sniper', 'molotov', 'homing_missile', 'airstrike', 'plasma_bazooka', 'railgun']],
+  ['Close range', ['wrench', 'heavy_wrench', 'shotgun', 'sawed_off', 'dragon_shotgun', 'hammer']],
+];
+const kindOf = (id: string) => getItem(id)!.weapon!.kind;
+const isMelee = (id: string) => kindOf(id) === 'melee' || kindOf(id) === 'hammer';
+/** Aim when shooting at the target, in degrees. Anything not listed shoots almost straight. */
+const LOB: Record<string, number> = { molotov: 48, homing_missile: 40, airstrike: 20, bazooka: 9, plasma_bazooka: 9 };
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const zoom = $<HTMLSelectElement>('zoom'), speed = $<HTMLSelectElement>('speed'), race = $<HTMLSelectElement>('race');
 race.append(...RACES.map((r) => new Option(r.name, r.id)));
 race.value = 'felid';
 preloadHeldWeapons();
 
-interface Pellet { x: number; y: number; vx: number; vy: number; far: number; end: number }
+/** Something flying: `end` is where it hits, `pull` how fast it falls. */
+interface Shot extends Flying { travelled: number; end: number; pull: number }
 /** One picture: a character at x 0, y 0 (its feet), and maybe someone to hit. */
-interface Stage { canvas: HTMLCanvasElement; id: string; hero: Character; foe?: Character; fx: WeaponFx; anim: BattleAnimator; events: WeaponEvent[]; pellets: Pellet[]; w: number; h: number }
+interface Stage { canvas: HTMLCanvasElement; id: string; hero: Character; foe?: Character; fx: WeaponFx; anim: BattleAnimator; events: WeaponEvent[]; shots: Shot[]; w: number; h: number }
 const stages: Stage[] = [];
-let time = 0;
+let time = 0, shotCount = 0;
 
 function person(look: string, weaponId: string, aim: number): Character {
   const p = newProfile(); p.race = look as typeof p.race;
@@ -33,21 +41,22 @@ function person(look: string, weaponId: string, aim: number): Character {
 
 function build(): void {
   stages.length = 0;
-  $('rows').replaceChildren(...WEAPONS.map((id) => {
+  const rowOf = (id: string) => {
     const row = document.createElement('section'), title = document.createElement('h2'), strip = document.createElement('div');
     title.textContent = getItem(id)!.name; strip.className = 'strip';
     for (const aim of [...AIMS, null]) {
       const fig = document.createElement('figure'), canvas = document.createElement('canvas'), cap = document.createElement('figcaption');
-      const melee = getItem(id)!.weapon!.kind !== 'pellets', hero = person(race.value, id, aim ?? (melee ? 10 : 4)), chars = [hero];
+      const melee = isMelee(id), hero = person(race.value, id, aim ?? (melee ? 10 : LOB[id] ?? 4)), chars = [hero];
       let foe: Character | undefined;
-      if (aim === null) { foe = person(race.value === 'burrower' ? 'felid' : 'burrower', id, 0); foe.x = melee ? 50 : 150; foe.facing = -1; chars.push(foe); fig.className = 'wide'; }
+      if (aim === null) { foe = person(race.value === 'burrower' ? 'felid' : 'burrower', id, 0); foe.x = melee ? 50 : kindOf(id) === 'pellets' ? 150 : 168; foe.facing = -1; chars.push(foe); fig.className = 'wide'; }
       cap.textContent = aim === null ? 'Hitting a target' : aim === 0 ? 'Straight ahead' : `${Math.abs(aim)}° ${aim > 0 ? 'up' : 'down'}`;
       canvas.onclick = () => useWeapon(s);
-      const s: Stage = { canvas, id, hero, foe, fx: new WeaponFx(), anim: new BattleAnimator(chars), events: [], pellets: [], w: 0, h: 0 };
+      const s: Stage = { canvas, id, hero, foe, fx: new WeaponFx(), anim: new BattleAnimator(chars), events: [], shots: [], w: 0, h: 0 };
       stages.push(s); fig.append(canvas, cap); strip.append(fig);
     }
     row.append(title, strip); return row;
-  }));
+  };
+  $('rows').replaceChildren(...GROUPS.flatMap(([name, ids]) => { const h = document.createElement('h1'); h.textContent = name; return [h, ...ids.filter(hasHeldArt).map(rowOf)]; }));
   layout();
 }
 
@@ -58,35 +67,54 @@ function layout(): void {
 
 /** The same shot or swing a battle makes (Battle.useWeapon), without the damage. */
 function useWeapon(s: Stage): void {
-  const spec = getItem(s.id)!.weapon!, c = s.hero, size = c.look.size;
-  if (spec.kind !== 'pellets') {
+  const spec = getItem(s.id)!.weapon!, c = s.hero, size = c.look.size, a = c.aimAngle;
+  if (isMelee(s.id)) {
     s.events.push({ kind: 'swing', charId: c.id, weaponId: s.id });
     if (s.foe) s.events.push({ kind: 'impact', x: s.foe.x - size * 0.5, y: -size, weaponId: s.id, melee: true });
     return;
   }
-  s.events.push({ kind: 'shot', charId: c.id, weaponId: s.id });
+  const thrown = ['molotov', 'homing', 'airstrike'].includes(spec.kind);
+  s.events.push({ kind: thrown ? 'throw' : 'shot', charId: c.id, weaponId: s.id });
+  const add = (o: Partial<Shot>) => { const p = { id: shotCount++, weaponId: s.id, x: Math.cos(a) * (size + 8), y: -size - Math.sin(a) * (size + 8), vx: 0, vy: 0, age: 0, travelled: 0, pull: 0, end: s.foe ? s.foe.x - size * 0.8 : 600, ...o }; s.shots.push({ ...p, ox: p.x, oy: p.y }); };
+  if (spec.kind === 'airstrike') {
+    const x = s.foe?.x ?? 70;
+    s.events.push({ kind: 'flyover', x });
+    for (let i = 0; i < 5; i++) add({ x: x + (i - 2) * 30, y: -60 - i * 45, vy: 260, pull: 500, end: 1e4 });
+    return;
+  }
+  if (spec.kind !== 'pellets') {
+    // full power goes far out of these small pictures: a thrown bottle is lobbed at the target instead
+    const v = spec.kind === 'molotov' ? 300 : spec.kind === 'homing' ? 420 : spec.speed;
+    add({ vx: Math.cos(a) * v, vy: -Math.sin(a) * v, pull: spec.kind === 'bullet' ? 0 : 500 }); return;
+  }
   const n = spec.count!;
   for (let i = 0; i < n; i++) {
     const a = c.aimAngle + (((spec.spreadDeg! * (i / (n - 1) - 0.5)) * Math.PI) / 180) * (s.foe ? 0.7 : 1), v = spec.speed * (0.9 + ((i * 7) % 5) * 0.05);
-    s.pellets.push({ x: Math.cos(a) * (size + 8), y: -size - Math.sin(a) * (size + 8), vx: Math.cos(a) * v, vy: -Math.sin(a) * v, far: 0, end: s.foe ? s.foe.x - size : 600 });
+    add({ x: Math.cos(a) * (size + 8), y: -size - Math.sin(a) * (size + 8), vx: Math.cos(a) * v, vy: -Math.sin(a) * v, end: s.foe ? s.foe.x - size : 600 });
   }
 }
 
 function step(dt: number): void {
   for (const s of stages) {
     s.anim.update(s.foe ? [s.hero, s.foe] : [s.hero], dt);
-    s.fx.update(s.events, [s.hero], dt);
-    s.pellets = s.pellets.filter((p) => {
-      p.x += p.vx * dt; p.y += p.vy * dt; p.far += Math.hypot(p.vx, p.vy) * dt;
+    s.fx.update(s.events, [s.hero], dt, s.shots);
+    const spec = getItem(s.id)!.weapon!, blast = spec.radius > 24 ? spec.radius : undefined;
+    s.shots = s.shots.filter((p) => {
+      p.age += dt; p.vy += p.pull * dt;
+      if (spec.kind === 'homing' && s.foe && p.age > 0.15) { // turns towards the target, like in a match
+        const dx = s.foe.x - p.x, dy = -12 - p.y, d = Math.hypot(dx, dy) || 1, k = Math.min(1, 9 * dt);
+        p.pull = 0; p.vx += ((dx / d) * 420 - p.vx) * k; p.vy += ((dy / d) * 420 - p.vy) * k;
+      }
+      p.x += p.vx * dt; p.y += p.vy * dt; p.travelled += Math.hypot(p.vx, p.vy) * dt;
       if (p.x < p.end && p.y < 0) return true;
-      if (s.foe || p.y >= 0) s.events.push({ kind: 'impact', x: Math.min(p.x, p.end), y: Math.min(0, p.y), weaponId: s.id });
+      if (s.foe || p.y >= 0) s.events.push({ kind: 'impact', x: Math.min(p.x, p.end), y: Math.min(0, p.y), weaponId: s.id, blast });
       return false;
     });
   }
 }
 
 function draw(s: Stage): void {
-  const g = s.canvas.getContext('2d')!, z = Number(zoom.value), ground = s.h * 0.72, x = s.foe ? Math.max(38 * z, s.w / 2 - (s.foe.x / 2) * z) : s.w * 0.4;
+  const g = s.canvas.getContext('2d')!, z = s.id === 'airstrike' && s.foe ? Math.min(1.15, Number(zoom.value)) : Number(zoom.value), ground = s.h * 0.72, x = s.foe ? Math.max(38 * z, s.w / 2 - (s.foe.x / 2) * z) : s.w * 0.4;
   g.fillStyle = '#9bdcf5'; g.fillRect(0, 0, s.w, s.h);
   g.fillStyle = '#c4ecf9'; g.beginPath(); g.ellipse(s.w * 0.5, s.h, s.w * 0.8, s.h * 0.62, 0, 0, Math.PI * 2); g.fill();
   g.fillStyle = '#7cc142'; g.fillRect(0, ground, s.w, s.h); g.fillStyle = '#4f9a48'; g.fillRect(0, ground + 14 * z, s.w, s.h);
@@ -96,7 +124,8 @@ function draw(s: Stage): void {
     g.fillStyle = 'rgba(0,0,0,.18)'; g.beginPath(); g.ellipse(c.x, 1, c.look.size * 0.9, 3, 0, 0, Math.PI * 2); g.fill();
     g.save(); g.translate(c.x, 0); drawCharacter(g, Object.assign(Object.create(c) as Character, { x: 0, y: 0 }), time, c === s.hero, s.anim.pose(c), s.fx); g.restore();
   }
-  for (const p of s.pellets) if (!insideBarrel(s.id, s.hero.look.size, p.far)) { g.save(); g.translate(p.x, p.y); g.rotate(Math.atan2(p.vy, p.vx)); drawPellet(g, s.id, getItem(s.id)!.weapon!.count! > 7); g.restore(); }
+  s.fx.drawTrails(g);
+  for (const p of s.shots) if (!insideBarrel(s.id, s.hero.look.size, p.travelled) && !drawFlying(g, p)) { g.save(); g.translate(p.x, p.y); g.rotate(Math.atan2(p.vy, p.vx)); drawPellet(g, s.id, getItem(s.id)!.weapon!.count! > 7); g.restore(); }
   s.fx.drawImpacts(g);
   g.restore();
 }

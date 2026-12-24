@@ -1,8 +1,9 @@
 /**
  * Pictures of the weapons held in a fight: src/assets/weapons/<item id>.match.svg, made by tools/weapons/build.mjs.
  * They lie flat pointing right with the grip point (data-pivot) at 0,0, so aiming is only a rotation.
+ * <id>.shot.svg is what the weapon fires (centre at 0,0) and <id>.empty.svg a launcher that has just fired.
  */
-const SVGS = import.meta.glob<string>('../assets/weapons/*.match.svg', { eager: true, query: '?raw', import: 'default' });
+const SVGS = import.meta.glob<string>('../assets/weapons/*.{match,shot,empty}.svg', { eager: true, query: '?raw', import: 'default' });
 
 /** Length of a held weapon, in character sizes (a hero is 15 units: about 70 pixels at a normal zoom). */
 const LENGTH = 4.6;
@@ -16,16 +17,19 @@ const OLD_GRIP = { x: 0.28, y: 0.08 };
 export const turnPoint = (id: string) => (ART.has(id) ? GRIP : { x: 0, y: 0 });
 export const pawOn = (id: string) => (ART.has(id) ? { x: 0, y: 0 } : OLD_GRIP);
 
-interface HeldArt { size: number; x: number; y: number; w: number; h: number; end: { x: number; y: number }; svg: string; sizes?: HTMLCanvasElement[]; loading?: boolean }
-const ART = new Map<string, HeldArt>();
+interface HeldArt { size: number; thrown: boolean; x: number; y: number; w: number; h: number; end: { x: number; y: number }; svg: string; sizes?: HTMLCanvasElement[]; loading?: boolean }
+const ART = new Map<string, HeldArt>(), SHOTS = new Map<string, HeldArt>(), EMPTY = new Map<string, HeldArt>();
 for (const [path, svg] of Object.entries(SVGS)) {
-  const id = path.split('/').pop()!.replace('.match.svg', '');
+  const [id, use] = path.split('/').pop()!.split('.');
   const nums = (name: string) => (svg.match(new RegExp(`${name}="([^"]+)"`))?.[1] ?? '').split(/[ ,]+/).map(Number);
   const [x, y, w, h] = nums('viewBox'), [ex, ey] = svg.includes('data-muzzle') ? nums('data-muzzle') : nums('data-tip');
-  ART.set(id, { size: nums('data-size')[0] || 1, x, y, w, h, end: { x: ex, y: ey }, svg });
+  // a projectile's size is its length in the world
+  (use === 'match' ? ART : use === 'shot' ? SHOTS : EMPTY).set(id, { size: nums(use === 'shot' ? 'data-length' : 'data-size')[0] || 1, thrown: svg.includes('data-thrown'), x, y, w, h, end: { x: ex, y: ey }, svg });
 }
 
 export const hasHeldArt = (id: string): boolean => ART.has(id);
+/** The thing itself leaves the hand when it is used. */
+export const isThrown = (id: string): boolean => !!ART.get(id)?.thrown;
 const scaleOf = (a: HeldArt, s: number) => (LENGTH * a.size * s) / a.w;
 
 /** The muzzle of a gun or the tip of a melee weapon, from the point it turns around, for a character of size s. */
@@ -53,15 +57,29 @@ function load(a: HeldArt): void {
 }
 
 /** Load the pictures before the first fight, so a weapon never changes its look in the player's hand. */
-export function preloadHeldWeapons(): void { for (const a of ART.values()) if (!a.loading) load(a); }
+export function preloadHeldWeapons(): void { for (const m of [ART, SHOTS, EMPTY]) for (const a of m.values()) if (!a.loading) load(a); }
 
 /** Draw a weapon with its grip at 0,0. Returns false when it has no picture (yet). */
-export function drawHeldArt(g: CanvasRenderingContext2D, id: string, s: number): boolean {
-  const a = ART.get(id);
+export function drawHeldArt(g: CanvasRenderingContext2D, id: string, s: number, empty = false): boolean {
+  const a = (empty && EMPTY.get(id)) || ART.get(id);
+  return !!a && drawArt(g, a, scaleOf(a, s));
+}
+/** Draw what a weapon fires, centred on 0,0 and flying right. */
+export function drawShotArt(g: CanvasRenderingContext2D, id: string): boolean {
+  const a = SHOTS.get(id);
   if (!a) return false;
+  const k = a.size / a.w;
+  g.save(); g.translate(-(a.x + a.w / 2) * k, -(a.y + a.h / 2) * k);
+  const drawn = drawArt(g, a, k);
+  g.restore(); return drawn;
+}
+/** Length of what a weapon fires, in the world. */
+export const shotLength = (id: string): number => SHOTS.get(id)?.size ?? 16;
+
+function drawArt(g: CanvasRenderingContext2D, a: HeldArt, k: number): boolean {
   if (!a.loading) load(a);
   if (!a.sizes) return false;
-  const k = scaleOf(a, s), t = g.getTransform(), px = Math.hypot(t.a, t.b) * k;
+  const t = g.getTransform(), px = Math.hypot(t.a, t.b) * k;
   let i = 0;
   while (i < a.sizes.length - 1 && px * 2 ** (i + 1) <= RES) i++;
   const smooth = g.imageSmoothingQuality; g.imageSmoothingQuality = 'high';

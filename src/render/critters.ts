@@ -9,8 +9,8 @@ import type { Character, CharacterLook } from '../data/types';
 import { getItem } from '../data/items';
 import { climbRotation } from '../physics/character';
 import { drawIcon } from './icons';
-import { drawHeldArt, pawOn, turnPoint } from './heldWeapons';
-import type { WeaponFx } from './weaponFx';
+import { drawHeldArt, pawOn, turnPoint, hasHeldArt } from './heldWeapons';
+import type { Motion, WeaponFx } from './weaponFx';
 import { FOOT, poseBones } from '../anim/characterAnim';
 import type { Pose } from '../anim/characterAnim';
 import { drawLook } from '../anim/characterRig';
@@ -734,6 +734,15 @@ export function drawCritterBody(g: CanvasRenderingContext2D, look: CharacterLook
 }
 
 /** Weapon held at the aim angle (critter-local, facing right). */
+/** The weapon in the hand: missing right after it was thrown, then a new one pops up. */
+function drawHeld(g: CanvasRenderingContext2D, id: string, s: number, move?: Motion): boolean {
+  const grow = move?.grow ?? 1;
+  if (grow <= 0) return true;
+  g.save(); g.scale(grow, grow);
+  const drawn = drawHeldArt(g, id, s, move?.empty);
+  g.restore(); return drawn;
+}
+
 export function drawHeldWeapon(g: CanvasRenderingContext2D, kind: string, color: string, s: number, aim: number, look?: CharacterLook, use?: { itemId: string; charId: string; fx?: WeaponFx }): void {
   g.save();
   g.translate(s * 0.2, -s * 0.9);
@@ -743,7 +752,7 @@ export function drawHeldWeapon(g: CanvasRenderingContext2D, kind: string, color:
   const move = use?.fx?.motion(use.charId, use.itemId);
   if (move) { const p = pawOn(use!.itemId); g.translate(s * p.x, s * p.y); g.rotate(move.turn); g.translate(-s * (p.x + move.kick), -s * p.y); }
   // the weapon's own picture, held at its grip point
-  if (use && drawHeldArt(g, use.itemId, s)) {
+  if (use && hasHeldArt(use.itemId) && drawHeld(g, use.itemId, s, move)) {
     if (look && look.species !== 'mech' && look.species !== 'shadow') {
       g.fillStyle = lit(g, 0, 0, s * 0.32, look.species === 'felid' ? look.body : pawColor(look)); g.strokeStyle = ink; g.lineWidth = s * 0.11;
       g.beginPath(); g.ellipse(0, s * 0.04, s * 0.31, s * 0.27, 0, 0, Math.PI * 2); g.stroke(); g.fill();

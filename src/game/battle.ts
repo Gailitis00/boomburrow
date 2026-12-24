@@ -60,7 +60,11 @@ export type TerrainEvent = { type: 'carve' | 'add'; x: number; y: number; r: num
 export type SoundEvent = 'boom' | 'small_boom' | 'shoot' | 'gun' | 'swing' | 'hurt' | 'jump' | 'splash' | 'heal' | 'shield' | 'zap' | 'freeze' | 'turn' | 'win' | 'lose' | 'bounce' | 'click' | 'phase' | 'anvil' | 'rope_fire' | 'rope_thunk' | 'rope_creak' | 'rope_whoosh';
 
 /** What the renderer needs to show a weapon being used. Pictures only: nothing in the fight reads it. */
-export type WeaponEvent = { kind: 'swing' | 'shot'; charId: string; weaponId: string } | { kind: 'impact'; x: number; y: number; weaponId: string; melee?: boolean };
+export type WeaponEvent = { kind: 'swing' | 'shot' | 'throw'; charId: string; weaponId: string }
+  | { kind: 'impact'; x: number; y: number; weaponId: string; melee?: boolean; /** size of the explosion */ blast?: number }
+  | { kind: 'flyover'; x: number };
+/** Shots that show their own impact (the special weapons still use the plain explosion). */
+const SHOWS_IMPACT = new Set<WeaponSpec['kind']>(['pellets', 'bullet', 'rocket', 'homing', 'molotov']);
 
 export interface BossState { def: BossDef; charId: string; phase: number; cooldowns: Record<string, number>; minionCount: number }
 
@@ -565,6 +569,7 @@ export class Battle {
       }
       case 'bullet': {
         this.sounds.push('gun');
+        this.weaponEvents.push({ kind: 'shot', charId: c.id, weaponId });
         const v = launchVelocity(angle, 1, spec.speed);
         this.spawn(c, weaponId, spec, m.x, m.y, v.vx, v.vy);
         this.shake = Math.max(this.shake, 3);
@@ -572,6 +577,7 @@ export class Battle {
       }
       case 'grenade': case 'mortar': case 'rocket': case 'homing': {
         this.sounds.push('shoot');
+        if (spec.kind === 'rocket' || spec.kind === 'homing') this.weaponEvents.push({ kind: spec.kind === 'rocket' ? 'shot' : 'throw', charId: c.id, weaponId });
         const v = launchVelocity(angle, power, spec.speed);
         const p = this.spawn(c, weaponId, spec, m.x, m.y, v.vx, v.vy);
         if (spec.kind === 'homing') p.homingTargetId = this.nearestEnemy(c, target)?.id;
@@ -579,6 +585,7 @@ export class Battle {
       }
       case 'airstrike': {
         if (!target) return false;
+        this.weaponEvents.push({ kind: 'throw', charId: c.id, weaponId });
         this.airstrike(c, weaponId, spec, target.x, spec.count ?? 5, spec.damage);
         return true;
       }
@@ -630,6 +637,7 @@ export class Battle {
       }
       case 'molotov': {
         this.sounds.push('shoot');
+        this.weaponEvents.push({ kind: 'throw', charId: c.id, weaponId });
         const v = launchVelocity(angle, power, spec.speed);
         this.spawn(c, weaponId, spec, m.x, m.y, v.vx, v.vy);
         return true;
@@ -655,6 +663,7 @@ export class Battle {
 
   airstrike(owner: Character, weaponId: string, spec: WeaponSpec, x: number, count: number, damage: number): void {
     this.sounds.push('shoot');
+    this.weaponEvents.push({ kind: 'flyover', x });
     for (let i = 0; i < count; i++) {
       const bx = x + (i - (count - 1) / 2) * 30;
       this.spawn(owner, weaponId, { ...spec, kind: 'mortar' }, bx, -60 - i * 45, this.wind * 30, 260, { isSub: true, damage, radius: spec.radius || 30 });
@@ -1168,7 +1177,7 @@ export class Battle {
       p.travelled = (p.travelled ?? 0) + Math.hypot(p.x - px0, p.y - py0);
       if (!hit) continue;
       p.dead = true;
-      if (hit.type === 'explode' && p.spec.kind === 'pellets') this.weaponEvents.push({ kind: 'impact', x: hit.x, y: hit.y, weaponId: p.weaponId });
+      if (hit.type === 'explode' && (SHOWS_IMPACT.has(p.spec.kind) || p.weaponId === 'airstrike')) this.weaponEvents.push({ kind: 'impact', x: hit.x, y: hit.y, weaponId: p.weaponId, blast: p.radius > 24 ? p.radius : undefined });
       if (hit.type === 'explode') this.explode(this.char(p.ownerId), hit.x, hit.y, { damage: p.damage * this.rangeMult(p, hit.x, hit.y), radius: p.radius, spec: p.spec, isSub: p.isSub });
       else if (hit.type === 'water' && this.map?.waterLevel !== null) { this.sounds.push('splash'); this.particlesBurst(hit.x, hit.y, 8, '#cfefff', 150, 'bubble'); }
     }

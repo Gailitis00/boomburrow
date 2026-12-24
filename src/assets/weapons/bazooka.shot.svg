@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-86 -44 186 88" stroke-linejoin="round" stroke-linecap="round" data-weapon="bazooka-shot" data-tier="basic" data-pivot="0,0" data-angle="0" data-length="38">
+<title>Bazooka: projectile</title>
+<defs><linearGradient id="bazooka-shot-g0" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#ff6a52"/><stop offset="0.50" stop-color="#d2323c"/><stop offset="1.00" stop-color="#94204a"/></linearGradient><clipPath id="bazooka-shot-c1"><path d="M-46 -18L-78 -36L-78 -10L-66 0L-78 10L-78 36L-46 18Z"/></clipPath><linearGradient id="bazooka-shot-g2" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#a8dc5c"/><stop offset="0.50" stop-color="#5fa03c"/><stop offset="1.00" stop-color="#34684a"/></linearGradient><clipPath id="bazooka-shot-c3"><path d="M-56 -24L10 -26L10 26L-56 24Z"/></clipPath><linearGradient id="bazooka-shot-g4" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#c4d4ee"/><stop offset="0.50" stop-color="#7d92bd"/><stop offset="1.00" stop-color="#4a5586"/></linearGradient><clipPath id="bazooka-shot-c5"><path d="M-8 -26C30 -32 64 -22 84 0C64 22 30 32 -8 26Z"/></clipPath><linearGradient id="bazooka-shot-g6" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#7a1838"/><stop offset="1.00" stop-color="#a8283e"/></linearGradient><linearGradient id="bazooka-shot-g7" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#ffffff"/><stop offset="1.00" stop-color="#f0dfe0"/></linearGradient></defs>
+<path d="M-46 -18L-78 -36L-78 -10L-66 0L-78 10L-78 36L-46 18Z" fill="url(#bazooka-shot-g0)"/>
+<g clip-path="url(#bazooka-shot-c1)"><path d="M-82 0L-40 0L-40 40L-82 40Z" fill="#74184a"/></g>
+<path d="M-46 -18L-78 -36L-78 -10L-66 0L-78 10L-78 36L-46 18Z" fill="none" stroke="#2a1a2e" stroke-width="9.3"/>
+<path d="M-56 -24L10 -26L10 26L-56 24Z" fill="url(#bazooka-shot-g2)"/>
+<g clip-path="url(#bazooka-shot-c3)"><path d="M-60 6L14 6L14 32L-60 32Z" fill="#28504c"/></g>
+<path d="M-56 -24L10 -26L10 26L-56 24Z" fill="none" stroke="#2a1a2e" stroke-width="9.3"/>
+<g transform="translate(8 0)">
+<path d="M-8 -26C30 -32 64 -22 84 0C64 22 30 32 -8 26Z" fill="url(#bazooka-shot-g4)"/>
+<g clip-path="url(#bazooka-shot-c5)"><path d="M-12 8C24 14 56 8 90 -4L90 40L-12 40Z" fill="#3a3a70"/><path d="M6 -19C18 -21 30 -19 40 -15" fill="none" stroke="#fff" stroke-width="5" opacity=".9"/></g>
+<path d="M-8 -26C30 -32 64 -22 84 0C64 22 30 32 -8 26Z" fill="none" stroke="#2a1a2e" stroke-width="9.3"/>
+<path d="M72 11C52 22 26 27 4 25C10 12 32 6 72 11Z" fill="url(#bazooka-shot-g6)"/>
+<path d="M72 11C52 22 26 27 4 25C10 12 32 6 72 11Z" fill="none" stroke="#2a1a2e" stroke-width="7.0"/>
+<path d="M20 10L30 20L37 9L46 19L53 9Z" fill="url(#bazooka-shot-g7)"/>
+<path d="M20 10L30 20L37 9L46 19L53 9Z" fill="none" stroke="#2a1a2e" stroke-width="3.1"/>
+<circle cx="42" cy="-6" r="8" fill="#fff" stroke="#2a1a2e" stroke-width="4"/><circle cx="45" cy="-5" r="3.6" fill="#2a1a2e"/>
+<path d="M31 -17L52 -10" fill="none" stroke="#2a1a2e" stroke-width="6"/>
+</g>
+</svg>

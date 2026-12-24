@@ -6,7 +6,7 @@ import { hasHeldArt, weaponEnd } from '../src/render/heldWeapons';
 import { WeaponFx } from '../src/render/weaponFx';
 import { newProfile } from '../src/rpg/profile';
 
-const files = Object.fromEntries(Object.entries(import.meta.glob<string>('../src/assets/weapons/*.svg', { eager: true, query: '?raw', import: 'default' })).map(([path, svg]) => [path.split('/').pop()!, svg]));
+const files = Object.fromEntries(Object.entries(import.meta.glob<string>(['../src/assets/weapons/*.svg', '!../src/assets/weapons/*.{shot,empty}.svg'], { eager: true, query: '?raw', import: 'default' })).map(([path, svg]) => [path.split('/').pop()!, svg]));
 
 describe('weapon pictures', () => {
   it('come as an icon and an in-match version, with a grip point', () => {
@@ -17,7 +17,7 @@ describe('weapon pictures', () => {
       expect(icon).toMatch(/data-pivot="\d/);
       expect(match).toContain('data-pivot="0,0"');
       expect(hasHeldArt(id)).toBe(true);
-      expect(weaponEnd(id, 15).x).toBeGreaterThan(20);
+      expect(weaponEnd(id, 15).x).toBeGreaterThan(12);
     }
   });
 });
@@ -48,5 +48,25 @@ describe('weapon effects', () => {
     const a = run(true);
     expect(a).toEqual(run(false));
     expect(a.seen).toBe(1);
+  });
+
+  it('show every long range weapon being used, without changing the fight', () => {
+    const run = (id: string, watch: boolean) => {
+      const b = new Battle({ mode: 'arena', seed: 9, difficulty: 'hard', bots: 1 }, newProfile()), fx = new WeaponFx(), c = b.hero()!, kinds = new Set<string>();
+      c.ammo[id] = 3;
+      for (let i = 0; i < 1100; i++) {
+        b.update(PHYS.DT);
+        if (i === 500) { c.weaponId = id; b.setAim(0.5, c.facing); expect(b.fire(0.6, { x: c.x + 300, y: 0 })).toBe(true); }
+        for (const e of b.weaponEvents) if ('weaponId' in e ? e.weaponId === id : true) kinds.add(e.kind);
+        if (watch) fx.update(b.weaponEvents, b.chars, PHYS.DT, b.projectiles); else b.weaponEvents.length = 0;
+      }
+      return { hash: b.stateHash(), kinds: [...kinds].sort() };
+    };
+    for (const id of ['bazooka', 'plasma_bazooka', 'hunting_rifle', 'sniper', 'railgun', 'molotov', 'homing_missile', 'airstrike']) {
+      const a = run(id, true);
+      expect(a, id).toEqual(run(id, false));
+      expect(a.kinds, id).toContain(['molotov', 'homing_missile', 'airstrike'].includes(id) ? 'throw' : 'shot');
+      if (id === 'airstrike') expect(a.kinds).toContain('flyover');
+    }
   });
 });

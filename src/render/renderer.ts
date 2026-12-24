@@ -18,7 +18,7 @@ import { BattleAnimator } from '../anim/battleAnim';
 import { drawDamageNumber } from '../anim/characterRig';
 import { passiveValue } from '../game/factory';
 import { PHYS } from '../physics/constants';
-import { WeaponFx, drawPellet, insideBarrel } from './weaponFx';
+import { WeaponFx, drawFlying, drawPellet, insideBarrel } from './weaponFx';
 
 export interface ViewState {
   debug: boolean;
@@ -65,7 +65,7 @@ export class BattleRenderer {
     this.time += dt;
     this.anim.update(this.b.chars, dt);
     this.rope.update(this.b.chars, dt);
-    this.weaponFx.update(this.b.weaponEvents, this.b.chars, dt);
+    this.weaponFx.update(this.b.weaponEvents, this.b.chars, dt, this.b.projectiles);
     for (const ev of this.b.terrainEvents) (this.ground ?? this.terrainView)!.apply(ev);
     this.b.terrainEvents.length = 0;
     // follow: projectile > current character
@@ -111,6 +111,7 @@ export class BattleRenderer {
     this.anim.drawEffects(g);
     this.rope.drawFront(g);
     this.drawFires(g);
+    this.weaponFx.drawTrails(g);
     this.drawProjectiles(g);
     this.drawParticles(g);
     this.weaponFx.drawImpacts(g);
@@ -307,9 +308,9 @@ export class BattleRenderer {
     for (const p of this.b.projectiles) {
       const it = getItem(p.weaponId);
       const col = it?.color ?? '#333';
+      if (!p.isSub && insideBarrel(p.weaponId, this.b.char(p.ownerId)?.look.size ?? 15, p.travelled ?? 0)) continue;
+      if (p.spec.kind !== 'pellets' && drawFlying(g, p)) continue;
       if (p.spec.kind === 'pellets') {
-        const size = this.b.char(p.ownerId)?.look.size ?? 15;
-        if (insideBarrel(p.weaponId, size, p.travelled ?? 0)) continue;
         g.save(); g.translate(p.x, p.y); g.rotate(Math.atan2(p.vy, p.vx)); drawPellet(g, p.weaponId, (p.spec.count ?? 5) > 7); g.restore();
         continue;
       }
@@ -342,14 +343,6 @@ export class BattleRenderer {
           g.strokeStyle = '#3a2a1a'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(0, -16); g.quadraticCurveTo(4, -22, 2, -26); g.stroke();
           const fl = 0.6 + Math.random() * 0.4;
           g.fillStyle = `rgba(255,${180 + Math.random() * 60},60,${fl})`; g.beginPath(); g.arc(2, -27, 3 + Math.random() * 2, 0, Math.PI * 2); g.fill();
-          break;
-        }
-        case 'molotov': {
-          g.fillStyle = 'rgba(120,180,90,0.85)'; roundRect(g, -7, -4, 11, 8, 3); g.fill(); g.stroke();
-          g.fillStyle = '#c8a030'; g.fillRect(-6, -1, 8, 4);
-          g.fillStyle = '#6a8a5a'; g.fillRect(4, -2, 5, 4);
-          g.fillStyle = '#e8dcc0'; g.fillRect(8, -1.5, 4, 3);
-          g.fillStyle = `rgba(255,${150 + Math.random() * 80},40,0.9)`; g.beginPath(); g.arc(13, 0, 3 + Math.random() * 2, 0, Math.PI * 2); g.fill();
           break;
         }
         default:

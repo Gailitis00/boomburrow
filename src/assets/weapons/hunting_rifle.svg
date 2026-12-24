@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" stroke-linejoin="round" stroke-linecap="round" data-weapon="hunting_rifle" data-tier="standard" data-pivot="100.9,148.9" data-angle="-35" data-muzzle="226,-26" data-size="0.78">
+<title>Hunting Rifle</title>
+<defs><linearGradient id="hunting_rifle-g0" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#b4c6e4"/><stop offset="0.50" stop-color="#6d83b4"/><stop offset="1.00" stop-color="#464f86"/></linearGradient><clipPath id="hunting_rifle-c1"><path d="M40 -36L226 -34L226 -17L40 -13Z"/></clipPath><linearGradient id="hunting_rifle-g2" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#ffe79a"/><stop offset="0.50" stop-color="#dba53c"/><stop offset="1.00" stop-color="#94603a"/></linearGradient><linearGradient id="hunting_rifle-g3" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#ffc878"/><stop offset="0.50" stop-color="#cf8440"/><stop offset="1.00" stop-color="#84473a"/></linearGradient><clipPath id="hunting_rifle-c4"><path d="M48 -20C16 -22 -4 -18 -22 -6L-104 -10C-114 -10 -119 -4 -118 5L-110 46C-108 54 -100 57 -92 53L-34 28C-18 22 -6 28 2 26L158 6C168 4 170 -16 158 -18Z"/></clipPath><linearGradient id="hunting_rifle-g5" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#ffe79a"/><stop offset="0.50" stop-color="#dba53c"/><stop offset="1.00" stop-color="#94603a"/></linearGradient><clipPath id="hunting_rifle-c6"><path d="M-124 -14L-104 -13L-95 55L-113 60Z"/></clipPath><linearGradient id="hunting_rifle-g7" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#eef2fb"/><stop offset="0.50" stop-color="#a9b3cf"/><stop offset="1.00" stop-color="#6c6f9a"/></linearGradient><clipPath id="hunting_rifle-c8"><path d="M18 -42L78 -40L78 -14L18 -12Z"/></clipPath><linearGradient id="hunting_rifle-g9" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#ffe79a"/><stop offset="1.00" stop-color="#a86a34"/></linearGradient><linearGradient id="hunting_rifle-g10" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#ffe79a"/><stop offset="0.50" stop-color="#dba53c"/><stop offset="1.00" stop-color="#94603a"/></linearGradient><clipPath id="hunting_rifle-c11"><path d="M104 -40L119 -40L119 13L104 14Z"/></clipPath><linearGradient id="hunting_rifle-g12" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#ffe79a"/><stop offset="0.50" stop-color="#dba53c"/><stop offset="1.00" stop-color="#94603a"/></linearGradient><clipPath id="hunting_rifle-c13"><path d="M144 -40L159 -40L159 13L144 14Z"/></clipPath><linearGradient id="hunting_rifle-g14" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#ffffff"/><stop offset="0.50" stop-color="#eadfe6"/><stop offset="1.00" stop-color="#b8a4bc"/></linearGradient><linearGradient id="hunting_rifle-g15" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#ff6a52"/><stop offset="0.50" stop-color="#d2323c"/><stop offset="1.00" stop-color="#94204a"/></linearGradient><clipPath id="hunting_rifle-c16"><path d="M-2 10C-20 22 -26 48 -16 74C2 62 10 36 -2 10Z"/></clipPath></defs>
+<g transform="translate(100.9 148.9) scale(0.8207) rotate(-35)">
+<path d="M40 -36L226 -34L226 -17L40 -13Z" fill="url(#hunting_rifle-g0)"/>
+<g clip-path="url(#hunting_rifle-c1)"><path d="M36 -24L230 -25L230 -8L36 -8Z" fill="#3a3a70"/><path d="M176 -30L200 -30" fill="none" stroke="#fff" stroke-width="4" opacity=".9"/></g>
+<path d="M40 -36L226 -34L226 -17L40 -13Z" fill="none" stroke="#2a1a2e" stroke-width="6.0"/>
+<path d="M208 -34L214 -52L224 -34Z" fill="url(#hunting_rifle-g2)"/>
+<path d="M208 -34L214 -52L224 -34Z" fill="none" stroke="#2a1a2e" stroke-width="6.0"/>
+<path d="M48 -20C16 -22 -4 -18 -22 -6L-104 -10C-114 -10 -119 -4 -118 5L-110 46C-108 54 -100 57 -92 53L-34 28C-18 22 -6 28 2 26L158 6C168 4 170 -16 158 -18Z" fill="url(#hunting_rifle-g3)"/>
+<g clip-path="url(#hunting_rifle-c4)"><path d="M-124 30L-34 12C-10 4 40 6 172 -8L172 60L-124 60Z" fill="#6a3044"/><path d="M-94 -2L-50 0" fill="none" stroke="#fff" stroke-width="5" opacity=".9"/><path d="M-12 -10C-4 -13 4 -14 14 -14" fill="none" stroke="#fff" stroke-width="5" opacity=".9"/></g>
+<path d="M48 -20C16 -22 -4 -18 -22 -6L-104 -10C-114 -10 -119 -4 -118 5L-110 46C-108 54 -100 57 -92 53L-34 28C-18 22 -6 28 2 26L158 6C168 4 170 -16 158 -18Z" fill="none" stroke="#2a1a2e" stroke-width="6.0"/>
+<path d="M-124 -14L-104 -13L-95 55L-113 60Z" fill="url(#hunting_rifle-g5)"/>
+<g clip-path="url(#hunting_rifle-c6)"><path d="M-122 30L-92 26L-92 64L-122 64Z" fill="#7c4438"/><path d="M-114 -4L-111 14" fill="none" stroke="#fff" stroke-width="4" opacity=".9"/></g>
+<path d="M-124 -14L-104 -13L-95 55L-113 60Z" fill="none" stroke="#2a1a2e" stroke-width="6.0"/>
+<path d="M-62 38L-62 26C-74 24 -80 18 -80 8M-62 26C-50 24 -44 18 -44 8M-74 20L-68 10M-50 20L-56 10" fill="none" stroke="#7a3a3c" stroke-width="5"/>
+<path d="M26 14C28 36 56 34 58 10" fill="none" stroke="#2a1a2e" stroke-width="13"/>
+<path d="M26 14C28 36 56 34 58 10" fill="none" stroke="#dba53c" stroke-width="4"/>
+<path d="M42 10L38 22" fill="none" stroke="#2a1a2e" stroke-width="7"/>
+<path d="M18 -42L78 -40L78 -14L18 -12Z" fill="url(#hunting_rifle-g7)"/>
+<g clip-path="url(#hunting_rifle-c8)"><path d="M14 -26L82 -26L82 -8L14 -8Z" fill="#565483"/><path d="M26 -35L48 -34" fill="none" stroke="#fff" stroke-width="5" opacity=".9"/></g>
+<path d="M18 -42L78 -40L78 -14L18 -12Z" fill="none" stroke="#2a1a2e" stroke-width="6.0"/>
+<g id="hunting_rifle-bolt" data-part="bolt" data-slide="-20,0">
+<path d="M34 -34L20 -56" fill="none" stroke="#2a1a2e" stroke-width="18"/>
+<path d="M34 -34L20 -56" fill="none" stroke="#c4cbe0" stroke-width="6"/>
+<path d="M7 -62A11 11 0 1 1 29 -62A11 11 0 1 1 7 -62Z" fill="url(#hunting_rifle-g9)"/>
+<path d="M7 -62A11 11 0 1 1 29 -62A11 11 0 1 1 7 -62Z" fill="none" stroke="#2a1a2e" stroke-width="4.0"/>
+<circle cx="15.25" cy="-65.85" r="3.3" fill="#fff"/>
+</g>
+<path d="M104 -40L119 -40L119 13L104 14Z" fill="url(#hunting_rifle-g10)"/>
+<g clip-path="url(#hunting_rifle-c11)"><path d="M100 -14L124 -14L124 20L100 20Z" fill="#7c4438"/><path d="M110 -33L110 -26" fill="none" stroke="#fff" stroke-width="4" opacity=".9"/></g>
+<path d="M104 -40L119 -40L119 13L104 14Z" fill="none" stroke="#2a1a2e" stroke-width="6.0"/>
+<path d="M144 -40L159 -40L159 13L144 14Z" fill="url(#hunting_rifle-g12)"/>
+<g clip-path="url(#hunting_rifle-c13)"><path d="M140 -14L164 -14L164 20L140 20Z" fill="#7c4438"/><path d="M150 -33L150 -26" fill="none" stroke="#fff" stroke-width="4" opacity=".9"/></g>
+<path d="M144 -40L159 -40L159 13L144 14Z" fill="none" stroke="#2a1a2e" stroke-width="6.0"/>
+<g id="hunting_rifle-charm" data-part="charm" data-pivot="151,14">
+<g transform="translate(151 14) rotate(35)">
+<path d="M0 -2L0 12" fill="none" stroke="#2a1a2e" stroke-width="10"/>
+<path d="M0 -2L0 12" fill="none" stroke="#8a4a3c" stroke-width="3"/>
+<path d="M4 10C22 18 26 44 20 66C6 56 -4 34 4 10Z" fill="url(#hunting_rifle-g14)"/>
+<path d="M4 10C22 18 26 44 20 66C6 56 -4 34 4 10Z" fill="none" stroke="#2a1a2e" stroke-width="5.0"/>
+<path d="M-2 10C-20 22 -26 48 -16 74C2 62 10 36 -2 10Z" fill="url(#hunting_rifle-g15)"/>
+<g clip-path="url(#hunting_rifle-c16)"><path d="M-2 6L14 30L-16 78Z" fill="#74184a"/></g>
+<path d="M-2 10C-20 22 -26 48 -16 74C2 62 10 36 -2 10Z" fill="none" stroke="#2a1a2e" stroke-width="5.0"/>
+<path d="M-5 26L-14 60" fill="none" stroke="#ffb0a0" stroke-width="3.5"/>
+</g>
+</g>
+</g>
+</svg>
