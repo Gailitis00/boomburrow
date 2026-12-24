@@ -9,7 +9,7 @@ import { dayKey, useBossToken, useCoopToken } from './tokens';
 import { COOP_TROPHY_HOURS, coopNode } from '../data/coop';
 
 /** Extra coins on top of a win. */
-export interface Bonus { id: 'streak' | 'first'; label: string; value: string; coins: number }
+export interface Bonus { id: 'streak' | 'first'; coins: number }
 export type BonusCard = { kind: 'coins'; coins: number } | { kind: 'material'; id: string; count: number } | { kind: 'mask'; id: string };
 
 export interface Payout {
@@ -19,8 +19,6 @@ export interface Payout {
   /** coins before the bonuses */
   baseCoins: number;
   bonuses: Bonus[];
-  /** level and XP before this battle's XP was added */
-  before: { level: number; xp: number };
   /** three face-down cards after a win: the player keeps one (takeCard) */
   cards: BonusCard[];
   gems: number;
@@ -63,9 +61,9 @@ function winBonuses(p: Profile, coins: number, now: number): Bonus[] {
   const n = ++p.streak.wins;
   if (n > 1) {
     const share = Math.min(STREAK_MAX, n) * STREAK_STEP;
-    out.push({ id: 'streak', label: `WIN STREAK x${n}`, value: `+${Math.round(share * 100)}%`, coins: Math.round(coins * share) });
+    out.push({ id: 'streak', coins: Math.round(coins * share) });
   }
-  if (p.streak.lastWin !== today) out.push({ id: 'first', label: 'FIRST WIN TODAY', value: `+${FIRST_WIN_COINS}`, coins: FIRST_WIN_COINS });
+  if (p.streak.lastWin !== today) out.push({ id: 'first', coins: FIRST_WIN_COINS });
   p.streak.lastWin = today;
   return out;
 }
@@ -109,7 +107,7 @@ export function settleBattle(p: Profile, b: Battle, now = Date.now()): Payout {
   const share = win ? 1 : CONSOLATION.min + (CONSOLATION.max - CONSOLATION.min) * enemyWorn(b);
   const out: Payout = {
     win, coins: Math.round(r.coins * share), gems: win ? r.gems : 0, xp: Math.round(r.xp * share),
-    baseCoins: 0, bonuses: [], before: { level: p.level, xp: p.xp }, cards: [],
+    baseCoins: 0, bonuses: [], cards: [],
     materials: win ? { ...b.loot } : {}, mask: null, maskHours: b.setup.coop ? COOP_TROPHY_HOURS : 24, levelsGained: 0, firstClear: false,
   };
   const coop = !!b.setup.coop && !!b.setup.bossId;

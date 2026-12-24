@@ -85,17 +85,6 @@ def stars():
     save('star-empty', '0 0 100 100', 'Star not earned', S('empty', d, '#cdb58a', [('M0 0H100V30L60 34L48 14L36 36L0 44Z', '#a98f6c')], 6))
 
 
-def stamps():
-    def make(name, title, w, b, lo, hi, icon):
-        r = w - 4
-        ticket = f'M14 4H{r-10}Q{r} 4 {r} 13Q{r-8} 20 {r} 27Q{r} 38 {r-10} 38H14Q4 38 4 29Q12 20 4 13Q4 4 14 4Z'
-        save(name, f'0 0 {w} 42', title, S(name, ticket, b, [(f'M0 31H{w}V42H0Z', lo), L(f'M16 9H{w-26}', hi, 3)], 5) + icon)
-    flame = S('flame', 'M22 36Q8 34 9 22Q10 14 17 9Q17 15 20 16Q20 7 28 0Q28 9 33 14Q38 20 36 27Q33 36 22 36Z', '#ff9a3c', [('M30 -4H50V44H20Q34 34 30 18Z', '#e0503a'), ('M22 36Q14 34 16 26Q18 21 23 17Q24 23 28 26Q30 34 22 36Z', '#ffe066')], 4)
-    sun = S('sun', star(23, 20, 20, 12.5, 8, soft=.15), '#ffd23f', [('M24 -4H50V46H6Q30 34 24 -4Z', '#f0962e')], 4) + P(ell(23, 20, 7), '#fff6cf', INK, 3)
-    make('stamp-streak', 'Win streak', 174, '#e04a3c', '#a32440', '#ff9a86', flame)
-    make('stamp-first', 'First win today', 190, '#3f8fd0', '#2f5a9a', '#9ad4f6', sun)
-
-
 def cards():
     d = 'M12 4L62 3Q70 3 70 12L71 82Q71 91 62 91L11 92Q3 92 3 83L3 13Q3 4 12 4Z'
     back = [('M0 80H80V100H0Z', '#6b1c3c'), ('M61 0H80V100H61Z', '#9c2640'), L('M9 78V16Q9 10 16 10H52', '#ff8f7a', 4),
@@ -106,8 +95,7 @@ def cards():
     save('card-front', '0 0 74 95', 'Open card', S('front', d, '#fbf0d6', front, 6))
 
 
-def bursts():
-    save('burst', '-160 -110 320 220', 'Burst', S('burst', star(0, 0, 100, 68, 14, soft=.08), '#ffd23f', [('M10 -110H160V110H-90Q60 60 10 -110Z', '#f6a52e'), (star(0, 0, 70, 50, 14, soft=.08), '#fff3a8')], 7).replace('<path', '<path transform="scale(1.45 1)" vector-effect="non-scaling-stroke"'))
+def rays():
     # rays: two tones of wedge around the middle, faded out by the page
     k = 14; wedge = lambda a, half, r: f'M0 0L{math.cos(a-half)*r:.0f} {math.sin(a-half)*r:.0f}L{math.cos(a+half)*r:.0f} {math.sin(a+half)*r:.0f}Z'
     save('rays', '-600 -600 1200 1200', 'Light rays', ''.join(P(wedge(i * math.tau / k, .115 if i % 2 else .15, 600), '#ffe48a' if i % 2 else '#ffc33d', None) for i in range(k)))
@@ -117,4 +105,4 @@ os.makedirs(OUT, exist_ok=True)
 window()
 banner('victory', 'VICTORY!', dict(b='#e23b3b', mid='#c42c3c', lo='#a32040', hi='#ff8f7a', tail='#b82a3e', fold='#6b1636', gold='#ffd052', goldlo='#d98a2c', text='#fff8e2', size=60, y=86))
 banner('defeat', 'DEFEAT', dict(b='#7f93b2', mid='#6c7f9f', lo='#566488', hi='#c3d3e6', tail='#647696', fold='#3b4163', gold='#c9d2e2', goldlo='#8c97b4', text='#f3f6fb', size=60, y=86))
-stars(); stamps(); cards(); bursts()
+stars(); cards(); rays()

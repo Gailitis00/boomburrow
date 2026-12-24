@@ -37,7 +37,6 @@ def mix(*parts):
 
 
 BELL = ((1, 1), (2, .45), (3.01, .22), (4.2, .12))
-BRASS = ((1, 1), (2, .6), (3, .42), (4, .25), (5, .14))
 WOOD = ((1, 1), (2.7, .4), (4.9, .18))
 C, E, G, A, C2, E2, G2 = 523.25, 659.25, 783.99, 880, 1046.5, 1318.5, 1568
 whoosh = lambda d, lo, hi: noise(d, lo, hi, k=3, a=d * .55)
@@ -49,17 +48,12 @@ SOUNDS = {
     'coin-fly': mix((0, .5, whoosh(.32, 700, 4200)), (.05, .16, tone(1700, .22, 9, to=2500))),
     'coin-tick': mix((0, .7, tone(1450, .09, 45, a=.001, parts=((1, 1), (2.4, .5)))), (0, .15, noise(.02, 3000, 9000, 120))),
     'xp-tick': mix((0, .7, tone(740, .09, 40, a=.001, parts=((1, 1), (2, .5), (3, .2))))),
-    'stamp': mix((0, 1, tone(170, .22, 20, to=70)), (0, .7, noise(.12, 200, 3200, 32)), (.03, .28, tone(G2, .35, 11, parts=BELL))),
-    'xp-sweep': mix((0, .35, whoosh(.55, 900, 5200)), (0, .4, tone(330, .55, 1.6, a=.08, parts=((1, 1), (2, .3)), to=990))),
-    'level-up': mix(*[(s, .55, tone(f, d, 3.2, a=.012, parts=BRASS)) for s, f, d in ((0, G, .16), (.13, G, .16), (.26, C2, .22), (.42, E2, .2), (.58, G2, .9), (.58, C2, .9), (.58, E2, .9))],
-                    (.58, .22, noise(.7, 5000, 12000, 6)), (0, .4, tone(130, .3, 8, parts=WOOD)), (.58, .7, tone(110, .4, 8, to=60))),
-    'badge': mix((0, .7, tone(520, .12, 26, parts=WOOD)), (.02, .25, tone(E2, .2, 18))),
+    'loot': mix((0, .7, tone(520, .12, 26, parts=WOOD)), (.02, .25, tone(E2, .2, 18))),
     'card-deal': mix((0, .8, noise(.09, 1200, 7000, 30)), (.02, .3, tone(300, .08, 40))),
     'card-flip': mix((0, .7, whoosh(.16, 1200, 7000)), *[(.14 + i * .06, .4, tone(f, .5, 7, parts=BELL)) for i, f in enumerate((C2, E2, G2))]),
     'buttons': mix((0, .6, tone(C, .25, 11, parts=BELL)), (.07, .6, tone(G, .4, 9, parts=BELL))),
     'defeat-drop': mix((0, .3, whoosh(.4, 200, 1400)), (.28, .7, tone(150, .4, 10, to=75)), *[(.2 + i * .17, .35, tone(f, .35, 7, a=.02, parts=((1, 1), (2, .3), (3, .1)))) for i, f in enumerate((392, 349, 294))]),
     'dizzy': mix(*[(i * .13, .5 - i * .06, tone(f, .3, 9, a=.01, parts=((1, 1), (3, .2)), to=f * .82)) for i, f in enumerate((980, 860, 930, 800))]),
-    'so-close': mix((0, .5, tone(E, .3, 8, a=.01, parts=BELL)), (.12, .5, tone(A, .5, 6, a=.01, parts=BELL))),
 }
 
 os.makedirs(OUT, exist_ok=True)

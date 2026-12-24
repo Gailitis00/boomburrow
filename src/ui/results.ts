@@ -5,10 +5,9 @@
  */
 import type { CharacterLook } from '../data/types';
 import type { BonusCard } from '../rpg/rewards';
-import type { BadgeId, MatchResult } from '../rpg/matchResult';
+import type { MatchResult } from '../rpg/matchResult';
 import { CARD_MASK_HOURS } from '../rpg/rewards';
 import { getItem } from '../data/items';
-import { MAX_LEVEL, applyXp, xpToNext } from '../rpg/progression';
 import { Timeline, inOutSine, inQuad, linear, outBack, outCubic, part } from '../anim/timeline';
 import { PIVOT } from '../anim/characterAnim';
 import { drawLook } from '../anim/characterRig';
@@ -25,15 +24,8 @@ import bannerDefeat from '../assets/results/banner-defeat.svg?raw';
 import raysUrl from '../assets/results/rays.svg?url';
 import starUrl from '../assets/results/star.svg?url';
 import noStarUrl from '../assets/results/star-empty.svg?url';
-import streakUrl from '../assets/results/stamp-streak.svg?url';
-import firstUrl from '../assets/results/stamp-first.svg?url';
 import backUrl from '../assets/results/card-back.svg?url';
 import frontUrl from '../assets/results/card-front.svg?url';
-import burstUrl from '../assets/results/burst.svg?url';
-
-const PICTURES = import.meta.glob<string>('../assets/achievements/*.svg', { eager: true, query: '?url', import: 'default' });
-const picture = (id: string): string => PICTURES[`../assets/achievements/${id}.svg`];
-const BADGE_PICTURE: Record<BadgeId, string> = { mvp: 'victor', best: 'hunter', dealt: 'demolisher', taken: 'untouchable' };
 
 /** The window, and how far the character and ribbon reach above it (less on a phone held sideways). */
 export const WINDOW = { w: 640, h: 430 };
@@ -68,10 +60,10 @@ interface Flight { at: number; secs: number; from: { x: number; y: number }; to:
 export function showResults(o: ResultsOptions): ResultsView {
   const r = o.result, calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const main = new Timeline();
-  /** short animations beside the main one: a card turning, the level-up burst */
+  /** short animations beside the main one (a card turning) */
   let side: Timeline[] = [];
   const beside = (): Timeline => { const t = new Timeline(); side.push(t); return t; };
-  let skipping = false, time = 0;
+  let time = 0;
   const flights: Flight[] = [];
   preloadResultSounds();
 
@@ -96,11 +88,31 @@ export function showResults(o: ResultsOptions): ResultsView {
   /** A thing is stamped on from above: big first, then flat on the paper. */
   const stampOn = (el: HTMLElement, at: number, tilt: number) => main.add(at, 0.24, linear, (u) => { el.style.opacity = String(Math.min(1, u * 4)); scale(el, 1 + 1.3 * (1 - outBack(u)), `rotate(${tilt}deg)`); });
 
-  const counter = (cls: string, icon: HTMLElement, label: string, total: number) => {
-    const value = h('b', {}, '+0');
-    const el = h('div', { class: `rs-count ${cls}`, 'aria-label': `${fmt(total)} ${label}` }, icon, h('span', {}, value, h('small', {}, label)));
+  // the rewards stand in one row: coins, XP, then what else was won
+  interface Tile { el: HTMLElement; wish: number; fixed: boolean }
+  const tiles: Tile[] = [];
+  const ROW = r.win ? { y: 140, h: 86, gap: 9 } : { y: 146, h: 118, gap: 18 };
+  const tile = (cls: string, pic: HTMLElement, value: string, label: string, wish: number, fixed = false) => {
+    const number = h('b', {}, value), el = h('div', { class: `rs-tile ${cls}`, title: label }, pic, number, h('small', {}, label));
+    tiles.push({ el, wish, fixed });
+    return { el, number };
+  };
+  const itemTile = (id: string, value: string, wish = 90) => { const it = getItem(id)!; return tile(it.category, img('', iconURL(it, 128)), value, it.name, wish); };
+  /** Centre the row. A long one gets narrower tiles, and very narrow ones lose their names. */
+  const placeTiles = () => {
+    const crowded = tiles.length > 7, gap = crowded ? 5 : ROW.gap;
+    if (crowded) for (const t of tiles) if (t.fixed) t.wish = 90;
+    const sum = (list: Tile[]) => list.reduce((n, t) => n + t.wish, 0), fixed = sum(tiles.filter((t) => t.fixed)), rest = sum(tiles.filter((t) => !t.fixed));
+    const room = 584 - gap * (tiles.length - 1), k = rest ? Math.min(1, (room - fixed) / rest) : 1;
+    let x = 320 - (fixed + rest * k + gap * (tiles.length - 1)) / 2;
+    for (const t of tiles) { const w = t.wish * (t.fixed ? 1 : k); put(t.el, x, ROW.y, w, ROW.h).classList.toggle('narrow', w < 72); x += w + gap; }
+  };
+  const middle = (el: HTMLElement) => ({ x: parseFloat(el.style.left) + parseFloat(el.style.width) / 2, y: ROW.y + ROW.h * 0.32 });
+
+  const counter = (cls: string, icon: HTMLElement, label: string) => {
+    const { el, number } = tile(cls, icon, '+0', label, r.win ? 104 : 160, true);
     let shown = 0;
-    const set = (n: number) => { shown = n; value.textContent = `+${fmt(n)}`; };
+    const set = (n: number) => { shown = n; number.textContent = `+${fmt(n)}`; };
     const bump = (t: Timeline, at: number, size = 0.14) => t.add(at, 0.24, linear, (u) => scale(el, 1 + size * Math.sin(Math.PI * u) * (1 - u * 0.4)));
     /** Count from one number to another, ticking higher and higher. */
     const count = (t: Timeline, at: number, secs: number, from: number, to: number, sound: 'coin-tick' | 'xp-tick', low = 0.8, high = 1.7) => {
@@ -110,62 +122,15 @@ export function showResults(o: ResultsOptions): ResultsView {
     };
     return { el, bump, count, now: () => shown };
   };
-  const coins = counter('coins', uiPic('ui-coin', 'rs-ico'), 'Coins', r.coins);
-  const xpStar = h('i', { class: 'rs-ico rs-xp' }, 'XP');
-  const xp = counter('xp', xpStar, 'XP', r.xp);
+  const coins = counter('coins', uiPic('ui-coin', ''), 'Coins');
+  const xp = counter('xp', h('i', { class: 'rs-xp' }, 'XP'), 'XP');
 
   /** Coins or XP fly along an arc from some places to a box. */
   const fly = (at: number, froms: { x: number; y: number }[], to: { x: number; y: number }, n: number, isXp: boolean) => {
     for (let i = 0; i < n; i++) flights.push({ at: at + i * 0.028, secs: 0.36, from: froms[i % froms.length], to, bend: ((i * 37) % 11 - 5) * 14, xp: isXp });
   };
 
-  // ---------------------------------------------------------------- XP bar
-  const maxed = r.before.level >= MAX_LEVEL;
-  const fill = h('div', { class: 'rs-fill' }, h('i', {})), barText = h('b', {}), levelText = h('b', {});
-  const levelTag = h('em', {}, 'LEVEL UP!');
-  const bar = h('div', { class: 'rs-bar' }, h('div', { class: 'rs-track' }, fill, barText), h('span', { class: 'rs-level' }, img('', starUrl), levelText), levelTag);
-  levelTag.style.display = 'none';
-  let level = r.before.level;
-  const drawXp = (u: number) => {
-    const now = applyXp(r.before.level, r.before.xp, r.xp * u), top = now.level >= MAX_LEVEL, need = xpToNext(now.level);
-    fill.style.width = `${top ? 100 : (now.xp / need) * 100}%`;
-    fill.classList.toggle('glow', u > 0 && u < 1);
-    levelText.textContent = String(now.level);
-    barText.textContent = top ? `Lv ${now.level} · MAX LEVEL` : `Lv ${now.level} · ${fmt(now.xp)} / ${fmt(need)} XP`;
-    if (now.level > level) { level = now.level; levelUp(); }
-  };
-  const fillXp = (at: number) => {
-    main.add(at, 0.6, inOutSine, drawXp);
-    if (!maxed) main.cue(at, () => resultSound('xp-sweep', 0.8));
-  };
-  function levelUp(): void {
-    const first = levelTag.style.display === 'none';
-    levelTag.style.display = '';
-    if (first) resultSound('level-up');
-    const t = beside();
-    t.add(0, 0.35, linear, (u) => scale(levelTag, outBack(u), 'rotate(4deg)'));
-    if (skipping || !first) return;
-    const burst = h('div', { class: 'rs-burst' }, img('', burstUrl), h('b', {}, 'LEVEL UP!'));
-    win.append(burst);
-    t.add(0, 0.34, linear, (u) => { burst.style.opacity = String(Math.min(1, u * 4)); scale(burst, 0.2 + 0.8 * outBack(u), 'rotate(-5deg)'); });
-    t.add(0.72, 0.2, inQuad, (u) => { if (u > 0) { burst.style.opacity = String(1 - u); scale(burst, 1 + u * 0.35, 'rotate(-5deg)'); } });
-    t.end(() => burst.remove());
-  }
-
-  // ---------------------------------------------------------------- badges, loot, buttons
-  const badgeRow = (y: number, height: number, at: number) => {
-    const n = r.badges.length, gap = 12, w = Math.min(280, (584 - gap * (n - 1)) / n), x0 = 320 - (w * n + gap * (n - 1)) / 2;
-    r.badges.forEach((b, i) => {
-      const el = put(h('div', { class: `rs-badge ${b.id}` }, img('', picture(BADGE_PICTURE[b.id])), h('span', {}, h('small', {}, b.label), h('b', {}, b.value))), x0 + i * (w + gap), y, w, height);
-      pop(el, at + i * 0.1);
-      main.cue(at + i * 0.1, () => resultSound('badge', 0.8, 1 + i * 0.12));
-    });
-  };
-
-  const loot = h('div', { class: 'rs-loot' });
-  const lootChip = (pic: Node, text: string, title: string, cls = '') => { const el = h('span', { class: `rs-chip ${cls}`, title }, pic, h('b', {}, text)); loot.append(el); return el; };
-  const itemChip = (id: string, text: string, cls = '') => { const it = getItem(id)!; return lootChip(img('', iconURL(it, 96)), text, it.name, cls); };
-
+  // ---------------------------------------------------------------- buttons
   const buttons: HTMLButtonElement[] = [];
   const button = (cls: string, label: string, rematch: boolean) => { const el = h('button', { class: `rs-btn ${cls}`, disabled: true, onclick: () => leave(rematch) }, h('span', {}, label)); buttons.push(el); return el; };
   const buttonRow = (list: [string, string, boolean][], y: number, height: number, at: number) => {
@@ -202,8 +167,9 @@ export function showResults(o: ResultsOptions): ResultsView {
       // counted on top of whatever the box shows by then
       t.cue(0.34, () => { main.skip(); const n = coins.now(), more = beside(); coins.bump(more, 0, 0.2); coins.count(more, 0, 0.35, n, n + c.coins, 'coin-tick', 1.2, 1.9); });
     } else t.cue(0.34, () => {
-      const chip = c.kind === 'mask' ? itemChip(c.id, `${CARD_MASK_HOURS}h · ${getItem(c.id)!.name}`, 'mask') : itemChip(c.id, `+${c.count}`);
-      beside().add(0, 0.3, linear, (u) => scale(chip, outBack(u)));
+      const { el } = c.kind === 'mask' ? itemTile(c.id, `${CARD_MASK_HOURS}h`, 120) : itemTile(c.id, `+${c.count}`);
+      main.skip(); placeTiles();
+      beside().add(0, 0.3, linear, (u) => scale(el, outBack(u)));
     });
     cards.forEach((q, k) => { if (k !== i) { turn(t, 0.55 + k * 0.08, q); q.el.classList.add('other'); } });
   }
@@ -223,17 +189,29 @@ export function showResults(o: ResultsOptions): ResultsView {
   /** the clock of the character, which starts later than the window's */
   const heroAt = r.win ? 0.4 : 0.35;
 
+  /** Coins, then XP, fly from somewhere into their tiles and count up. Returns when they are done. */
+  function countUp(t: number, from: { x: number; y: number }[]): number {
+    pop(coins.el, t - 0.2); pop(xp.el, t - 0.14);
+    fly(t, from, middle(coins.el), 11, false);
+    main.cue(t, () => resultSound('coin-fly', 0.8));
+    coins.count(main, t + 0.3, 0.42, 0, r.coins, 'coin-tick'); coins.bump(main, t + 0.7);
+    t += 0.46;
+    fly(t, from, middle(xp.el), 9, true);
+    main.cue(t, () => resultSound('coin-fly', 0.6, 1.25));
+    xp.count(main, t + 0.3, 0.32, 0, r.xp, 'xp-tick'); xp.bump(main, t + 0.6);
+    return t + 0.6;
+  }
+
   function victory(): void {
     bannerIn(0);
     main.add(0.2, 0.5, outCubic, (u) => { rays.style.opacity = String(u); rays.style.scale = String(0.6 + 0.4 * u); });
     main.cue(heroAt, () => resultSound('hero-pop', 0.7));
 
     // stars
-    const starAt = [{ x: 230, y: 84, s: 58 }, { x: 320, y: 79, s: 72 }, { x: 410, y: 84, s: 58 }];
+    const starAt = [{ x: 224, y: 92, s: 62 }, { x: 320, y: 88, s: 78 }, { x: 416, y: 92, s: 62 }];
     r.stars.forEach((q, i) => {
       const { x, y, s } = starAt[i], hole = put(h('div', { class: 'rs-star', title: q.label, role: 'img', 'aria-label': `${q.label}: ${q.earned ? 'earned' : 'not earned'}` }, img('', noStarUrl)), x - s / 2, y - s / 2, s, s);
-      const label = put(h('div', { class: `rs-star-name ${q.earned ? 'on' : ''}` }, q.label), x - 45, 113, 90, 15);
-      pop(hole, 0.5, 0.2, 0.6); pop(label, 0.5, 0.2, 0.8);
+      pop(hole, 0.5, 0.2, 0.6);
       if (!q.earned) return;
       const gold = img('rs-gold', starUrl), before = r.stars.slice(0, i).filter((v) => v.earned).length, at = 0.66 + before * 0.18;
       hole.append(gold);
@@ -242,82 +220,38 @@ export function showResults(o: ResultsOptions): ResultsView {
     });
     let t = 0.72 + 0.18 * r.stars.filter((q) => q.earned).length;
 
-    // coins, then XP. Bonuses go under them, the cards beside them
-    const stamps = r.bonuses.length > 0, boxY = stamps ? 134 : 146, boxH = stamps ? 50 : 60, wide = r.cards.length ? 170 : 200, x0 = r.cards.length ? 28 : 320 - wide - 8;
-    put(coins.el, x0, boxY, wide, boxH); put(xp.el, x0 + wide + 12, boxY, wide, boxH);
-    pop(coins.el, t - 0.2); pop(xp.el, t - 0.14);
-    const from = starAt.filter((_s, i) => r.stars[i].earned), mid = boxY + boxH / 2;
-    fly(t, from, { x: x0 + 30, y: mid }, 11, false);
-    main.cue(t, () => resultSound('coin-fly', 0.8));
-    coins.count(main, t + 0.3, 0.42, 0, r.baseCoins, 'coin-tick'); coins.bump(main, t + 0.7);
-    t += 0.46;
-    fly(t, from, { x: x0 + wide + 42, y: mid }, 9, true);
-    main.cue(t, () => resultSound('coin-fly', 0.6, 1.25));
-    xp.count(main, t + 0.3, 0.32, 0, r.xp, 'xp-tick'); xp.bump(main, t + 0.6);
-    t += 0.5;
-
-    // bonus stamps
-    let sum = r.baseCoins;
-    r.bonuses.forEach((b, i) => {
-      const el = put(h('div', { class: `rs-stamp ${b.id}` }, img('', b.id === 'streak' ? streakUrl : firstUrl), h('span', {}, b.label, h('b', {}, b.value))), b.id === 'first' && i ? 200 : 28, 188, b.id === 'first' ? 186 : 170, 41);
-      stampOn(el, t, i ? 1.5 : -2);
-      main.cue(t + 0.06, () => resultSound('stamp', 0.9, 1 + i * 0.12));
-      coins.bump(main, t + 0.12, 0.2); coins.count(main, t + 0.12, 0.2, sum, sum + b.coins, 'coin-tick', 1.4, 1.9);
-      sum += b.coins; t += 0.3;
-    });
+    // rewards
+    const loot: HTMLElement[] = [];
+    if (r.gems) loot.push(tile('gems', uiPic('ui-gem', ''), `+${r.gems}`, 'Gems', 90).el);
+    for (const [id, n] of Object.entries(r.materials)) loot.push(itemTile(id, `+${n}`).el);
+    if (r.exclusive) loot.push(itemTile(r.exclusive, 'NEW!', 120).el);
+    if (r.mask) loot.push(itemTile(r.mask.id, `${r.mask.hours}h`, 120).el);
+    placeTiles();
+    t = countUp(t, starAt.filter((_s, i) => r.stars[i].earned));
+    loot.forEach((el, i) => { pop(el, t - 0.1 + i * 0.08); main.cue(t - 0.1 + i * 0.08, () => resultSound('loot', 0.8, 1 + i * 0.08)); });
+    t += loot.length * 0.08;
 
     // cards
     if (r.cards.length) {
-      put(cardLabel, 396, 118, 216, 20); pop(cardLabel, t - 0.1);
+      put(cardLabel, 212, 235, 216, 20); pop(cardLabel, t);
       r.cards.forEach((card, i) => {
         const el = h('button', { class: 'rs-card', 'aria-label': `Card ${i + 1}`, onclick: () => pick(i) }, img('rs-face', backUrl));
         cards.push({ el, card, open: false });
-        put(el, 396 + i * 75, 141, 66, 85);
-        main.add(t - 0.1 + i * 0.07, 0.3, linear, (u) => { if (!picked) { el.style.opacity = String(Math.min(1, u * 3)); el.style.transform = `translate(${(1 - u) * (1 - i) * 40}px, ${(1 - outBack(u)) * -40}px) rotate(${(1 - u) * 20}deg)`; } });
-        main.cue(t - 0.1 + i * 0.07, () => resultSound('card-deal', 0.7, 1 + i * 0.1));
+        put(el, 201 + i * 86, 258, 66, 85);
+        main.add(t + i * 0.07, 0.3, linear, (u) => { if (!picked) { el.style.opacity = String(Math.min(1, u * 3)); el.style.transform = `translate(${(1 - u) * (1 - i) * 40}px, ${(1 - outBack(u)) * -40}px) rotate(${(1 - u) * 20}deg)`; } });
+        main.cue(t + i * 0.07, () => resultSound('card-deal', 0.7, 1 + i * 0.1));
       });
-      t += 0.08;
+      t += 0.3;
     }
-
-    put(bar, 28, 238, 584, 30); pop(bar, t - 0.1, 0.24, 0.8); fillXp(t);
-    t += 0.42;
-    badgeRow(278, 48, t); t += 0.25;
-    if (r.gems) lootChip(uiPic('ui-gem', ''), `+${r.gems}`, 'Gems');
-    for (const [id, n] of Object.entries(r.materials)) itemChip(id, `+${n}`);
-    if (r.exclusive) itemChip(r.exclusive, `Yours! ${getItem(r.exclusive)!.name}`, 'mask');
-    if (r.mask) itemChip(r.mask.id, `${r.mask.hours}h · ${getItem(r.mask.id)!.name}`, 'mask');
-    if (r.repeat) loot.append(h('span', { class: 'rs-chip note' }, 'Boss beaten before: half pay'));
-    put(loot, 28, 327, 584, 30); pop(loot, t, 0.24, 0.8);
-    buttonRow([['main', 'CONTINUE', false], ...(o.rematch ? [['side', 'REMATCH', true] as [string, string, boolean]] : [])], 358, 47, t + 0.1);
+    buttonRow([['main', 'CONTINUE', false], ...(o.rematch ? [['side', 'REMATCH', true] as [string, string, boolean]] : [])], 356, 48, t);
   }
 
   function defeat(): void {
     bannerIn(0);
     main.cue(heroAt + 0.35, () => resultSound('dizzy', 0.6));
-    const c = r.soClose;
-    const panel = put(h('div', { class: 'rs-close' }, img('', picture(c?.achievement ?? 'hunter')),
-      h('div', {}, h('strong', {}, !c ? 'Good try!' : c.achievement && c.share < 0.7 ? 'Keep going!' : 'So close!'), h('span', {}, c ? c.text : 'Every fight makes you stronger.'),
-        c ? h('div', { class: `rs-mini ${c.achievement ? 'ach' : ''}` }, h('i', { style: `width:${Math.max(3, Math.min(100, c.share * 100))}%` })) : '')), 110, 58, 420, 74);
-    pop(panel, 0.65, 0.32, 0.7);
-    main.cue(0.65, () => resultSound('so-close', 0.7));
-    let t = 1.05;
-    put(coins.el, 142, 142, 172, 50); put(xp.el, 326, 142, 172, 50);
-    pop(coins.el, t - 0.2); pop(xp.el, t - 0.14);
-    const from = [{ x: 150, y: 95 }];
-    fly(t, from, { x: 172, y: 167 }, 8, false);
-    main.cue(t, () => resultSound('coin-fly', 0.8));
-    coins.count(main, t + 0.3, 0.42, 0, r.coins, 'coin-tick'); coins.bump(main, t + 0.7);
-    t += 0.5;
-    fly(t, from, { x: 356, y: 167 }, 7, true);
-    main.cue(t, () => resultSound('coin-fly', 0.6, 1.25));
-    xp.count(main, t + 0.3, 0.32, 0, r.xp, 'xp-tick'); xp.bump(main, t + 0.6);
-    t += 0.6;
-    put(bar, 28, 203, 584, 30); pop(bar, t - 0.1, 0.24, 0.8); fillXp(t);
-    t += 0.4;
-    badgeRow(244, 48, t); t += 0.3;
-    pop(put(h('div', { class: 'rs-tip' }, h('b', {}, 'TIP'), h('span', {}, r.tip)), 60, 303, 520, 36), t, 0.28, 0.7);
-    main.cue(t, () => resultSound('badge', 0.6, 1.4));
-    buttonRow(o.rematch ? [['main revenge', 'REVENGE', true], ['side', 'BACK TO HUB', false]] : [['main', 'BACK TO HUB', false]], 353, 55, t + 0.2);
+    placeTiles();
+    const t = countUp(0.95, [{ x: 320, y: 60 }]);
+    buttonRow(o.rematch ? [['main revenge', 'REVENGE', true], ['side', 'BACK TO HUB', false]] : [['main', 'BACK TO HUB', false]], 326, 58, t);
   }
   if (r.win) victory(); else defeat();
   main.end(() => { for (const b of buttons) b.disabled = false; });
@@ -376,7 +310,7 @@ export function showResults(o: ResultsOptions): ResultsView {
   }
   function skip(): void {
     if (main.finished) return;
-    skipping = true; main.skip(); skipping = false;
+    main.skip();
     time = Math.max(time, heroAt + 0.5);
     resultSound('buttons', 0.8);
   }

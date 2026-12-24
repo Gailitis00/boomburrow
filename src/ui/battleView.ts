@@ -577,7 +577,7 @@ export class BattleView {
     // the rewards are the player's from here on, even if the page is closed on this screen
     saveProfile(p);
     const view = showResults({
-      result: matchResult(p, this.battle, payout),
+      result: matchResult(this.battle, payout),
       look: hero?.look ?? { ...getRace(p.race).look, size: 15 },
       weaponId: hero?.weaponId ?? 'bazooka',
       rematch: !this.net && !fightBlock(p, setup.mode),

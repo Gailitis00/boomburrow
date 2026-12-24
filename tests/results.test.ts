@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { Battle } from '../src/game/battle';
 import { newProfile, migrate } from '../src/rpg/profile';
 import { CARD_ODDS, dealCards, settleBattle, takeCard } from '../src/rpg/rewards';
-import { matchResult, soClose, starGoals } from '../src/rpg/matchResult';
+import { matchResult, starGoals } from '../src/rpg/matchResult';
 import { Timeline, linear, outBack } from '../src/anim/timeline';
 import { getItem } from '../src/data/items';
 
@@ -19,8 +19,8 @@ describe('win bonuses', () => {
     const p = newProfile(), pays = Array.from({ length: 7 }, () => settleBattle(p, over('win', p), NOON));
     expect(pays[0].bonuses.map((b) => b.id)).toEqual(['first']);
     expect(pays[0].coins).toBe(pays[0].baseCoins + 100);
-    expect(pays[2].bonuses).toEqual([{ id: 'streak', label: 'WIN STREAK x3', value: '+30%', coins: Math.round(pays[2].baseCoins * 0.3) }]);
-    expect(pays[6].bonuses[0].value).toBe('+50%');
+    expect(pays[2].bonuses).toEqual([{ id: 'streak', coins: Math.round(pays[2].baseCoins * 0.3) }]);
+    expect(pays[6].bonuses[0].coins).toBe(Math.round(pays[6].baseCoins * 0.5));
     expect(settleBattle(p, over('win', p), NOON + DAY).bonuses.map((b) => b.id)).toEqual(['streak', 'first']);
   });
   it('a defeat ends the streak and pays more the closer it was', () => {
@@ -65,18 +65,11 @@ describe('match result', () => {
     expect(earned({ damageTaken: 160, bestShot: 250 })).toEqual([true, false, true]);
     expect(earned({ trickShots: 1 }, 'lose')).toEqual([false, false, false]);
   });
-  it('so close: the enemy\'s health when it was nearly beaten, otherwise an achievement', () => {
-    const p = newProfile(), b = over('lose', p, {}, 1), foe = b.chars.find((c) => c.team === 'enemy')!;
-    expect(soClose(p, b)).toBeNull();
-    p.stats.kills = 47; p.achievements.hunter = 1;
-    expect(soClose(p, b)).toMatchObject({ text: 'Hunter 47 / 60', achievement: 'hunter' });
-    foe.hp = 12; expect(soClose(p, b)!.text).toBe('Enemy had 12 HP left');
-  });
-  it('carries the numbers of the payout', () => {
-    const p = newProfile(), b = over('win', p, { damageDealt: 300, bestShot: 90, damageTaken: 200 }), pay = settleBattle(p, b), r = matchResult(p, b, pay);
-    expect([r.coins, r.baseCoins, r.xp, r.before]).toEqual([pay.coins, pay.baseCoins, pay.xp, { level: 1, xp: 0 }]);
-    expect(r.badges.map((q) => q.value)).toEqual(['90', '300', '200']);
-    expect(r.cards).toHaveLength(3); expect(r.soClose).toBeNull();
+  it('carries the rewards of the payout', () => {
+    const p = newProfile(), b = over('win', p, { damageDealt: 300 }); b.loot = { scrap: 2 };
+    const pay = settleBattle(p, b), r = matchResult(b, pay);
+    expect([r.coins, r.xp, r.materials]).toEqual([pay.coins, pay.xp, { scrap: 2 }]);
+    expect(r.cards).toHaveLength(3);
   });
 });
 
