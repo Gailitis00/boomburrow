@@ -49,7 +49,7 @@ function track(t: number, keys: Key[]): number {
 // ---------------------------------------------------------------- pose
 
 export interface Part { x: number; y: number; r: number }
-export type Face = 'normal' | 'blink' | 'hurt' | 'tired' | 'tiredBlink';
+export type Face = 'normal' | 'blink' | 'hurt' | 'tired' | 'tiredBlink' | 'happy' | 'dizzy';
 export interface Pose {
   /** whole character: offset, turn around the body's middle */
   x: number; y: number; spin: number;

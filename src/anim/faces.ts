@@ -31,6 +31,12 @@ export function faceMarkup(face: Face, lids: Lids, pupils: string): string | nul
     case 'tiredBlink': return shut(lids) + outlines + closedLines + worriedBrows;
     case 'hurt': return shut(lids) + outlines
       + line('M111 121L150 134L114 147', 8) + line('M197 119L172 132L195 143', 8) + worriedBrows;
+    // eyes squeezed shut with joy
+    case 'happy': return shut(lids) + outlines + line('M112 138C118 118 148 117 158 136', 8) + line('M173 133C178 115 193 115 197 130', 8);
+    // spirals
+    case 'dizzy': return `<path d="${FAR}" fill="#fff"/><path d="${NEAR}" fill="#fff"/>` + outlines
+      + line('M136 129C139 125 144 129 142 134C139 141 128 140 126 131C124 119 137 112 146 117C156 123 156 138 147 145', 5)
+      + line('M184 126C187 123 190 127 188 131C185 136 178 133 177 126C177 116 187 111 193 118C197 124 196 134 190 139', 5) + worriedBrows;
     case 'tired': return `<defs><clipPath id="face-near"><path d="${NEAR}"/></clipPath><clipPath id="face-far"><path d="${FAR}"/></clipPath></defs>
 <path d="${FAR}" fill="#fff"/><path d="${NEAR}" fill="#fff"/><g transform="translate(-2 5)">${pupils}</g>
 <g clip-path="url(#face-near)"><path d="M96 90H172V126C150 126 122 131 96 142Z" fill="${lids.near}"/>${line('M172 126C150 126 122 131 96 142', 6)}</g>

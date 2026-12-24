@@ -9,7 +9,11 @@ import { damageText, statBlockEl } from './widgets';
 import { iconURL } from '../render/icons';
 import { synth } from '../audio/synth';
 import { settleBattle, type Payout } from '../rpg/rewards';
-import { xpToNext } from '../rpg/progression';
+import { matchResult } from '../rpg/matchResult';
+import { saveProfile } from '../rpg/profile';
+import { fightBlock } from '../rpg/tokens';
+import { getRace } from '../data/races';
+import { showResults } from './results';
 import { ALT_KEYS, DEFAULT_KEYS, keyLabel, type Action } from '../data/keybinds';
 import type { CoopSession, NetMsg } from '../net/coop';
 import { EMPTY_INPUT, LocalTicks, RemoteTicks, TickControl, type TickCmd, type TickInput } from '../net/lockstep';
@@ -578,31 +582,18 @@ export class BattleView {
   private results(): void {
     if (this.disposed) return;
     const payout = settleBattle(this.profile, this.battle);
-    const win = payout.win;
-    let rematch = false;
-    const m = modal(win ? 'Victory!' : 'Defeat', () => { this.openModal = null; this.onExit(payout, rematch); }, `results ${win ? 'win' : 'lose'}`);
-    this.openModal = m;
-    const row = h('div', { class: 'reward-row' });
-    const add = (label: string, icon: string | null, n: number | string) => row.append(h('div', { class: 'reward' }, icon ? h('img', { src: icon, alt: '' }) : h('span', { class: label === 'Coins' ? 'cur coin' : 'cur' }, label === 'Coins' ? '' : '★'), h('b', {}, `+${n}`), h('small', {}, label)));
-    if (win) { add('Coins', null, payout.coins); add('XP', null, payout.xp); }
-    if (payout.gems) add('Gems', iconURL({ icon: 'gem', color: '#5ad8ff' }, 40), payout.gems);
-    for (const [mId, n] of Object.entries(payout.materials)) { const it = getItem(mId)!; add(this.net ? it.name : `${it.name} (crate)`, iconURL(it, 40), n); }
-    if (payout.mask) { const it = getItem(payout.mask)!; add(`${it.name}, ${this.net ? 48 : 24}h`, iconURL(it, 40), 1); }
-    if (payout.exclusive) { const it = getItem(payout.exclusive)!; add(`${it.name} (co-op exclusive)`, iconURL(it, 40), 1); }
-    const p = this.profile;
-    m.body.append(
-      h('div', { class: 'ribbon' }, win ? 'Victory!' : 'Defeat'),
-      h('p', { class: 'center' }, win ? (payout.exclusive ? `You and your friend earned ${getItem(payout.exclusive)!.name} for good!` : payout.mask ? `You claimed ${getItem(payout.mask)!.name} for ${this.net ? 48 : 24} hours. Equip it in Loadout.` : 'Well fought!') : 'No rewards for a defeat. Upgrade your gear and try again.'),
-      row,
-      payout.repeat && win ? h('p', { class: 'center small' }, 'You had already beaten this boss: half coins and XP, no gems.') : '',
-      payout.levelsGained ? h('p', { class: 'center levelup' }, `LEVEL UP! You are now level ${p.level}. +${payout.levelsGained * 3} stat points (open Loadout).`) : '',
-      h('div', { class: 'xpbar' }, h('div', { style: `width:${Math.round((p.xp / xpToNext(p.level)) * 100)}%` }), h('span', {}, `Lv ${p.level}  ${p.xp}/${xpToNext(p.level)} XP`)),
-      h('p', { class: 'center small' }, `Damage dealt ${this.battle.stats.damageDealt} · taken ${this.battle.stats.damageTaken} · shots ${this.battle.stats.shots}`),
-      h('div', { class: 'btn-row' },
-        this.net ? '' : h('button', { class: 'btn', onclick: () => { rematch = true; m.close(); } }, 'Rematch'),
-        h('button', { class: 'btn green', onclick: () => m.close() }, 'Back to Hub'),
-      ),
-    );
+    const p = this.profile, hero = this.battle.localHero(), setup = this.battle.setup;
+    // the rewards are the player's from here on, even if the page is closed on this screen
+    saveProfile(p);
+    const view = showResults({
+      result: matchResult(this.battle, payout),
+      look: hero?.look ?? { ...getRace(p.race).look, size: 15 },
+      weaponId: hero?.weaponId ?? 'bazooka',
+      rematch: !this.net && !fightBlock(p, setup.mode),
+      onExit: (rematch) => { this.openModal = null; this.onExit(payout, rematch); },
+    });
+    this.openModal = view;
+    this.netOff.push(view.close);
   }
 }
 
