@@ -60,7 +60,7 @@ export class WeaponFx {
     if (!m || m.weaponId !== weaponId) return STILL;
     if (m.kind === 'swing') return { turn: swingTurn(m.t), kick: 0 };
     const back = m.t < 0.05 ? m.t / 0.05 : 1 - ease(part(m.t, 0.05, 0.3));
-    return { turn: -0.22 * back, kick: 0.5 * back };
+    return { turn: -0.22 * back, kick: 0.3 * back };
   }
 
   /** Arcs, flashes and shells. The canvas is at the shooter's arm, not turned to the aim yet. */
@@ -71,7 +71,7 @@ export class WeaponFx {
     const at = turnPoint(m.weaponId), paw = pawOn(m.weaponId);
     g.save(); g.translate(at.x * s, at.y * s); g.rotate(-m.aim); g.lineJoin = 'round'; g.lineCap = 'round';
     if (m.kind === 'swing') { g.translate(paw.x * s, paw.y * s); arc(g, m.t, Math.hypot(end.x - paw.x * s, end.y - paw.y * s) + s * 0.25, s, look); }
-    else shot(g, m, end, s, look);
+    else shot(g, m, end, s * (hasHeldArt(m.weaponId) ? 0.72 : 1), look); // flash and smoke to the scale of the guns
     g.restore();
   }
 
@@ -175,7 +175,7 @@ function shot(g: G, m: Move, end: { x: number; y: number }, s: number, look: Loo
   const long = look.fire ? 0.34 : 0.13;
   if (t < long) {
     const grow = ease(Math.min(1, t / (long * 0.35))), shrink = 1 - part(t, long * 0.55, long * 0.45) * 0.75, k = grow * shrink;
-    g.save(); g.translate(end.x - s * 0.1, end.y); g.scale(k * (look.fire ? 1.5 : 1), k);
+    g.save(); g.translate(end.x - s * 0.45, end.y); g.scale(k * (look.fire ? 1.5 : 1), k);
     flame(g, s * 2.3, s * 1.1); paint(g, look.edge, s * 0.17);
     flame(g, s * 1.65, s * 0.72); g.fillStyle = look.mid; g.fill();
     flame(g, s * 1.05, s * 0.36); g.fillStyle = look.core; g.fill();

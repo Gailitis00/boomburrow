@@ -47,7 +47,7 @@ export default {
 
   /** Army pump shotgun: olive metal, notched dark wood stock with spare shells, ribbed pump and a sling. */
   shotgun: {
-    meta: { name: 'Combat Shotgun', tier: 'basic', muzzle: '206,-30', size: 1.18 },
+    meta: { name: 'Combat Shotgun', tier: 'basic', muzzle: '206,-30', size: 0.78 },
     draw(a) {
       // sling strap, hanging loose under the gun
       a.group('sling', () => { const d = 'M-88 34C-60 88 70 82 158 -8'; a.line(d, INK, a.match ? 25 : 23); a.line(d, '#c99a5c', 11); a.detail(() => a.line('M-74 50C-56 66 -30 70 -4 67', '#f0cc8a', 4)); }, 'data-pivot="158,-8"');
@@ -86,7 +86,7 @@ export default {
 
   /** Two short barrels cut off by hand, a brass body with an engraved swirl and a taped pistol grip. */
   sawed_off: {
-    meta: { name: 'Sawed-Off', tier: 'standard', muzzle: '158,-34', size: 0.76 },
+    meta: { name: 'Sawed-Off', tier: 'standard', muzzle: '158,-34', size: 0.52 },
     draw(a) {
       a.detail(() => a.group('smoke', () => a.part('M166 -44C154 -48 157 -66 170 -66C172 -84 196 -85 201 -71C216 -75 226 -58 216 -48C220 -35 205 -28 194 -35C184 -28 169 -31 166 -44Z', ['#ffffff', '#c9bbd6'], { line: 5.5 })));
       // grip
@@ -194,7 +194,7 @@ export default {
 
   /** A dragon's head with a scaly neck, spitting fire. The stock is its tail. */
   dragon_shotgun: {
-    meta: { name: "Dragon's Breath", tier: 'epic', muzzle: '150,-32' },
+    meta: { name: "Dragon's Breath", tier: 'epic', muzzle: '150,-32', size: 0.66 },
     draw(a) {
       a.group('glow', () => a.glow(a.match ? 140 : 176, -32, a.match ? 40 : 74, '#ff9a2a', a.match ? 0.5 : 0.8));
       // in a match the fire only comes out when it shoots: the game draws it then
