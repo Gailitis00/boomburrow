@@ -6,16 +6,13 @@ m = Map('floating-islands', 'Floating Islands', 3, 'sky', 'Swing from island to 
 m.water, m.wind = None, (.2, 1)
 ROCK, ROCK_D, ROCK_L = '#9d8fc4', '#5d5190', '#c9bfe6'
 def island(cx, y, hw, H, seed, bumps=(), n=None):
-    """Grass on top, chunky stone columns hanging below, lit from the left. The shape on the right half of the map is the exact
-    mirror of the left half (and the middle ones are symmetric), so neither team gets an easier climb."""
+    """Grass on top, chunky stone columns hanging below, lit from the left."""
     r = random.Random(seed); n = n or max(3, round(hw / 34)); size = [(r.uniform(.86, 1.05), r.uniform(-6, 6)) for _ in range(n)]
-    if cx > C: size = [(k, -j) for k, j in size[::-1]]
-    elif cx == C: size = [size[i] if i < n / 2 else (size[n - 1 - i][0], -size[n - 1 - i][1]) for i in range(n)]; size[n // 2] = (size[n // 2][0], 0) if n % 2 else size[n // 2]
     xs = [cx - hw + 2 * hw * i / n for i in range(n + 1)]
     top = [(cx - hw, y + 12), (cx - hw + 14, y + 2)] + [(cx + a, y - b) for a, b in bumps] + [(cx + hw - 14, y + 2), (cx + hw, y + 12)]
-    pull = lambda x, t: cx + (x - cx) * (1 - .5 * t); low = [(cx - hw - 2, y + 34)]; cols = ''
+    pull = lambda x, t: cx + (x - cx) * (1 - .34 * t); low = [(cx - hw - 2, y + 34)]; cols = ''
     for i in range(n):
-        u = (i + .5) / n; h = H * (.42 + .58 * math.sin(math.pi * u) ** .9) * size[i][0]; a, b = xs[i], xs[i + 1]
+        u = (i + .5) / n; h = H * (.62 + .38 * math.sin(math.pi * u) ** .9) * size[i][0]; a, b = xs[i], xs[i + 1]
         ta, tb = h / H, h / H; tip = (pull((a + b) / 2, ta) + size[i][1], y + h)
         l, q = (pull(a, .8 * ta), y + h * .82), (pull(b, .8 * tb), y + h * .82); low += [l, tip, q]
         lt = mix(mix(ROCK_L, ROCK, min(1, u * 2)), ROCK_D, max(0, u * 1.5 - .75)); d = poly([(a, y - 60), (b, y - 60), (b, y + 34), q, (tip[0], y + h + 8), l, (a, y + 34)])
@@ -37,35 +34,49 @@ def boulder(x, y, w, h):
     m.add(d, shape(d, '#b4a8d4', P(ell(x + w * .4, y, w * .42, h), '#7a6da8', None) + P(ell(x - w * .16, y - h * .74, w * .15, h * .1), '#ffffff', None, extra='fill-opacity=".7"') + L(f'M{x - w * .1} {y - h * .4}l{w * .14} {h * .16}l{-w * .05} {h * .2}', 2.6)))
 
 # ---- islands ----
-CL, MID, OUTL, OUTH, TOP, STEP = 810, 650, 820, 505, 430, 750
-island(C, CL, 250, 250, 3, ((-150, 4), (0, 8), (150, 4)))
-island(C, TOP, 128, 128, 14, ((0, 6),))
-for sx, side in ((-1, 0), (1, 1)):
-    island(C + sx * 372, STEP, 62, 92, 20, ((0, 3),))
-    island(C + sx * 585, MID, 138, 170, 30, ((-50, 3), (50, 3)))
-    island(C + sx * 955, OUTL, 205, 240, 40, ((-90, 5), (90, 5)))
-    island(C + sx * 985, OUTH, 112, 118, 50, ((0, 5),))
-    # hearts, and rocks to hide behind
-    rune(C + sx * 585, MID + 72, 120, 44, side); rune(C + sx * 955, OUTL + 76, 176, 50, side + 2); rune(C + sx * 985, OUTH + 58, 84, 36, side + 1); rune(C + sx * 372, STEP + 50, 58, 32, side + 3)
-    boulder(C + sx * 505, MID, 46, 26); boulder(C + sx * 822, OUTL, 54, 26)
-rune(C, TOP + 62, 108, 38, 2)
+CL = 790
+#        (dx, y, half width, depth, seed, bumps, rune (dx, dy, w, h), boulder dx or None)
+ISLES = dict(
+    middle=(0, CL, 262, 345, 3, ((-150, 4), (0, 8), (150, 4)), None, None),
+    top=(-50, 400, 165, 195, 14, ((0, 6),), (0, 86, 160, 50), None),
+    # left: a big low meadow with a high lookout right above it, a grove, and a wide ledge below the grove that catches you
+    meadow=(-915, 815, 300, 335, 40, ((-150, 14), (-40, 3), (110, 6)), (-10, 115, 330, 72), 215),
+    lookout=(-985, 490, 150, 185, 50, ((0, 5),), (0, 80, 140, 48), None),
+    grove=(-545, 565, 156, 145, 30, ((-50, 3), (50, 3)), (0, 68, 170, 46), 90),
+    ledge=(-453, 792, 166, 280, 20, ((-50, 2), (60, 6)), (0, 100, 170, 60), None),
+    # right: one long island with a hollow and a hill at the far end, a tree island over it, and the lookout nearer the middle
+    hill=(772, 782, 452, 345, 43, ((-330, 8), (-170, -4), (0, 6), (120, 10), (240, 32), (330, 54), (410, 56)), (190, 128, 300, 72), 30),
+    crag=(490, 565, 128, 135, 37, ((-40, 5), (60, 2)), (0, 64, 140, 42), -72),
+    perch=(870, 435, 158, 195, 53, ((-60, 8), (60, 2)), (0, 84, 150, 48), None))
+for i, (dx, y, hw, depth, seed, bumps, core, rock) in enumerate(ISLES.values()):
+    island(C + dx, y, hw, depth, seed, bumps)
+    if core: rune(C + dx + core[0], y + core[1], core[2], core[3], i)      # hearts
+    if i == 6: rune(C + dx - 240, y + 122, 210, 60, 1)
+    if rock: boulder(C + dx + rock, y, 50, 26)                             # to hide behind
 # tunnel through the middle island with a shaft up into the temple
-m.hole(smooth([(C - 270, 884), (C - 160, 876), (C, 870), (C + 160, 876), (C + 270, 884), (C + 270, 1080), (C + 142, 1080), (C + 150, 926), (C, 928), (C - 150, 926), (C - 142, 1080), (C - 270, 1080)], True, .02))
-m.hole(rect(C - 25, CL - 60, 50, 130)); 
-for sx in (-1, 1): m.hole(poly([(C + sx * 137, 915), (C + sx * 200, 915), (C + sx * 200, 970), (C + sx * 118, 970)]))  # no loose rock beside the lower island
-for sx in (-1, 1): rune(C + sx * 84, CL + 40, 84, 34, 1 if sx < 0 else 3)
-rune(C, 958, 130, 34, 0)
+T0, T1 = CL + 98, CL + 158      # roof and floor of the tunnel; the rock below it is as wide as the island, so it catches you
+m.hole(smooth([(C - 290, T0 + 8), (C - 160, T0 + 2), (C, T0 - 4), (C + 160, T0 + 2), (C + 290, T0 + 8)]) + 'L' + smooth([(C + 290, T1 - 3), (C + 150, T1), (C, T1 + 2), (C - 150, T1), (C - 290, T1 - 3)])[1:] + 'Z')
+SH = C + 62                    # the shaft comes up beside the temple
+m.hole(rect(SH - 26, CL - 60, 52, 200))
+rune(C - 105, CL + 56, 150, 46, 1); rune(C + 165, CL + 56, 92, 44, 3)
+rune(C - 30, T1 + 62, 210, 56, 0)
 
 # ---- old temple on the middle island ----
 STN, STN_L, STN_D = '#c9cfe6', '#eef1fb', '#8d95c0'
-d = poly([(C - 112, CL - 76), (C - 112, CL - 98), (C - 92, CL - 100), (C, CL - 126), (C + 92, CL - 100), (C + 112, CL - 98), (C + 112, CL - 76)])
-m.hard(d, shape(d, STN, P(poly([(C, CL - 130), (C + 116, CL - 100), (C + 116, CL - 72), (C + 20, CL - 72)]), STN_D, None, extra='fill-opacity=".7"') + P(rect(C - 112, CL - 98, 224, 4), STN_L, None) + L(f'M{C - 112} {CL - 92}H{C + 112}', IN) + P(ell(C, CL - 104, 8), '#9ff6ff', INK, IN)))
+TC = C - 105
+d = poly([(TC - 112, CL - 76), (TC - 112, CL - 98), (TC - 92, CL - 100), (TC, CL - 126), (TC + 92, CL - 100), (TC + 112, CL - 98), (TC + 112, CL - 76)])
+m.hard(d, shape(d, STN, P(poly([(TC, CL - 130), (TC + 116, CL - 100), (TC + 116, CL - 72), (TC + 20, CL - 72)]), STN_D, None, extra='fill-opacity=".7"') + P(rect(TC - 112, CL - 98, 224, 4), STN_L, None) + L(f'M{TC - 112} {CL - 92}H{TC + 112}', IN) + P(ell(TC, CL - 104, 8), '#9ff6ff', INK, IN)))
+
+# a broken pillar on the other side: cover that stays
+d = poly([(C + 152, CL + 8), (C + 152, CL - 24), (C + 163, CL - 30), (C + 172, CL - 22), (C + 184, CL - 28), (C + 184, CL + 8)])
+m.hard(d, shape(d, STN, P(rect(C + 172, CL - 40, 20, 60), STN_D, None) + L(f'M{C + 150} {CL - 8}h40', IN)))
 
 # ---- behind: temple pillars (you walk in front of them) and the tunnel wall ----
-m.back = (lambda d: P(d, '#6a5c9c', None) + clip(d, P(rect(C + 60, 850, 200, 120), '#574a88', None) + L(''.join(f'M{C + a} 850L{C + a * .93:.0f} 945' for a in (-150, -92, -30, 34, 98, 152)), 3, '#463b74')) + P(d, 'none', INK, 4))(poly([(C - 212, 860), (C + 212, 860), (C + 186, 940), (C - 186, 940)])) + P(rect(C - 34, CL + 4, 68, 80), '#574a88', None)
+d = poly([(C - 236, T0 - 14), (C + 236, T0 - 14), (C + 222, T1 + 16), (C - 222, T1 + 16)])
+m.back = P(d, '#6a5c9c', None) + clip(d, P(rect(C + 60, T0 - 20, 200, 120), '#574a88', None) + L(''.join(f'M{C + a} {T0 - 20}L{C + a * .95:.0f} {T1 + 20}' for a in (-160, -98, -34, 34, 98, 160)), 3, '#463b74')) + P(d, 'none', INK, 4) + P(rect(SH - 35, CL + 4, 70, T0 - CL), '#574a88', None)
 
 for sx in (-1, 1):
-    x = C + sx * 76; d = rect(x - 14, CL - 80, 28, 92); m.back += clip(d, P(d, '#b3bad8', None) + P(rect(x + 3, CL - 80, 14, 92), '#7f88b6', None) + P(rect(x - 11, CL - 80, 5, 92), '#dde2f3', None) + L(f'M{x - 14} {CL - 50}h28M{x - 14} {CL - 24}h28', IN)) + P(d, 'none', INK, OUT)
+    x = TC + sx * 76; d = rect(x - 14, CL - 80, 28, 92); m.back += clip(d, P(d, '#b3bad8', None) + P(rect(x + 3, CL - 80, 14, 92), '#7f88b6', None) + P(rect(x - 11, CL - 80, 5, 92), '#dde2f3', None) + L(f'M{x - 14} {CL - 50}h28M{x - 14} {CL - 24}h28', IN)) + P(d, 'none', INK, OUT)
     d = rect(x - 21, CL - 14, 42, 24, 3); m.back += clip(d, P(d, '#b3bad8', None) + P(rect(x + 4, CL - 14, 20, 26), '#7f88b6', None)) + P(d, 'none', INK, OUT)
 
 # ---- decorations ----
@@ -74,13 +85,10 @@ def tree(s=1, c=('#ff9fc0', '#d8688f', '#ffd3e0')):
     return P(f'M{-8 * s} 4Q{-2 * s} {-24 * s} {-6 * s} {-52 * s}H{8 * s}Q{4 * s} {-24 * s} {12 * s} 4Z', '#8a5038', INK, 3) + clip(d, P(d, c[0], None) + P(ell(26 * s, -54 * s, 44 * s, 38 * s), c[1], None) + P(ell(-18 * s, -92 * s, 15 * s, 9 * s), c[2], None) + L(f'M{-14 * s} {-64 * s}q{8 * s} {8 * s} {17 * s} 0M{6 * s} {-84 * s}q{8 * s} {8 * s} {17 * s} 0', 2.6, c[1])) + P(d, 'none', INK, OUT)
 flowers = lambda c: ''.join(L(f'M{a} 2Q{a + 1} {-h / 2} {a + b} {-h}', 2.4, '#3d7a4c') + P(ell(a + b, -h, 4.4), c, INK, 1.8) + P(ell(a + b, -h, 1.5), '#ffe07a', None) for a, b, h in ((-12, -3, 13), (0, 2, 18), (11, 3, 11)))
 vine = P('M-2 0Q-10 20 0 38Q8 56 -2 74', 'none', '#4f9a45', 4)
-for sx, side in ((-1, 0), (1, 1)):
-    G = ('#8fd05f', '#4f9a55', '#cdf08a')
-    m.deco(C + sx * 1090, OUTL - 2, tree(1.05, G if side else ('#ff9fc0', '#d8688f', '#ffd3e0')), (-54, -122, 54, 6))
-    m.deco(C + sx * 640, MID - 2, tree(.8, ('#ff9fc0', '#d8688f', '#ffd3e0') if side else G), (-42, -94, 42, 6))
-    m.deco(C + sx * 935, OUTH - 3, tree(.62, G), (-34, -74, 34, 6))
-    m.deco(C + sx * 880, OUTL - 4, flowers('#ffffff'), (-20, -26, 20, 4)); m.deco(C + sx * 205, CL - 1, flowers('#ff8fb0'), (-20, -26, 20, 4)); m.deco(C + sx * 385, STEP - 2, flowers('#ffd24a'), (-20, -26, 20, 4)); m.deco(C + sx * 560, MID - 3, flowers('#c79bff'), (-20, -26, 20, 4))
-m.deco(C + 20, TOP - 5, P(rect(-5, -50, 10, 54), WOOD, INK, IN) + P(poly([(-34, -48), (24, -52), (36, -40), (26, -28), (-34, -26)]), '#c98a52', INK, 3) + P(ell(-8, -39, 7, 6), '#fff8e2', INK, 2) + P(rect(-12, -35, 8, 6), '#fff8e2', INK, 1.6), (-40, -58, 42, 6))
+GREEN, PINK = ('#8fd05f', '#4f9a55', '#cdf08a'), ('#ff9fc0', '#d8688f', '#ffd3e0')
+for dx, y, k, c in ((-1090, 813, 1.05, PINK), (-630, 563, .8, GREEN), (-915, 487, .62, GREEN), (1105, 730, .9, GREEN), (560, 562, .62, PINK), (945, 434, .85, PINK)): m.deco(C + dx, y, tree(k, c), (-52 * k, -116 * k, 52 * k, 6))
+for dx, y, c in ((-880, 811, '#ffffff'), (-232, CL + 1, '#ff8fb0'), (-400, 783, '#ffd24a'), (-520, 562, '#c79bff'), (900, 768, '#ffd24a'), (225, CL - 1, '#c79bff'), (600, 782, '#ffffff'), (455, 560, '#ff8fb0'), (815, 428, '#ffffff')): m.deco(C + dx, y, flowers(c), (-20, -26, 20, 4))
+m.deco(C - 30, 395, P(rect(-5, -50, 10, 54), WOOD, INK, IN) + P(poly([(-34, -48), (24, -52), (36, -40), (26, -28), (-34, -26)]), '#c98a52', INK, 3) + P(ell(-8, -39, 7, 6), '#fff8e2', INK, 2) + P(rect(-12, -35, 8, 6), '#fff8e2', INK, 1.6), (-40, -58, 42, 6))
 
 # ---- sky ----
 s = P(rect(0, SKY_TOP, W, SKY_H), grad('#2f86dc', '#d5f0ff'), None) + P(ell(520, 120, 380), rgrad('#fffbe0', .9), None) + P(ell(520, 120, 78), '#fff6cc', None)
@@ -97,6 +105,6 @@ o = ''
 for x, y, k, f in ((150, 330, .8, 0), (690, 800, .95, 1), (1720, 850, .9, 1), (2280, 370, .75, 0)): o += far_isle(x, y, k, '#8a9fdc', '#7489cb', '#8fd4b0', f)
 m.near = o + ''.join(cloud(x, y, k, '#eaf6ff', .8) for x, y, k in ((420, 1110, 2.6), (1000, 1140, 3), (1600, 1120, 2.8), (2200, 1140, 3)))
 
-for dx, y in ((1010, OUTL - 4), (870, OUTL - 5), (590, MID - 2), (985, OUTH - 3)): m.pair(dx, y)
-m.crates = [[C - 1110, C - 860], [C + 860, C + 1110], [C - 680, C - 540], [C + 540, C + 680], [C - 110, C + 110]]
-m.mines = [[C - 74, TOP], [C + 74, TOP]]
+m.duel((1010, 811), (1005, 755)); m.duel((800, 811), (885, 770)); m.duel((560, 562), (505, 562)); m.duel((985, 487), (870, 432))
+m.crates = [[C - 1110, C - 860], [C + 860, C + 1090], [C - 650, C - 510], [C + 400, C + 620], [C - 220, C + 20]]
+m.mines = [[C - 145, 400], [C + 50, 400]]

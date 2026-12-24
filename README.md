@@ -111,11 +111,11 @@ interface Profile { version; level; xp; statPoints; allocated; race; races; achi
 
 **Hand-made maps.** Bot fights in the Arena are played on fixed maps: you choose one (thumbnail, 1 to 3 stars) or "Random map", which picks one of them. Boss fights still use generated ground. Each folder in `src/maps/` has:
 
-* `map.json`: name, difficulty, theme, water level (`null` = deadly falls), 8 spawn points in mirrored pairs, supply crate zones, barrels, mines and the wind range.
+* `map.json`: name, difficulty, theme, water level (`null` = deadly falls), 8 spawn points in matching left and right pairs, supply crate zones, barrels, mines and the wind range.
 * `terrain.png` (destructible) and `solid.png` (indestructible, optional): what is ground. `scripts/vite-map-mask.ts` packs them into the build. The `.svg` files with the same names are what you see, cut to the mask, with the outline and the grass, snow or stone strip redrawn around every crater.
 * `sky`, `far`, `near`, `back` and `decor.svg`: parallax layers, inside walls, and decoration. `thumb.png`: the picture in the map selection.
 
-`tools/maps/<name>.py` draws a map; `python3 tools/maps/build.py [id]` writes its files and `node scripts/map-shots.mjs thumbs` its thumbnail (needs `npm run dev`). `tests/maps.test.ts` checks with the real physics that both sides are the same, that every spot can be reached and that there is no pit you can't leave. Barrels do 45 damage and set each other off, mines do 35 when you step close.
+`tools/maps/<name>.py` draws a map; `python3 tools/maps/build.py [id]` writes its files and `node scripts/map-shots.mjs thumbs` its thumbnail (needs `npm run dev`). `tests/maps.test.ts` checks with the real physics that the starts are fair, that the land is thick, that the two sides differ, that every spot can be reached and that there is no pit you can't leave. Barrels do 45 damage and set each other off, mines do 35 when you step close.
 
 **Grappling hook.** Free and in every loadout. The hook flies straight up to 480 px and sticks to any terrain. Attached, you are a pendulum: gravity plus a tangential swing force, and the rope only pulls when taut. W/S change its length, it wraps around corners (a new pivot is added when the line is blocked) and unwraps when you swing back. Releasing keeps your velocity, and you can fire again mid-air. It never uses up your turn.
 

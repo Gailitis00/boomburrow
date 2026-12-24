@@ -86,9 +86,9 @@ class Map:
     def deco(s, x, y, art, box):
         """Decoration standing on (x, y); box = (left, top, right, bottom) around that point."""
         s.decor.append((x, y, at(x, y, art), box))
-    def pair(s, dx, y):
-        """The same spawn point on both sides of the middle."""
-        s.spawns += [dict(x=W // 2 - dx, y=y, side='left'), dict(x=W // 2 + dx, y=y, side='right')]
+    def duel(s, left, right):
+        """Two matching starts, (distance from the middle, y) each: about the same height and cover, not the same spot."""
+        s.spawns += [dict(x=W // 2 - left[0], y=left[1], side='left'), dict(x=W // 2 + right[0], y=right[1], side='right')]
     def both(s, fn):
         """Draw something on the left and its mirror place on the right: fn(X, side), X(dx) = distance from the middle."""
         fn(lambda dx: W / 2 - dx, 'left'); fn(lambda dx: W / 2 + dx, 'right')

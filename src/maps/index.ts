@@ -20,7 +20,7 @@ export interface GameMap {
   waterLevel: number | null;
   /** weakest and strongest wind a turn can have */
   wind: [number, number];
-  /** in pairs: each point on the left is followed by its mirror point on the right */
+  /** in pairs: each point on the left is followed by its match on the right, with about the same height and cover */
   spawns: (MapSpot & { side: Side })[];
   /** supply crates land between these x positions */
   crateZones: [number, number][];
@@ -60,7 +60,7 @@ export function mapTerrain(m: GameMap): TerrainMask {
 }
 
 /**
- * Where everyone starts. The two teams get mirror-image points, so nobody has the better spot: the first hero and the
+ * Where everyone starts. The two teams get matching points, so nobody has the better spot: the first hero and the
  * first enemy share a pair, the second ones the next pair, and so on. The seed picks the pairs and who is on the left.
  */
 export function mapSpawns(m: GameMap, heroes: number, enemies: number, seed: number): { heroes: MapSpot[]; enemies: MapSpot[] } {

@@ -14,13 +14,14 @@ const run = (b: Battle, secs: number) => { for (let i = 0; i < secs / PHYS.DT; i
 
 describe.each(MAPS.map((m) => [m.name, m] as const))('%s', (_n, m) => {
   const t = mapTerrain(m);
-  it('has 8 safe starting points in mirrored pairs', () => {
+  it('has 8 safe starting points in fair pairs', () => {
     expect(m.spawns).toHaveLength(8);
     for (let i = 0; i < 8; i += 2) {
       const [a, b] = [m.spawns[i], m.spawns[i + 1]];
       expect([a.side, b.side]).toEqual(['left', 'right']);
-      expect(a.x + b.x).toBe(m.width);
-      expect(Math.abs(a.y - b.y)).toBeLessThanOrEqual(3);
+      // about as high up, and neither one stands next to a drop into the water or the void
+      expect(Math.abs(a.y - b.y), `start ${i / 2 + 1}`).toBeLessThanOrEqual(60);
+      for (const p of [a, b]) for (let dx = -45; dx <= 45; dx += 15) expect(findGroundY(t, p.x + dx, p.y - 60), `start ${i / 2 + 1}`).not.toBeNull();
     }
     for (const s of m.spawns) {
       expect(t.isSolid(s.x, s.y)).toBe(true);
@@ -30,36 +31,18 @@ describe.each(MAPS.map((m) => [m.name, m] as const))('%s', (_n, m) => {
       for (const o of m.spawns) if (o !== s) expect(Math.hypot(o.x - s.x, o.y - s.y)).toBeGreaterThan(55);
     }
   });
-  it('is the same on the left and on the right', () => {
-    // a few pixels decide if you can step onto a rock, so the two halves have to match
-    for (let x = 0; x < m.width / 2; x++) {
-      const a = findGroundY(t, x, 0), b = findGroundY(t, m.width - 1 - x, 0);
-      expect(a === null, `x ${x}`).toBe(b === null);
-      if (a !== null && b !== null) expect(Math.abs(a - b), `x ${x}`).toBeLessThanOrEqual(3);
+  it('has two different sides', () => {
+    let differs = 0;
+    for (let x = 0; x < m.width / 2; x++) if (Math.abs((findGroundY(t, x, 0) ?? 2000) - (findGroundY(t, m.width - 1 - x, 0) ?? 2000)) > 8) differs++;
+    expect(differs / (m.width / 2)).toBeGreaterThan(0.3);
+  });
+  it('is thick: two bazooka hits on the same spot never open a hole under a start', () => {
+    for (const s of m.spawns) {
+      const land = mapTerrain(m);
+      for (let k = 0; k < 2; k++) land.carveCircle(s.x, findGroundY(land, s.x, s.y - 20)!, 46);
+      expect(findGroundY(land, s.x, s.y - 20), `start at ${s.x}`).not.toBeNull();
     }
   });
-  it('walks and jumps the same from both sides', () => {
-    // hold "forward" from each start and jump when something is in the way: both teams must get equally far
-    const forward = (seed: number, x0: number, y0: number, dir: 1 | -1) => {
-      const b = fight(m, seed), c = b.hero()!;
-      for (let k = 0; !(b.isPlayerTurn() && b.phase === 'aim') && k < 7200; k++) b.update(PHYS.DT);
-      c.x = x0; c.y = y0 - 1; c.vx = c.vy = 0;
-      for (const e of b.enemiesOf(c)) { e.x = dir === 1 ? m.width - 20 : 20; e.y = -400; }
-      let wait = 0;
-      for (let k = 0; k < 6 / PHYS.DT && c.alive; k++) {
-        const x = c.x; b.move(dir, PHYS.DT);
-        wait = c.grounded && Math.abs(c.x - x) < 0.01 ? wait + 1 : 0;
-        if (wait > 12) { b.jump(false); wait = 0; }
-        b.update(PHYS.DT);
-      }
-      return dir === 1 ? c.x : m.width - c.x;
-    };
-    for (let i = 0; i < 8; i += 2) {
-      const [l, r] = [m.spawns[i], m.spawns[i + 1]];
-      const a = forward(1, l.x, l.y, 1), b = forward(1, r.x, r.y, -1);
-      expect(Math.abs(a - b), `start ${i / 2 + 1}: ${a.toFixed(0)} and ${b.toFixed(0)}`).toBeLessThan(25);
-    }
-  }, 30_000);
   it('drops crates on dry ground and has a hazard', () => {
     for (const [a, b] of m.crateZones) { let ok = 0; for (let x = a; x <= b; x += 6) { const y = findGroundY(t, x, 0); if (y !== null && y < (m.waterLevel ?? m.height) - 40) ok++; } expect(ok).toBeGreaterThan(4); }
     expect(m.waterLevel === null || m.waterLevel < m.height || m.hazards.barrels.length > 0).toBe(true);
