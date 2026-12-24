@@ -6,6 +6,7 @@ import { synth } from '../audio/synth';
 import { controlsFor } from './battleView';
 import { ACTIONS, DEFAULT_KEYS, keyLabel, rebind, RESERVED, type Action } from '../data/keybinds';
 import { clear } from './dom';
+import { ROPE_PRACTICE } from '../game/battle';
 import { adminPanel } from './admin';
 
 export function openSettings(ctx: AppCtx): void {
@@ -16,6 +17,7 @@ export function openSettings(ctx: AppCtx): void {
       h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: p.settings.sound, onchange: (e: Event) => { p.settings.sound = (e.target as HTMLInputElement).checked; synth.enabled = p.settings.sound; ctx.save(); } }), 'Sound effects'),
       h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: p.settings.debug, onchange: (e: Event) => { p.settings.debug = (e.target as HTMLInputElement).checked; ctx.save(); } }), 'Debug overlay on by default'),
     ),
+    h('div', { class: 'btn-row' }, h('button', { class: 'btn green', onclick: () => { m.close(); ctx.startBattle(ROPE_PRACTICE); } }, 'Rope practice'), h('small', {}, 'Learn the grappling hook. No enemies, and it costs no token.')),
     h('h4', {}, 'Key bindings (click a key, then press the new one)'),
     keybinds(ctx),
     h('h4', {}, 'Controls'),

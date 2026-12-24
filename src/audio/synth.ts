@@ -38,6 +38,18 @@ export class Synth {
     src.connect(f).connect(gn).connect(this.master!); src.start(t);
   }
 
+  /** Air rushing past: noise through a band that slides up and back down. */
+  private sweep(dur: number, vol: number, from: number, to: number) {
+    const c = this.ctx!, t = c.currentTime, len = Math.floor(c.sampleRate * dur);
+    const buf = c.createBuffer(1, len, c.sampleRate), d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.sin((i / len) * Math.PI);
+    const src = c.createBufferSource(); src.buffer = buf;
+    const f = c.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = 1.4;
+    f.frequency.setValueAtTime(from, t); f.frequency.exponentialRampToValueAtTime(to, t + dur * 0.4); f.frequency.exponentialRampToValueAtTime(from, t + dur);
+    const gn = c.createGain(); gn.gain.value = vol;
+    src.connect(f).connect(gn).connect(this.master!); src.start(t);
+  }
+
   play(e: SoundEvent): void {
     if (!this.enabled || !this.ctx || this.ctx.state !== 'running') return;
     switch (e) {
@@ -56,6 +68,10 @@ export class Synth {
       case 'turn': this.tone(660, 0.1, 'sine', 0.15); this.tone(880, 0.12, 'sine', 0.15, undefined, 0.09); break;
       case 'click': this.tone(900, 0.04, 'square', 0.08); break;
       case 'anvil': this.tone(1760, 0.35, 'triangle', 0.18, 1700); this.tone(2640, 0.25, 'sine', 0.1); this.noise(0.08, 0.5, 5000); break;
+      case 'rope_fire': this.tone(170, 0.16, 'square', 0.16, 420); this.noise(0.35, 0.3, 2600, 0.02); break;
+      case 'rope_thunk': this.tone(150, 0.16, 'triangle', 0.6, 55); this.noise(0.07, 0.7, 900); this.tone(1250, 0.12, 'triangle', 0.1, 1100, 0.01); break;
+      case 'rope_creak': [0, 0.05, 0.11, 0.18].forEach((d, i) => this.tone(120 + i * 22 + Math.random() * 25, 0.06, 'sawtooth', 0.07, 95 + i * 20, d)); break;
+      case 'rope_whoosh': this.sweep(0.45, 0.55, 500, 2600); break;
       case 'bounce': this.tone(180, 0.06, 'sine', 0.15); break;
       case 'phase': this.tone(110, 0.8, 'sawtooth', 0.25, 55); break;
       case 'win': [523, 659, 784, 1046].forEach((f, i) => this.tone(f, 0.3, 'triangle', 0.25, undefined, i * 0.12)); break;

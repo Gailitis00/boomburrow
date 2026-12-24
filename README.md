@@ -11,7 +11,7 @@ A 2D singleplayer, turn-based artillery RPG for the browser, inspired by the gen
 ```bash
 npm install
 npm run dev          # http://localhost:5173
-npm test             # 141 unit + simulation tests (vitest)
+npm test             # unit + simulation tests (vitest)
 npm run build        # production build in dist/
 npm run build:anim-test # the character animation test page, dist-anim/anim-test.html
 npm run build:single # one self-contained dist/index.html you can double-click or share
@@ -25,14 +25,15 @@ Requires Node 18+. Testing aid: `?speed=4` in the URL runs 4 simulation steps pe
 |---|---|
 | A / D or ← → | Walk. No limit: walk as far as you like until the turn timer ends |
 | W / S or ↑ ↓ | Aim angle |
-| Hold Space, then release | Charge power, release to fire (rifles, shotguns and the wrench fire instantly). Firing is keyboard-only |
+| Hold Space, then release | Charge power, release to fire (rifles, shotguns and the wrench fire instantly). Only the grappling hook also fires with a click |
 | Airstrike selected | Double-click where it should land, or move the marker with A / D and call it with Space |
-| Grappling hook selected | Space fires the hook. While attached: W / S climb, A / D swing, Space releases (keeps momentum, and you can re-fire mid-air). Using it does **not** end your turn |
+| Grappling hook selected | Aim with the mouse or W / S, click or Space fires. While attached: A / D swing, W / S shorten or lengthen the rope, and click, Space or Jump lets go (keeps momentum, a fast release does a backflip). 5 hooks a turn, also in mid-air. Using it does **not** end your turn |
+| Hanging, with dynamite or a grenade selected | Fire drops it. That is your attack for the turn, and you can keep swinging until the fuse ends |
 | F / R | Jump / backflip (a real somersault that carries you further back). All keys are editable in Settings (gear icon) |
 | W / ↑ while the Jetpack is active | Fly (A/D to steer). Wyrmlings: jump, then hold W to fly. Corvids: hold W in the air to glide |
 | 1–8 | Quick-bar weapons |
 | Q or Tab | Full Arsenal Grid |
-| Mouse wheel, + / − | Zoom (the mouse only controls the camera) |
+| Mouse wheel, + / − | Zoom (the mouse controls the camera and aims the hook) |
 | Right-drag | Pan the camera (C re-centres) |
 | G or F3 | Debug overlay: AI predicted trajectory, AI target, hitboxes, wind, phase |
 | T | Skip turn |
@@ -51,7 +52,8 @@ src/
   physics/ballistics.ts   pure stepBody, launchVelocity, sweepSegment (anti-tunnelling), simulateFlight
   physics/projectile.ts   live projectiles: bounce, fuse, homing, swept hits
   physics/character.ts    walking, step-up, slope slide, falling (no fall damage), knockback, water/out KO
-  physics/rope.ts         Worms Armageddon-style ninja rope: hook flight, pendulum, climb, corner wrap/unwrap
+  physics/rope.ts         grappling hook: aiming, hook flight, pendulum, corner wrap/unwrap
+  physics/ropeSettings.ts every number of the grappling hook
   terrain/mask.ts         authoritative destructible bitmap (Uint8Array), carve/add circles and custom shapes
   terrain/collision.ts    isSolid, findGroundY, getSurfaceNormal, lineOfSight, circleHitsTerrain
   terrain/generator.ts    seeded hills / canyon / islands layouts + spawn picking
@@ -108,7 +110,9 @@ interface Profile { version; level; xp; statPoints; allocated; race; races; achi
 
 **Projectiles.** Each step uses `stepBody`, then `sweepSegment` checks every ≤2 px along the path, so a 3,800 px/s sniper round can't tunnel through 1 px walls (there's a test for this). Grenades bounce off surface normals and their fuse keeps counting. Mortars can split into bomblets. Homing missiles lock on after 0.55 s. Airstrikes drop bombs on the x chosen with the keyboard marker.
 
-**Grappling hook.** Free and in every loadout. The hook flies straight up to 480 px and sticks to any terrain. Attached, you are a pendulum: gravity plus a tangential swing force, and the rope only pulls when taut. W/S change its length, it wraps around corners (a new pivot is added when the line is blocked) and unwraps when you swing back. Releasing keeps your velocity, and you can fire again mid-air. It never uses up your turn.
+**Grappling hook.** Free and in every loadout. All its numbers are in one object, `ROPE_DEFAULTS` in `src/physics/ropeSettings.ts` (rope length, swing force, hooks per turn, bounce, no-fall-damage time, attacking while hanging). The hook flies straight up to 40% of the map width and sticks to any terrain; the dotted line shows where it lands (red = out of range) and near misses snap to the closest edge. Attached, you are a real pendulum: a free swing keeps its height, and pulling the rope in speeds it up. The rope bends around corners and straightens when you swing back, walls bounce you off with 30% of the speed, and the hook comes loose if its ground is destroyed. The look is in `src/render/ropeView.ts`. Falls never hurt in this game; if fall damage is ever added, use the fall distance from `stepCharacter`'s `landed` event, which leaves out the first second after a release.
+
+**Rope practice.** Settings > Rope practice opens a fixed level (`src/terrain/ropeLevel.ts`) with pillars, a ceiling, gaps, a tunnel and a high ledge, five flags to reach and sliders for the rope's numbers. It costs no token, gives no rewards, and slider changes last until you leave. `?rope` in the URL opens it directly, and `npm run build:rope-test` builds it as one file.
 
 **Supply crates.** At the start of a turn there is a small chance (14%, max 2 on the map) that a crate parachutes in. Walk into it to collect crafting materials (scrap, toxin, crystal, rarely a power core). Enemies smash crates they touch, and explosions destroy them. This is the only way to get materials.
 

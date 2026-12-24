@@ -8,7 +8,8 @@ import { drawCharacter, roundRect } from './critters';
 import { getItem } from '../data/items';
 import { launchVelocity, simulateFlight } from '../physics/ballistics';
 import { aimWorldAngle } from '../physics/character';
-import { ropePath } from '../physics/rope';
+import { ROPE } from '../physics/ropeSettings';
+import { RopeView } from './ropeView';
 import type { Crate } from '../game/battle';
 import { BattleAnimator } from '../anim/battleAnim';
 import { drawDamageNumber } from '../anim/characterRig';
@@ -21,6 +22,8 @@ export interface ViewState {
   fps: number;
   /** keyboard-driven airstrike target x (null when not targeting) */
   strikeX: number | null;
+  /** hanging on the rope with the mouse in use: where the next hook would go (screen angle, up is positive) */
+  nextHook: number | null;
 }
 
 const SERIF = "'Cinzel', 'Trajan Pro', Georgia, serif";
@@ -34,6 +37,7 @@ export class BattleRenderer {
   rebuildTerrain(): void { this.terrainView = new TerrainView(this.b.terrain, this.b.theme, this.b.setup.seed); }
   private time = 0;
   private anim: BattleAnimator;
+  private rope = new RopeView();
 
   constructor(private b: Battle) {
     this.cam = new Camera(b.width, b.height);
@@ -47,15 +51,24 @@ export class BattleRenderer {
   update(dt: number): void {
     this.time += dt;
     this.anim.update(this.b.chars, dt);
+    this.rope.update(this.b.chars, dt);
     for (const ev of this.b.terrainEvents) this.terrainView.apply(ev);
     this.b.terrainEvents.length = 0;
     // follow: projectile > current character
     const p = this.b.projectiles[0];
     const cur = this.b.current();
     const crate = this.b.crates.find((c) => !c.landed);
+    this.cam.autoZoom = 1;
     if (p) this.cam.follow(p.x, Math.max(p.y, -100), false);
     else if (crate && this.b.phase === 'start') this.cam.follow(crate.x, Math.max(crate.y, 100), false);
-    else if (cur && cur.alive) this.cam.follow(cur.x, cur.y - 80);
+    else if (cur && cur.alive) {
+      const hanging = cur.rope?.state === 'attached', roping = hanging || (cur.releasedAt !== undefined && !cur.grounded);
+      // look ahead of a fast swing and step back from it; also step back to see where a long hook would land
+      const fast = roping ? Math.max(0, Math.min(1, (Math.hypot(cur.vx, cur.vy) - ROPE.fastSpeed * 0.5) / ROPE.fastSpeed)) : 0;
+      const aiming = !cur.ai && this.b.canMove() && (hanging || this.b.weaponSpec(cur)?.kind === 'grapple');
+      this.cam.autoZoom = 1 - (1 - ROPE.fastZoom) * Math.max(fast, roping ? 0.5 : aiming ? 0.35 : 0);
+      this.cam.follow(cur.x + (roping ? cur.vx * 0.2 : 0), cur.y - 80 + (roping ? cur.vy * 0.2 : 0));
+    }
     this.cam.update(dt);
   }
 
@@ -74,10 +87,12 @@ export class BattleRenderer {
     this.drawTelegraphs(g);
     for (const gr of b.graves) this.drawGrave(g, gr.x, gr.y);
     for (const cr of b.crates) this.drawCrate(g, cr);
-    for (const c of b.chars) if (c.alive && c.rope) this.drawRope(g, c);
+    for (const f of b.flags) this.drawFlag(g, f);
+    this.rope.drawBehind(g, b.chars);
     const cur = b.current();
     for (const c of b.chars) if (c.alive) this.drawChar(g, c, c === cur);
     this.anim.drawEffects(g);
+    this.rope.drawFront(g);
     this.drawFires(g);
     this.drawProjectiles(g);
     this.drawParticles(g);
@@ -131,9 +146,8 @@ export class BattleRenderer {
   private drawChar(g: CanvasRenderingContext2D, c: Character, active: boolean) {
     if (c.totem) { this.drawTotem(g, c); return; }
     // shadow
-    g.fillStyle = 'rgba(0,0,0,0.18)';
-    g.beginPath(); g.ellipse(c.x, c.y + 1, c.look.size * 0.9, 3, 0, 0, Math.PI * 2); g.fill();
-    if (active) {
+    if (c.rope?.state !== 'attached') { g.fillStyle = 'rgba(0,0,0,0.18)'; g.beginPath(); g.ellipse(c.x, c.y + 1, c.look.size * 0.9, 3, 0, 0, Math.PI * 2); g.fill(); }
+    if (active && c.rope?.state !== 'attached') {
       g.fillStyle = c.team === 'player' ? '#5aff7a' : '#ff5a5a';
       const by = c.y - c.look.size * 2 - 52 + Math.sin(this.time * 5) * 3;
       g.beginPath(); g.moveTo(c.x - 7, by); g.lineTo(c.x + 7, by); g.lineTo(c.x, by + 9); g.closePath(); g.fill();
@@ -143,7 +157,7 @@ export class BattleRenderer {
       g.fillStyle = '#ffb030';
       g.beginPath(); g.moveTo(c.x - c.facing * 10 - 4, c.y - 8); g.lineTo(c.x - c.facing * 10, c.y + 10 + Math.random() * 8); g.lineTo(c.x - c.facing * 10 + 4, c.y - 8); g.fill();
     }
-    drawCharacter(g, c, this.time, active, this.anim.pose(c));
+    drawCharacter(g, c, this.time, active, this.rope.pose(c, this.anim.pose(c)));
     const sh = c.statuses.find((s) => s.id === 'shield');
     if (sh) {
       g.strokeStyle = 'rgba(110,184,255,0.9)'; g.fillStyle = 'rgba(110,184,255,0.18)'; g.lineWidth = 2;
@@ -200,7 +214,8 @@ export class BattleRenderer {
 
   private drawBars(g: CanvasRenderingContext2D, c: Character, active: boolean) {
     if (c.totem) return; // totems have no health bar
-    const y = c.y - c.look.size * 2 - (c.look.mask ? 30 : 24);
+    // under the feet while hanging, so the hands on the rope stay in view
+    const y = c.rope?.state === 'attached' ? c.y + 32 : c.y - c.look.size * 2 - (c.look.mask ? 30 : 24);
     const col = c.team === 'player' ? '#7fc8ff' : '#ff8a7a';
     g.textAlign = 'center';
     g.font = `600 12px ${SANS}`;
@@ -220,18 +235,6 @@ export class BattleRenderer {
       px += 14;
     }
     void active;
-  }
-
-  private drawRope(g: CanvasRenderingContext2D, c: Character) {
-    const pts = ropePath(c);
-    if (pts.length < 2) return;
-    g.strokeStyle = '#4a3a24'; g.lineWidth = 2.4;
-    g.beginPath(); g.moveTo(pts[0].x, pts[0].y); for (const p of pts) g.lineTo(p.x, p.y); g.stroke();
-    g.strokeStyle = 'rgba(220,200,150,0.6)'; g.lineWidth = 1;
-    g.beginPath(); g.moveTo(pts[0].x, pts[0].y); for (const p of pts) g.lineTo(p.x, p.y); g.stroke();
-    const hook = c.rope!.state === 'flying' ? pts[1] : pts[0];
-    g.fillStyle = '#c0c6ce'; g.strokeStyle = '#222'; g.lineWidth = 1;
-    g.beginPath(); g.arc(hook.x, hook.y, 3.5, 0, Math.PI * 2); g.fill(); g.stroke();
   }
 
   private drawCrate(g: CanvasRenderingContext2D, cr: Crate) {
@@ -403,10 +406,19 @@ export class BattleRenderer {
   /** Aim reticle + trajectory preview for the active human player. */
   private drawAim(g: CanvasRenderingContext2D, c: Character, view: ViewState) {
     const b = this.b;
-    if (c.ai || b.phase !== 'aim') return;
+    if (c.ai) return;
     const it = getItem(c.weaponId);
     const spec = it?.weapon;
     if (!spec) return;
+    if (c.rope) {
+      if (c.rope.state === 'attached' && b.canMove() && view.nextHook !== null && b.hooksLeft() > 0) this.rope.drawAim(g, b.terrain, c, view.nextHook, this.time, true);
+      return;
+    }
+    if (spec.kind === 'grapple') {
+      if (b.canMove() && b.hooksLeft() > 0) this.rope.drawAim(g, b.terrain, c, aimWorldAngle(c), this.time);
+      return;
+    }
+    if (b.phase !== 'aim') return;
     const cy = c.y - c.look.size;
     if (spec.targeted) {
       if (view.strikeX !== null) {
@@ -517,11 +529,12 @@ export class BattleRenderer {
         g.fillStyle = '#fff'; g.font = 'bold 11px system-ui'; g.textAlign = 'center';
         g.fillText(b.charging ? `POWER ${Math.round(cur.power * 100)}%` : 'Hold SPACE to charge, release to fire', W / 2, py - 8);
       }
-      if (cur.jetFuel > 0) {
+      if (cur.jetFuel > 0 && !cur.rope) {
         g.fillStyle = '#ffd24a'; g.font = 'bold 13px system-ui'; g.textAlign = 'center';
         g.fillText(`JETPACK ${cur.jetFuel.toFixed(1)}s: hold W/↑ to fly, A/D to steer`, W / 2, this.cam.viewH - 150);
       }
     }
+    if (cur && !cur.ai && b.canMove()) this.drawHooks(g, cur);
     if (view.debug) {
       g.fillStyle = 'rgba(0,0,0,0.6)'; g.fillRect(8, this.cam.viewH - 210, 330, 90);
       g.fillStyle = '#0f8'; g.font = '12px monospace'; g.textAlign = 'left';
@@ -534,6 +547,35 @@ export class BattleRenderer {
       ];
       lines.forEach((l, i) => g.fillText(l, 16, this.cam.viewH - 192 + i * 16));
     }
+  }
+
+  /** Hooks left this turn, and what the fire button does while hanging. */
+  private drawHooks(g: CanvasRenderingContext2D, c: Character) {
+    const b = this.b;
+    if (!c.rope && b.weaponSpec(c)?.kind !== 'grapple') return;
+    const total = ROPE.hooksPerTurn, left = b.hooksLeft(), y = this.cam.viewH - 122, step = Math.min(26, 260 / total), x0 = this.cam.viewW / 2 - ((total - 1) * step) / 2;
+    g.save(); g.lineCap = 'round'; g.lineJoin = 'round';
+    for (let i = 0; i < total; i++) {
+      const hook = () => { g.beginPath(); g.moveTo(0, -9); g.lineTo(0, 6); g.moveTo(-7, 0); g.quadraticCurveTo(-6, 7, 0, 7); g.quadraticCurveTo(6, 7, 7, 0); g.stroke(); };
+      g.save(); g.translate(x0 + i * step, y); g.globalAlpha = i < left ? 1 : 0.35;
+      g.strokeStyle = '#2a1a2e'; g.lineWidth = 7; hook(); g.strokeStyle = i < left ? '#ffd86a' : '#8d97a8'; g.lineWidth = 3; hook();
+      g.restore();
+    }
+    g.font = 'bold 13px system-ui'; g.textAlign = 'center'; g.lineWidth = 4; g.strokeStyle = 'rgba(20,12,22,0.75)'; g.fillStyle = '#fff';
+    const text = c.rope?.state === 'attached' ? (b.canDrop(c) && b.canAim() ? 'Fire drops it · Jump lets go' : 'Fire or Jump lets go') : left ? 'Hooks this turn' : 'No hooks left this turn';
+    g.strokeText(text, this.cam.viewW / 2, y - 20); g.fillText(text, this.cam.viewW / 2, y - 20);
+    g.restore();
+  }
+
+  /** Practice level: a place to reach. */
+  private drawFlag(g: CanvasRenderingContext2D, f: Battle['flags'][number]) {
+    const w = Math.sin(this.time * 4 + f.x) * 3;
+    g.save(); g.translate(f.x, f.y); g.lineJoin = 'round'; g.lineCap = 'round'; g.strokeStyle = '#2a1a2e';
+    g.lineWidth = 8; g.beginPath(); g.moveTo(0, 0); g.lineTo(0, -58); g.stroke();
+    g.strokeStyle = '#c98f55'; g.lineWidth = 3.6; g.stroke();
+    g.beginPath(); g.moveTo(2, -58); g.quadraticCurveTo(18, -64 + w, 36, -52 + w); g.lineTo(30, -42 + w); g.lineTo(36, -31 + w); g.quadraticCurveTo(18, -40 + w, 2, -34); g.closePath();
+    g.fillStyle = f.done ? '#5fc96a' : '#ff7a4a'; g.strokeStyle = '#2a1a2e'; g.lineWidth = 3.5; g.fill(); g.stroke();
+    g.restore();
   }
 
   private drawWind(g: CanvasRenderingContext2D, x: number, y: number, wind: number) {
