@@ -15,7 +15,7 @@ await page.evaluate(() => { const T = window.weaponTest; T.hold(); for (let i = 
 await page.screenshot({ path: `${out}/page.png`, fullPage: true });
 await page.selectOption('#zoom', zoom);
 const url = await page.evaluate(() => {
-  const T = window.weaponTest, wides = [...document.querySelectorAll('.wide canvas')], times = [0.03, 0.08, 0.13, 0.17, 0.24, 0.33, 0.45, 0.65];
+  const T = window.weaponTest, wides = [...document.querySelectorAll('.wide canvas')], times = [0.03, 0.1, 0.17, 0.3, 0.45, 0.7, 1, 1.15];
   const w = wides[0].width, h = wides[0].height, sheet = document.createElement('canvas'); sheet.width = w * 4; sheet.height = h * 2 * wides.length;
   const g = sheet.getContext('2d'); let t = 0; T.useAll();
   times.forEach((at, i) => { while (t < at - 1 / 480) { T.advance(1 / 240); t += 1 / 240; } T.draw(); wides.forEach((c, k) => { const x = (i % 4) * w, y = (k * 2 + Math.floor(i / 4)) * h; g.drawImage(c, x, y); g.strokeRect(x, y, w, h); g.font = '28px sans-serif'; g.fillText(`${at} s`, x + 14, y + 36); }); });

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { getItem } from '../src/data/items';
+import { ITEMS, getItem } from '../src/data/items';
 import { Battle } from '../src/game/battle';
 import { PHYS } from '../src/physics/constants';
 import { hasHeldArt, weaponEnd } from '../src/render/heldWeapons';
@@ -17,7 +17,7 @@ describe('weapon pictures', () => {
       expect(icon).toMatch(/data-pivot="\d/);
       expect(match).toContain('data-pivot="0,0"');
       expect(hasHeldArt(id)).toBe(true);
-      expect(weaponEnd(id, 15).x).toBeGreaterThan(12);
+      expect(weaponEnd(id, 15).x).toBeGreaterThan(8);
     }
   });
 });
@@ -50,7 +50,7 @@ describe('weapon effects', () => {
     expect(a.seen).toBe(1);
   });
 
-  it('show every long range weapon being used, without changing the fight', () => {
+  it('show every weapon being used, without changing the fight', () => {
     const run = (id: string, watch: boolean) => {
       const b = new Battle({ mode: 'arena', seed: 9, difficulty: 'hard', bots: 1 }, newProfile()), fx = new WeaponFx(), c = b.hero()!, kinds = new Set<string>();
       c.ammo[id] = 3;
@@ -62,11 +62,17 @@ describe('weapon effects', () => {
       }
       return { hash: b.stateHash(), kinds: [...kinds].sort() };
     };
-    for (const id of ['bazooka', 'plasma_bazooka', 'hunting_rifle', 'sniper', 'railgun', 'molotov', 'homing_missile', 'airstrike']) {
+    for (const id of ['bazooka', 'plasma_bazooka', 'hunting_rifle', 'sniper', 'railgun', 'molotov', 'homing_missile', 'airstrike', 'grenade', 'poison_grenade', 'cluster_mortar', 'toxic_cluster', 'plague_mortar', 'frost_mortar', 'freeze_orb', 'shock_orb', 'storm_orb', 'dynamite', 'medkit', 'bubble_shield', 'bunker']) {
       const a = run(id, true);
       expect(a, id).toEqual(run(id, false));
-      expect(a.kinds, id).toContain(['molotov', 'homing_missile', 'airstrike'].includes(id) ? 'throw' : 'shot');
+      expect(a.kinds, id).toContain(['medkit', 'bubble_shield', 'bunker'].includes(id) ? 'use' : ['bazooka', 'plasma_bazooka', 'hunting_rifle', 'sniper', 'railgun'].includes(id) ? 'shot' : 'throw');
       if (id === 'airstrike') expect(a.kinds).toContain('flyover');
     }
+  });
+});
+
+describe('every weapon in the game', () => {
+  it('has its own picture', () => {
+    for (const it of ITEMS.filter((i) => i.category === 'weapon')) expect(hasHeldArt(it.id), it.id).toBe(true);
   });
 });

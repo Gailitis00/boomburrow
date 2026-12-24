@@ -6,6 +6,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { Art, TILT, icon, matchIcon } from './lib.mjs';
 import closeRange from './close_range.mjs';
 import longRange from './long_range.mjs';
+import special from './special.mjs';
 
 const { chromium } = createRequire(import.meta.url)('playwright');
 const OUT = new URL('../../src/assets/weapons/', import.meta.url);
@@ -24,7 +25,7 @@ async function measure(art, angle) {
   }, svg);
 }
 
-for (const [id, w] of Object.entries({ ...closeRange, ...longRange })) {
+for (const [id, w] of Object.entries({ ...closeRange, ...longRange, ...special })) {
   const a = new Art(id, false); w.draw(a);
   writeFileSync(new URL(`${id}.svg`, OUT), icon(a, w.meta, await measure(a, TILT)));
   const m = new Art(id, true); w.draw(m); const box = await measure(m, 0);

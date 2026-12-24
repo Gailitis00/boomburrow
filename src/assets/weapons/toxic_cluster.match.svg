@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-88 -129 248 189" stroke-linejoin="round" stroke-linecap="round" data-weapon="toxic_cluster" data-tier="epic" data-pivot="0,0" data-angle="0" data-tip="130,-30" data-size="0.49" data-thrown="1">
+<title>Toxic Cluster</title>
+<defs><radialGradient id="toxic_cluster-r0"><stop offset="0" stop-color="#b4ff3a" stop-opacity="0.4"/><stop offset=".45" stop-color="#b4ff3a" stop-opacity="0.18"/><stop offset="1" stop-color="#b4ff3a" stop-opacity="0"/></radialGradient><linearGradient id="toxic_cluster-g1" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#c98cff"/><stop offset="0.50" stop-color="#7f3fc8"/><stop offset="1.00" stop-color="#472483"/></linearGradient><clipPath id="toxic_cluster-c2"><path d="M-66 -10C-92 -54 -58 -96 -8 -92C-18 -84 -16 -76 -10 -70C-22 -66 -22 -56 -20 -48C-36 -46 -52 -30 -66 -10Z"/></clipPath><linearGradient id="toxic_cluster-g3" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#e6ff7a"/><stop offset="0.50" stop-color="#8edb2e"/><stop offset="1.00" stop-color="#3f9a3c"/></linearGradient><clipPath id="toxic_cluster-c4"><path d="M-64 -36A30 30 0 1 1 -4 -36A30 30 0 1 1 -64 -36Z"/></clipPath><linearGradient id="toxic_cluster-g5" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#e6ff7a"/><stop offset="0.50" stop-color="#8edb2e"/><stop offset="1.00" stop-color="#3f9a3c"/></linearGradient><clipPath id="toxic_cluster-c6"><path d="M-64 36A30 30 0 1 1 -4 36A30 30 0 1 1 -64 36Z"/></clipPath><linearGradient id="toxic_cluster-g7" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#e6ff7a"/><stop offset="0.50" stop-color="#8edb2e"/><stop offset="1.00" stop-color="#3f9a3c"/></linearGradient><clipPath id="toxic_cluster-c8"><path d="M-16 -50A30 30 0 1 1 44 -50A30 30 0 1 1 -16 -50Z"/></clipPath><linearGradient id="toxic_cluster-g9" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#e6ff7a"/><stop offset="0.50" stop-color="#8edb2e"/><stop offset="1.00" stop-color="#3f9a3c"/></linearGradient><clipPath id="toxic_cluster-c10"><path d="M-16 50A30 30 0 1 1 44 50A30 30 0 1 1 -16 50Z"/></clipPath><linearGradient id="toxic_cluster-g11" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#e6ff7a"/><stop offset="0.50" stop-color="#8edb2e"/><stop offset="1.00" stop-color="#3f9a3c"/></linearGradient><clipPath id="toxic_cluster-c12"><path d="M26 -30A30 30 0 1 1 86 -30A30 30 0 1 1 26 -30Z"/></clipPath><linearGradient id="toxic_cluster-g13" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#e6ff7a"/><stop offset="0.50" stop-color="#8edb2e"/><stop offset="1.00" stop-color="#3f9a3c"/></linearGradient><clipPath id="toxic_cluster-c14"><path d="M26 30A30 30 0 1 1 86 30A30 30 0 1 1 26 30Z"/></clipPath><linearGradient id="toxic_cluster-g15" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#e6ff7a"/><stop offset="0.50" stop-color="#8edb2e"/><stop offset="1.00" stop-color="#3f9a3c"/></linearGradient><clipPath id="toxic_cluster-c16"><path d="M-44 0A32 32 0 1 1 20 0A32 32 0 1 1 -44 0Z"/></clipPath><linearGradient id="toxic_cluster-g17" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#e6ff7a"/><stop offset="0.50" stop-color="#8edb2e"/><stop offset="1.00" stop-color="#3f9a3c"/></linearGradient><clipPath id="toxic_cluster-c18"><path d="M68 0A30 30 0 1 1 128 0A30 30 0 1 1 68 0Z"/></clipPath><linearGradient id="toxic_cluster-g19" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#e6ff7a"/><stop offset="0.50" stop-color="#8edb2e"/><stop offset="1.00" stop-color="#3f9a3c"/></linearGradient><clipPath id="toxic_cluster-c20"><path d="M7 0A33 33 0 1 1 73 0A33 33 0 1 1 7 0Z"/></clipPath><linearGradient id="toxic_cluster-g21" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#ffe27a"/><stop offset="0.50" stop-color="#f2a933"/><stop offset="1.00" stop-color="#c06a34"/></linearGradient><clipPath id="toxic_cluster-c22"><path d="M-78 -24L-56 -28L-52 26L-74 24Z"/></clipPath></defs>
+<g transform="translate(24 -28) rotate(0) scale(1)">
+<circle cx="24" cy="0" r="108" fill="url(#toxic_cluster-r0)"/>
+<path d="M-62 0C-88 -4 -96 -20 -92 -44" fill="none" stroke="#2a1a2e" stroke-width="30.799999999999997"/>
+<path d="M-62 0C-88 -4 -96 -20 -92 -44" fill="none" stroke="#7f3fc8" stroke-width="14"/>
+<path d="M-66 -10C-92 -54 -58 -96 -8 -92C-18 -84 -16 -76 -10 -70C-22 -66 -22 -56 -20 -48C-36 -46 -52 -30 -66 -10Z" fill="url(#toxic_cluster-g1)"/>
+<g clip-path="url(#toxic_cluster-c2)"><path d="M-70 -6C-60 -50 -40 -74 -4 -90L0 -40L-60 0Z" fill="#381a6c"/></g>
+<path d="M-66 -10C-92 -54 -58 -96 -8 -92C-18 -84 -16 -76 -10 -70C-22 -66 -22 -56 -20 -48C-36 -46 -52 -30 -66 -10Z" fill="none" stroke="#2a1a2e" stroke-width="9.3"/>
+<path d="M-64 -36A30 30 0 1 1 -4 -36A30 30 0 1 1 -64 -36Z" fill="url(#toxic_cluster-g3)"/>
+<g clip-path="url(#toxic_cluster-c4)"><path d="M-16 -64.5C-15.399999999999999 -30 -37 -17.4 -64 -23.4L-64 0L2 0L2 -66Z" fill="#2f7a48"/><path d="M-52.6 -40.5C-52 -49.5 -46 -54.6 -38.5 -55.8" fill="none" stroke="#fff" stroke-width="4.2" opacity=".9"/></g>
+<path d="M-64 -36A30 30 0 1 1 -4 -36A30 30 0 1 1 -64 -36Z" fill="none" stroke="#2a1a2e" stroke-width="9.3"/>
+<path d="M-64 36A30 30 0 1 1 -4 36A30 30 0 1 1 -64 36Z" fill="url(#toxic_cluster-g5)"/>
+<g clip-path="url(#toxic_cluster-c6)"><path d="M-16 7.5C-15.399999999999999 42 -37 54.6 -64 48.6L-64 72L2 72L2 6Z" fill="#2f7a48"/><path d="M-52.6 31.5C-52 22.5 -46 17.4 -38.5 16.2" fill="none" stroke="#fff" stroke-width="4.2" opacity=".9"/></g>
+<path d="M-64 36A30 30 0 1 1 -4 36A30 30 0 1 1 -64 36Z" fill="none" stroke="#2a1a2e" stroke-width="9.3"/>
+<path d="M-16 -50A30 30 0 1 1 44 -50A30 30 0 1 1 -16 -50Z" fill="url(#toxic_cluster-g7)"/>
+<g clip-path="url(#toxic_cluster-c8)"><path d="M32 -78.5C32.6 -44 11 -31.4 -16 -37.4L-16 -14L50 -14L50 -80Z" fill="#2f7a48"/><path d="M-4.600000000000001 -54.5C-4 -63.5 2 -68.6 9.5 -69.8" fill="none" stroke="#fff" stroke-width="4.2" opacity=".9"/></g>
+<path d="M-16 -50A30 30 0 1 1 44 -50A30 30 0 1 1 -16 -50Z" fill="none" stroke="#2a1a2e" stroke-width="9.3"/>
+<path d="M-16 50A30 30 0 1 1 44 50A30 30 0 1 1 -16 50Z" fill="url(#toxic_cluster-g9)"/>
+<g clip-path="url(#toxic_cluster-c10)"><path d="M32 21.5C32.6 56 11 68.6 -16 62.6L-16 86L50 86L50 20Z" fill="#2f7a48"/><path d="M-4.600000000000001 45.5C-4 36.5 2 31.4 9.5 30.2" fill="none" stroke="#fff" stroke-width="4.2" opacity=".9"/></g>
+<path d="M-16 50A30 30 0 1 1 44 50A30 30 0 1 1 -16 50Z" fill="none" stroke="#2a1a2e" stroke-width="9.3"/>
+<path d="M26 -30A30 30 0 1 1 86 -30A30 30 0 1 1 26 -30Z" fill="url(#toxic_cluster-g11)"/>
+<g clip-path="url(#toxic_cluster-c12)"><path d="M74 -58.5C74.6 -24 53 -11.399999999999999 26 -17.4L26 6L92 6L92 -60Z" fill="#2f7a48"/><path d="M37.4 -34.5C38 -43.5 44 -48.6 51.5 -49.8" fill="none" stroke="#fff" stroke-width="4.2" opacity=".9"/></g>
+<path d="M26 -30A30 30 0 1 1 86 -30A30 30 0 1 1 26 -30Z" fill="none" stroke="#2a1a2e" stroke-width="9.3"/>
+<path d="M26 30A30 30 0 1 1 86 30A30 30 0 1 1 26 30Z" fill="url(#toxic_cluster-g13)"/>
+<g clip-path="url(#toxic_cluster-c14)"><path d="M74 1.5C74.6 36 53 48.6 26 42.6L26 66L92 66L92 0Z" fill="#2f7a48"/><path d="M37.4 25.5C38 16.5 44 11.399999999999999 51.5 10.2" fill="none" stroke="#fff" stroke-width="4.2" opacity=".9"/></g>
+<path d="M26 30A30 30 0 1 1 86 30A30 30 0 1 1 26 30Z" fill="none" stroke="#2a1a2e" stroke-width="9.3"/>
+<path d="M-44 0A32 32 0 1 1 20 0A32 32 0 1 1 -44 0Z" fill="url(#toxic_cluster-g15)"/>
+<g clip-path="url(#toxic_cluster-c16)"><path d="M7.199999999999999 -30.4C7.84 6.4 -15.2 19.84 -44 13.44L-44 38.4L26.4 38.4L26.4 -32Z" fill="#2f7a48"/><path d="M-31.84 -4.8C-31.2 -14.4 -24.8 -19.84 -16.8 -21.12" fill="none" stroke="#fff" stroke-width="4.48" opacity=".9"/></g>
+<path d="M-44 0A32 32 0 1 1 20 0A32 32 0 1 1 -44 0Z" fill="none" stroke="#2a1a2e" stroke-width="9.3"/>
+<path d="M68 0A30 30 0 1 1 128 0A30 30 0 1 1 68 0Z" fill="url(#toxic_cluster-g17)"/>
+<g clip-path="url(#toxic_cluster-c18)"><path d="M116 -28.5C116.6 6 95 18.6 68 12.6L68 36L134 36L134 -30Z" fill="#2f7a48"/><path d="M79.4 -4.5C80 -13.5 86 -18.6 93.5 -19.8" fill="none" stroke="#fff" stroke-width="4.2" opacity=".9"/></g>
+<path d="M68 0A30 30 0 1 1 128 0A30 30 0 1 1 68 0Z" fill="none" stroke="#2a1a2e" stroke-width="9.3"/>
+<path d="M7 0A33 33 0 1 1 73 0A33 33 0 1 1 7 0Z" fill="url(#toxic_cluster-g19)"/>
+<g clip-path="url(#toxic_cluster-c20)"><path d="M59.8 -31.349999999999998C60.46 6.6000000000000005 36.7 20.46 7 13.86L7 39.6L79.6 39.6L79.6 -33Z" fill="#2f7a48"/><path d="M19.54 -4.95C20.2 -14.85 26.799999999999997 -20.46 35.05 -21.78" fill="none" stroke="#fff" stroke-width="4.62" opacity=".9"/></g>
+<path d="M7 0A33 33 0 1 1 73 0A33 33 0 1 1 7 0Z" fill="none" stroke="#2a1a2e" stroke-width="9.3"/>
+<path d="M-78 -24L-56 -28L-52 26L-74 24Z" fill="url(#toxic_cluster-g21)"/>
+<g clip-path="url(#toxic_cluster-c22)"><path d="M-82 2L-48 2L-48 32L-82 32Z" fill="#a04c3c"/></g>
+<path d="M-78 -24L-56 -28L-52 26L-74 24Z" fill="none" stroke="#2a1a2e" stroke-width="9.3"/>
+<g id="toxic_cluster-face" data-part="face">
+<path d="M24 -14L36 -8M60 -14L48 -8" fill="none" stroke="#2a1a2e" stroke-width="6"/>
+<circle cx="33" cy="0" r="5.5" fill="#2a1a2e"/><circle cx="51" cy="0" r="5.5" fill="#2a1a2e"/>
+<path d="M32 15C38 10 46 10 52 15" fill="none" stroke="#2a1a2e" stroke-width="5"/>
+</g>
+</g>
+</svg>

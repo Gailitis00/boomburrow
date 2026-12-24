@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" stroke-linejoin="round" stroke-linecap="round" data-weapon="poison_grenade" data-tier="epic" data-pivot="121.1,191.5" data-angle="-35" data-tip="100,-40" data-size="0.42" data-thrown="1">
+<title>Poison Grenade</title>
+<defs><radialGradient id="poison_grenade-r0"><stop offset="0" stop-color="#a8ff4a" stop-opacity="0.7"/><stop offset=".45" stop-color="#a8ff4a" stop-opacity="0.32"/><stop offset="1" stop-color="#a8ff4a" stop-opacity="0"/></radialGradient><linearGradient id="poison_grenade-g1" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#e6ff7a"/><stop offset="0.50" stop-color="#8edb2e"/><stop offset="1.00" stop-color="#3f9a3c"/></linearGradient><linearGradient id="poison_grenade-g2" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#e6ff7a"/><stop offset="0.50" stop-color="#8edb2e"/><stop offset="1.00" stop-color="#3f9a3c"/></linearGradient><linearGradient id="poison_grenade-g3" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#e6ff7a"/><stop offset="0.50" stop-color="#8edb2e"/><stop offset="1.00" stop-color="#3f9a3c"/></linearGradient><radialGradient id="poison_grenade-r4"><stop offset="0" stop-color="#a8ff4a" stop-opacity="0.6"/><stop offset=".45" stop-color="#a8ff4a" stop-opacity="0.27"/><stop offset="1" stop-color="#a8ff4a" stop-opacity="0"/></radialGradient><linearGradient id="poison_grenade-g5" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#fffaf0"/><stop offset="0.50" stop-color="#efdcc2"/><stop offset="1.00" stop-color="#bfa0a0"/></linearGradient><clipPath id="poison_grenade-c6"><path d="M-40 40L-34 82C-32 88 -28 90 -22 90L26 90C32 90 36 88 38 82L44 40Z"/></clipPath><linearGradient id="poison_grenade-g7" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#fffaf0"/><stop offset="0.50" stop-color="#efdcc2"/><stop offset="1.00" stop-color="#bfa0a0"/></linearGradient><clipPath id="poison_grenade-c8"><path d="M-78 -6C-80 -56 -46 -78 0 -78C48 -78 82 -54 80 -4C80 22 68 34 52 40C46 56 -44 56 -50 40C-66 34 -78 22 -78 -6Z"/></clipPath><radialGradient id="poison_grenade-r9"><stop offset="0" stop-color="#c8ff5a" stop-opacity="0.9"/><stop offset=".45" stop-color="#c8ff5a" stop-opacity="0.41"/><stop offset="1" stop-color="#c8ff5a" stop-opacity="0"/></radialGradient><radialGradient id="poison_grenade-r10"><stop offset="0" stop-color="#c8ff5a" stop-opacity="0.9"/><stop offset=".45" stop-color="#c8ff5a" stop-opacity="0.41"/><stop offset="1" stop-color="#c8ff5a" stop-opacity="0"/></radialGradient><linearGradient id="poison_grenade-g11" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#ffe27a"/><stop offset="0.50" stop-color="#f2a933"/><stop offset="1.00" stop-color="#c06a34"/></linearGradient><clipPath id="poison_grenade-c12"><path d="M-30 -96L30 -96L34 -70L-34 -70Z"/></clipPath></defs>
+<g transform="translate(121.1 191.5) scale(1.0673) rotate(-35)">
+<g transform="translate(34 -24) rotate(0) scale(1)">
+<g id="poison_grenade-gas" data-part="gas">
+<circle cx="4" cy="-112" r="40" fill="url(#poison_grenade-r0)"/>
+<path d="M-35 -110A15 15 0 1 1 -5 -110A15 15 0 1 1 -35 -110Z" fill="url(#poison_grenade-g1)"/>
+<path d="M-35 -110A15 15 0 1 1 -5 -110A15 15 0 1 1 -35 -110Z" fill="none" stroke="#2a1a2e" stroke-width="5.0"/>
+<path d="M13 -116A17 17 0 1 1 47 -116A17 17 0 1 1 13 -116Z" fill="url(#poison_grenade-g2)"/>
+<path d="M13 -116A17 17 0 1 1 47 -116A17 17 0 1 1 13 -116Z" fill="none" stroke="#2a1a2e" stroke-width="5.0"/>
+<path d="M-14 -130A20 20 0 1 1 26 -130A20 20 0 1 1 -14 -130Z" fill="url(#poison_grenade-g3)"/>
+<path d="M-14 -130A20 20 0 1 1 26 -130A20 20 0 1 1 -14 -130Z" fill="none" stroke="#2a1a2e" stroke-width="5.0"/>
+</g>
+<circle cx="0" cy="0" r="98" fill="url(#poison_grenade-r4)"/>
+<path d="M-40 40L-34 82C-32 88 -28 90 -22 90L26 90C32 90 36 88 38 82L44 40Z" fill="url(#poison_grenade-g5)"/>
+<g clip-path="url(#poison_grenade-c6)"><path d="M10 36L50 36L44 96L10 96Z" fill="#a5849c"/></g>
+<path d="M-40 40L-34 82C-32 88 -28 90 -22 90L26 90C32 90 36 88 38 82L44 40Z" fill="none" stroke="#2a1a2e" stroke-width="6.0"/>
+<path d="M-12 62L-12 88M14 62L14 88" fill="none" stroke="#2a1a2e" stroke-width="6"/>
+<path d="M-78 -6C-80 -56 -46 -78 0 -78C48 -78 82 -54 80 -4C80 22 68 34 52 40C46 56 -44 56 -50 40C-66 34 -78 22 -78 -6Z" fill="url(#poison_grenade-g7)"/>
+<g clip-path="url(#poison_grenade-c8)"><path d="M50 -84C70 0 20 44 -80 20L-80 70L90 70L90 -84Z" fill="#a5849c"/><path d="M-62 -18C-60 -42 -46 -56 -28 -61" fill="none" stroke="#fff" stroke-width="10" opacity=".9"/></g>
+<path d="M-78 -6C-80 -56 -46 -78 0 -78C48 -78 82 -54 80 -4C80 22 68 34 52 40C46 56 -44 56 -50 40C-66 34 -78 22 -78 -6Z" fill="none" stroke="#2a1a2e" stroke-width="6.0"/>
+<path d="M-52 -2A24 24 0 1 1 -4 -2A24 24 0 1 1 -52 -2Z" fill="#30264a"/>
+<path d="M-52 -2A24 24 0 1 1 -4 -2A24 24 0 1 1 -52 -2Z" fill="none" stroke="#2a1a2e" stroke-width="5.0"/>
+<circle cx="-28" cy="-2" r="36" fill="url(#poison_grenade-r9)"/>
+<circle cx="-25" cy="-2" r="12.48" fill="#c8ff3a"/><circle cx="-27" cy="-5" r="5.28" fill="#fff"/>
+<path d="M14 -2A22 22 0 1 1 58 -2A22 22 0 1 1 14 -2Z" fill="#30264a"/>
+<path d="M14 -2A22 22 0 1 1 58 -2A22 22 0 1 1 14 -2Z" fill="none" stroke="#2a1a2e" stroke-width="5.0"/>
+<circle cx="36" cy="-2" r="33" fill="url(#poison_grenade-r10)"/>
+<circle cx="39" cy="-2" r="11.440000000000001" fill="#c8ff3a"/><circle cx="37" cy="-5" r="4.84" fill="#fff"/>
+<path d="M4 20L16 36L-6 36Z" fill="#30264a"/>
+<path d="M4 20L16 36L-6 36Z" fill="none" stroke="#2a1a2e" stroke-width="4.0"/>
+<path d="M-30 -96L30 -96L34 -70L-34 -70Z" fill="url(#poison_grenade-g11)"/>
+<g clip-path="url(#poison_grenade-c12)"><path d="M4 -100L40 -100L40 -66L4 -66Z" fill="#a04c3c"/></g>
+<path d="M-30 -96L30 -96L34 -70L-34 -70Z" fill="none" stroke="#2a1a2e" stroke-width="6.0"/>
+<path d="M52 -56L40 -42L52 -34L44 -24" fill="none" stroke="#8f6a88" stroke-width="6"/>
+</g>
+</g>
+</svg>

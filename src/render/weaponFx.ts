@@ -4,7 +4,7 @@
  */
 import type { Character } from '../data/types';
 import type { WeaponEvent } from '../game/battle';
-import { GRIP, drawHeldArt, drawShotArt, hasHeldArt, isThrown, pawOn, shotLength, turnPoint, weaponEnd } from './heldWeapons';
+import { GRIP, drawHeldArt, drawLoose, drawShotArt, hasHeldArt, isThrown, pawOn, shotLength, turnPoint, weaponEnd } from './heldWeapons';
 
 type G = CanvasRenderingContext2D;
 const INK = '#2a1a2e';
@@ -17,6 +17,7 @@ const HIT_DELAY = SWING.lift + SWING.slam;
 const SHOT_TIME = 0.8, IMPACT_TIME = 0.34, BLAST_TIME = 0.55, PUFF_TIME = 0.45, BEAM_TIME = 0.4, FLYOVER_TIME = 2.2;
 /** A throw: the arm swings, stays empty, and takes out the next one. */
 const THROW = { swing: 0.12, empty: 0.7, grow: 0.2 };
+const USE_TIME = 0.8;
 const THROW_TIME = THROW.empty + THROW.grow;
 
 interface Look { edge: string; mid: string; core: string; shell?: string; pellet?: [string, string]; fire?: boolean; /** smoke: shade and light */ smoke?: [string, string]; /** fire out of the back too */ back?: boolean; /** how long a bullet's streak is, and how wide */ streak?: [number, number]; beam?: boolean }
@@ -36,16 +37,29 @@ const LOOKS: Record<string, Look> = {
   plasma_bazooka: { edge: '#a82ae0', mid: '#ff6af0', core: '#ffe6ff', smoke: ['#d06af0', '#ffc8ff'], back: true },
   homing_missile: PLAIN,
   airstrike: PLAIN,
+  dynamite: PLAIN,
+  grenade: PLAIN,
+  cluster_mortar: PLAIN,
+  poison_grenade: { edge: '#3f9a3c', mid: '#a8f03a', core: '#f4ffc0', smoke: ['#8edb2e', '#d8ff7a'] },
+  toxic_cluster: { edge: '#3f9a3c', mid: '#a8f03a', core: '#f4ffc0', smoke: ['#8edb2e', '#d8ff7a'] },
+  plague_mortar: { edge: '#1f7a64', mid: '#5aff8a', core: '#f0ffd0', smoke: ['#4c3f60', '#5ad89a'] },
+  freeze_orb: { edge: '#3f8ede', mid: '#9be6ff', core: '#ffffff', smoke: ['#9bd8ff', '#ffffff'] },
+  frost_mortar: { edge: '#3f8ede', mid: '#9be6ff', core: '#ffffff', smoke: ['#9bd8ff', '#ffffff'] },
+  shock_orb: { edge: '#e08a2a', mid: '#ffe03a', core: '#ffffff', smoke: ['#ffe07a', '#fffbe0'] },
+  storm_orb: { edge: '#7f3fc8', mid: '#ffe03a', core: '#ffffff', smoke: ['#9a66d8', '#e0c0ff'] },
+  medkit: { edge: '#ff5d6c', mid: '#ff9aa8', core: '#ffffff' },
+  bubble_shield: { edge: '#ff7ac8', mid: '#a5dcff', core: '#ffffff' },
+  bunker: { edge: '#a09aac', mid: '#d9d3dc', core: '#ffffff' },
   molotov: { edge: '#f2442a', mid: '#ffa52e', core: '#fff3b0', smoke: ['#ff8a2a', '#ffd83a'] },
 };
 const lookOf = (id: string): Look => LOOKS[id] ?? PLAIN;
 
-interface Move { kind: 'swing' | 'shot' | 'throw'; weaponId: string; t: number; aim: number }
+interface Move { kind: 'swing' | 'shot' | 'throw' | 'use'; weaponId: string; t: number; aim: number }
 interface Impact { x: number; y: number; r: number; t: number; look: Look; seed: number; blast: boolean }
 interface Puff { x: number; y: number; r: number; t: number; look: Look }
 interface Beam { x0: number; y0: number; x1: number; y1: number; t: number; look: Look }
 /** What the effects need to know about something in flight. */
-export interface Flying { id: number; weaponId: string; x: number; y: number; vx: number; vy: number; age: number; ox?: number; oy?: number; travelled?: number }
+export interface Flying { id: number; weaponId: string; /** the weapon a bomblet came out of */ art?: string; x: number; y: number; vx: number; vy: number; age: number; ox?: number; oy?: number; travelled?: number }
 export interface Motion { turn: number; kick: number; /** size of the weapon in the hand: 0 = just thrown */ grow?: number; /** the launcher's rocket is gone */ empty?: boolean }
 const STILL: Motion = { turn: 0, kick: 0 };
 
@@ -65,7 +79,7 @@ export class WeaponFx {
   /** Take the battle's new events and move everything on. */
   update(events: WeaponEvent[], chars: Character[], dt: number, flying: Flying[] = []): void {
     for (const m of this.moves.values()) m.t += dt;
-    for (const [id, m] of this.moves) if (m.t > (m.kind === 'swing' ? SWING_TIME : m.kind === 'throw' ? THROW_TIME : SHOT_TIME)) this.moves.delete(id);
+    for (const [id, m] of this.moves) if (m.t > (m.kind === 'swing' ? SWING_TIME : m.kind === 'throw' ? THROW_TIME : m.kind === 'use' ? USE_TIME : SHOT_TIME)) this.moves.delete(id);
     for (const i of this.impacts) i.t += dt;
     this.impacts = this.impacts.filter((i) => i.t < (i.blast ? BLAST_TIME : IMPACT_TIME));
     for (const p of this.puffs) p.t += dt;
@@ -95,7 +109,7 @@ export class WeaponFx {
         continue;
       }
       if (!TRAILS.has(p.weaponId)) continue;
-      const v = Math.hypot(p.vx, p.vy) || 1, back = p.weaponId === 'molotov' ? 0 : shotLength(p.weaponId) * 0.6;
+      const v = Math.hypot(p.vx, p.vy) || 1, back = !ROCKETS.has(p.weaponId) ? 0 : shotLength(p.weaponId) * 0.6;
       if ((p.travelled ?? 0) < back + (isThrown(p.weaponId) ? 8 : barrel(p.weaponId, 15))) continue; // not over the shooter's face
       const x = p.x - (p.vx / v) * back, y = p.y - (p.vy / v) * back;
       const last = this.tails.get(p.id);
@@ -104,7 +118,7 @@ export class WeaponFx {
       if (far < gap) continue;
       if (far < 200) for (let d = gap; d <= far; d += gap) {
         const n = this.count++, off = Math.sin(n * 2.4) * 2.6, big = 0.72 + 0.28 * Math.sin(n * 1.7 + 1); // uneven, so it is smoke and not a string of beads
-        this.puffs.push({ x: last.x + ((x - last.x) * d - (y - last.y) * off) / far, y: last.y + ((y - last.y) * d + (x - last.x) * off) / far, r: (p.weaponId === 'molotov' ? 4.5 : 8) * big, t: 0, look });
+        this.puffs.push({ x: last.x + ((x - last.x) * d - (y - last.y) * off) / far, y: last.y + ((y - last.y) * d + (x - last.x) * off) / far, r: (ROCKETS.has(p.weaponId) ? 8 : 4.5) * big, t: 0, look });
       }
       this.tails.set(p.id, { x, y });
     }
@@ -116,6 +130,7 @@ export class WeaponFx {
     const m = this.moves.get(charId);
     if (!m || m.weaponId !== weaponId) return STILL;
     if (m.kind === 'swing') return { turn: swingTurn(m.t), kick: 0 };
+    if (m.kind === 'use') return { turn: Math.sin(m.t * 26) * 0.16 * (1 - m.t / USE_TIME), kick: 0, grow: 1 + 0.35 * Math.sin(Math.PI * Math.min(1, m.t / 0.45)) };
     if (m.kind === 'throw') return { turn: m.t < THROW.swing ? -1.3 + 1.8 * ease(m.t / THROW.swing) : 0.5 * (1 - ease(part(m.t, THROW.swing + 0.1, 0.25))), kick: 0, grow: ease(part(m.t, THROW.empty, THROW.grow)) };
     const back = m.t < 0.05 ? m.t / 0.05 : 1 - ease(part(m.t, 0.05, 0.3));
     return { turn: -0.22 * back, kick: 0.3 * back, empty: m.t < 0.65 };
@@ -125,6 +140,7 @@ export class WeaponFx {
   drawMove(g: G, charId: string, s: number): void {
     const m = this.moves.get(charId);
     if (!m || m.kind === 'throw') return;
+    if (m.kind === 'use') { helpers(g, m, s); return; }
     const end = weaponEnd(m.weaponId, s), look = lookOf(m.weaponId);
     const at = turnPoint(m.weaponId), paw = pawOn(m.weaponId);
     g.save(); g.translate(at.x * s, at.y * s); g.rotate(-m.aim); g.lineJoin = 'round'; g.lineCap = 'round';
@@ -185,14 +201,16 @@ export class WeaponFx {
 export const insideBarrel = (weaponId: string, s: number, travelled: number): boolean => hasHeldArt(weaponId) && !isThrown(weaponId) && travelled < barrel(weaponId, s);
 const barrel = (weaponId: string, s: number) => weaponEnd(weaponId, s).x + (0.2 + GRIP.x) * s - (s + 8);
 
-const TRAILS = new Set(['bazooka', 'plasma_bazooka', 'homing_missile', 'molotov']);
+const TRAILS = new Set(['bazooka', 'plasma_bazooka', 'homing_missile', 'molotov', 'cluster_mortar', 'toxic_cluster', 'plague_mortar', 'freeze_orb', 'frost_mortar', 'shock_orb', 'storm_orb']);
+/** These carry their own fire; everything else that is thrown leaves small puffs. */
+const ROCKETS = new Set(['bazooka', 'plasma_bazooka', 'homing_missile']);
 /** The bomber crosses here. Its bombs start higher up, so they show only once they are under it. */
 const PLANE_Y = -60;
 const planeX = (x: number, t: number) => x - 80 + 260 * t + 420 * Math.max(0, t - 0.5) ** 2;
 
 /** Something in flight that has its own picture, drawn in the world. Returns false for everything else. */
 export function drawFlying(g: G, p: Flying, planeY = PLANE_Y): boolean {
-  const look = LOOKS[p.weaponId], turn = Math.atan2(p.vy, p.vx);
+  const id = p.weaponId || p.art || '', look = LOOKS[id], turn = Math.atan2(p.vy, p.vx);
   if (!look) return false;
   if (look.beam || p.weaponId === 'airstrike' && p.y < planeY) return true;
   g.save(); g.translate(p.x, p.y); g.lineJoin = 'round';
@@ -202,8 +220,15 @@ export function drawFlying(g: G, p: Flying, planeY = PLANE_Y): boolean {
     g.rotate(turn);
     const streak = (len: number, w: number) => { g.beginPath(); g.moveTo(-len, 0); g.lineTo(-w, -w / 2); g.quadraticCurveTo(w * 1.6, -w / 2, w * 1.9, 0); g.quadraticCurveTo(w * 1.6, w / 2, -w, w / 2); g.closePath(); };
     streak(l, wide); paint(g, look.edge, 2.6); streak(l * 0.7, wide * 0.5); g.fillStyle = look.core; g.fill();
-  } else if (p.weaponId === 'molotov') {
-    g.rotate((p.vx < 0 ? -1 : 1) * p.age * 11); drawn = drawHeldArt(g, 'molotov', 13);
+  } else if (!p.weaponId) { // a bomblet
+    g.rotate(id === 'frost_mortar' ? turn : p.age * 9); drawn = drawShotArt(g, id);
+  } else if (id === 'dynamite') { // stands on the ground, shaking more and more
+    const hurry = Math.min(1, p.age / 3);
+    g.translate(0, 3); g.rotate(Math.sin(p.age * (20 + 40 * hurry)) * 0.12 * hurry); drawn = drawLoose(g, id, 15, 0.5);
+  } else if (!ROCKETS.has(id) && id !== 'airstrike') {
+    // a bouncing grenade rolls with its speed, the beaked mask looks where it is going, the cloud floats, the rest tumble
+    if (id === 'plague_mortar') { g.rotate(turn); if (p.vx < 0) g.scale(1, -1); } else if (id === 'cluster_mortar') g.rotate(turn); else if (id === 'storm_orb') g.rotate(Math.sin(p.age * 14) * 0.22); else g.rotate(id.endsWith('grenade') ? p.x / 9 : (p.vx < 0 ? -1 : 1) * p.age * (id === 'molotov' ? 11 : 7));
+    drawn = drawLoose(g, id, 13.5);
   } else {
     g.rotate(turn);
     if (p.vx < 0 && p.weaponId !== 'airstrike') g.scale(1, -1); // faces and eyes stay the right way up
@@ -318,6 +343,58 @@ function shot(g: G, m: Move, end: { x: number; y: number }, s: number, look: Loo
     burst(end.x - s * 0.45, look.fire ? 1.5 : 1, 1);
     if (look.back) burst(-end.x * 0.75, -1, 0.9);
   }
+}
+
+/** Something good happens: plus signs, bubbles or stones pop up around the user. */
+function helpers(g: G, m: Move, s: number): void {
+  const look = lookOf(m.weaponId), t = m.t / USE_TIME;
+  g.save(); g.lineJoin = 'round'; g.globalAlpha = 1 - part(t, 0.7, 0.3);
+  for (let i = 0; i < 7; i++) {
+    const go = part(t, i * 0.05, 0.65), a = i * 0.9 + 0.3, d = s * (0.7 + 1.5 * ease(go)), z = s * (0.24 + (i % 3) * 0.08) * Math.sin(Math.PI * Math.min(1, go * 0.85 + 0.1));
+    if (go <= 0) continue;
+    g.save(); g.translate(-s * 0.2 + Math.cos(a) * d, -Math.sin(a) * d * 0.9 - s * 0.6 * go + (m.weaponId === 'bunker' ? s * 1.6 * go * go : 0));
+    g.beginPath();
+    if (m.weaponId === 'medkit') { const w = z * 0.42; for (const [x, y] of [[-w, -z], [w, -z], [w, -w], [z, -w], [z, w], [w, w], [w, z], [-w, z], [-w, w], [-z, w], [-z, -w], [-w, -w]]) g.lineTo(x, y); g.closePath(); }
+    else if (m.weaponId === 'bunker') { g.rotate(a + t * 5); g.roundRect(-z, -z * 0.8, z * 2, z * 1.6, z * 0.4); }
+    else g.arc(0, 0, z, 0, Math.PI * 2);
+    paint(g, i % 2 ? look.edge : look.mid, s * 0.16);
+    g.fillStyle = look.core; dot(g, -z * 0.3, -z * 0.35, z * (m.weaponId === 'medkit' ? 0 : 0.28)); g.restore();
+  }
+  g.restore();
+}
+
+/** Round puffs drifting inside a poison cloud. See-through, so whoever stands in it stays visible. */
+export function drawGas(g: G, x: number, y: number, r: number, time: number, thin: boolean): void {
+  const n = Math.max(5, Math.round(r / 11)), alpha = g.globalAlpha;
+  g.globalAlpha = alpha * (thin ? 0.3 : 0.6);
+  for (let i = 0; i < n; i++) {
+    const a = i * 2.4, d = r * 0.82 * Math.sqrt((i + 0.6) / n), z = (7 + (i % 3) * 3) * (0.9 + 0.12 * Math.sin(time * 1.7 + i));
+    const px = x + Math.cos(a) * d + Math.sin(time * 0.6 + i * 2) * 5, py = y + Math.sin(a) * d * 0.9 + Math.cos(time * 0.8 + i) * 4;
+    g.beginPath(); g.arc(px, py, z, 0, Math.PI * 2); g.strokeStyle = INK; g.lineWidth = 2; g.stroke(); g.fillStyle = '#8edb2e'; g.fill();
+    g.fillStyle = '#d8ff7a'; dot(g, px - z * 0.25, py - z * 0.3, z * 0.5);
+  }
+  g.globalAlpha = alpha;
+}
+
+/** The Bubble Shield around someone: soap with a pink rim. */
+export function drawBubble(g: G, r: number, time: number): void {
+  g.save(); g.scale(1 + Math.sin(time * 3) * 0.025, 1 - Math.sin(time * 3) * 0.025);
+  g.beginPath(); g.arc(0, 0, r, 0, Math.PI * 2); g.fillStyle = 'rgba(165,220,255,0.24)'; g.fill();
+  g.strokeStyle = INK; g.lineWidth = 4.4; g.stroke();
+  const rim = g.createLinearGradient(-r, -r, r, r); rim.addColorStop(0, '#d8f4ff'); rim.addColorStop(0.5, '#8ac8ff'); rim.addColorStop(1, '#ff9ad8');
+  g.strokeStyle = rim; g.lineWidth = 2.4; g.stroke();
+  g.strokeStyle = '#fff'; g.lineWidth = 2.6; g.lineCap = 'round'; g.beginPath(); g.arc(0, 0, r * 0.78, 3.5, 4.4); g.stroke();
+  g.fillStyle = '#fff'; dot(g, r * 0.5, r * 0.52, 1.8); g.restore();
+}
+
+/** The jetpack on someone's back; the canvas is at their feet, facing right. */
+export function drawWornJetpack(g: G, s: number, flying: boolean, time: number): void {
+  g.save(); g.translate(-s * 0.85, -s * 1.02); g.rotate(-0.12); g.lineJoin = 'round';
+  if (flying) for (const x of [-0.24, 0.24]) {
+    g.save(); g.translate(x * s, s * 0.42); g.rotate(Math.PI / 2); g.scale(1 + 0.2 * Math.sin(time * 60 + x * 9), 1);
+    flame(g, s * 1.15, s * 0.36); paint(g, '#ff5a22', s * 0.14); flame(g, s * 0.7, s * 0.2); g.fillStyle = '#ffd83a'; g.fill(); g.restore();
+  }
+  drawLoose(g, 'jetpack', s * 0.95); g.restore();
 }
 
 /** A jagged burst from 0,0 to the right. */

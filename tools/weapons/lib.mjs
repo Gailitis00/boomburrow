@@ -50,6 +50,7 @@ export class Art {
  * `box`: the drawing's outline box when tilted, as {x, y, w, h} around the grip.
  * `size`: how long it is in a match compared with the other weapons (1 when left out).
  * `thrown`: the thing itself leaves the hand when it is used.
+ * `level`: held upright instead of being turned to the aim.
  * `muzzle`: where shots leave the barrel, `tip`: the far end of a melee weapon, both measured from the grip.
  */
 export function icon(art, meta, box) {
@@ -64,7 +65,7 @@ export function matchIcon(art, meta, box) {
 }
 function head(art, m, viewBox, pivot, angle) {
   const end = m.shot ? `data-length="${m.shot}"` : m.muzzle ? `data-muzzle="${m.muzzle}"` : `data-tip="${m.tip}"`;
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${viewBox}" stroke-linejoin="round" stroke-linecap="round" data-weapon="${art.id}" data-tier="${m.tier}" data-pivot="${pivot}" data-angle="${angle}" ${end}${m.size ? ` data-size="${m.size}"` : ''}${m.thrown ? ' data-thrown="1"' : ''}>
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${viewBox}" stroke-linejoin="round" stroke-linecap="round" data-weapon="${art.id}" data-tier="${m.tier}" data-pivot="${pivot}" data-angle="${angle}" ${end}${m.size ? ` data-size="${m.size}"` : ''}${m.thrown ? ' data-thrown="1"' : ''}${m.level ? ' data-level="1"' : ''}>
 <title>${m.name}</title>
 <defs>${art.defs.join('')}</defs>
 `;

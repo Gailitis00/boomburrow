@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-48 -48 96 96" stroke-linejoin="round" stroke-linecap="round" data-weapon="cluster_mortar-shot" data-tier="standard" data-pivot="0,0" data-angle="0" data-length="15">
+<title>Cluster Mortar: projectile</title>
+<defs><linearGradient id="cluster_mortar-shot-g0" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#8b8fae"/><stop offset="0.50" stop-color="#5a5a80"/><stop offset="1.00" stop-color="#3c3a60"/></linearGradient><clipPath id="cluster_mortar-shot-c1"><path d="M-40 0A40 40 0 1 1 40 0A40 40 0 1 1 -40 0Z"/></clipPath></defs>
+<path d="M-40 0A40 40 0 1 1 40 0A40 40 0 1 1 -40 0Z" fill="url(#cluster_mortar-shot-g0)"/>
+<g clip-path="url(#cluster_mortar-shot-c1)"><path d="M24 -38C24.8 8 -4 24.8 -40 16.8L-40 48L48 48L48 -40Z" fill="#322c52"/><path d="M-24.8 -6C-24 -18 -16 -24.8 -6 -26.400000000000002" fill="none" stroke="#fff" stroke-width="5.6000000000000005" opacity=".9"/></g>
+<path d="M-40 0A40 40 0 1 1 40 0A40 40 0 1 1 -40 0Z" fill="none" stroke="#2a1a2e" stroke-width="9.3"/>
+<circle cx="10" cy="2" r="12" fill="#ff7a3a"/>
+</svg>

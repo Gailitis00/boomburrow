@@ -60,11 +60,11 @@ export type TerrainEvent = { type: 'carve' | 'add'; x: number; y: number; r: num
 export type SoundEvent = 'boom' | 'small_boom' | 'shoot' | 'gun' | 'swing' | 'hurt' | 'jump' | 'splash' | 'heal' | 'shield' | 'zap' | 'freeze' | 'turn' | 'win' | 'lose' | 'bounce' | 'click' | 'phase' | 'anvil' | 'rope_fire' | 'rope_thunk' | 'rope_creak' | 'rope_whoosh';
 
 /** What the renderer needs to show a weapon being used. Pictures only: nothing in the fight reads it. */
-export type WeaponEvent = { kind: 'swing' | 'shot' | 'throw'; charId: string; weaponId: string }
+export type WeaponEvent = { kind: 'swing' | 'shot' | 'throw' | 'use'; charId: string; weaponId: string }
   | { kind: 'impact'; x: number; y: number; weaponId: string; melee?: boolean; /** size of the explosion */ blast?: number }
   | { kind: 'flyover'; x: number };
-/** Shots that show their own impact (the special weapons still use the plain explosion). */
-const SHOWS_IMPACT = new Set<WeaponSpec['kind']>(['pellets', 'bullet', 'rocket', 'homing', 'molotov']);
+/** Shots that show their own impact. */
+const SHOWS_IMPACT = new Set<WeaponSpec['kind']>(['pellets', 'bullet', 'rocket', 'homing', 'molotov', 'grenade', 'mortar', 'dynamite']);
 
 export interface BossState { def: BossDef; charId: string; phase: number; cooldowns: Record<string, number>; minionCount: number }
 
@@ -577,7 +577,7 @@ export class Battle {
       }
       case 'grenade': case 'mortar': case 'rocket': case 'homing': {
         this.sounds.push('shoot');
-        if (spec.kind === 'rocket' || spec.kind === 'homing') this.weaponEvents.push({ kind: spec.kind === 'rocket' ? 'shot' : 'throw', charId: c.id, weaponId });
+        this.weaponEvents.push({ kind: spec.kind === 'rocket' ? 'shot' : 'throw', charId: c.id, weaponId });
         const v = launchVelocity(angle, power, spec.speed);
         const p = this.spawn(c, weaponId, spec, m.x, m.y, v.vx, v.vy);
         if (spec.kind === 'homing') p.homingTargetId = this.nearestEnemy(c, target)?.id;
@@ -597,10 +597,12 @@ export class Battle {
         return true;
       case 'heal':
         // Medkit: half of the missing health
+        this.weaponEvents.push({ kind: 'use', charId: c.id, weaponId });
         this.heal(c, (spec.amount ?? 0.5) <= 1 ? Math.max(1, Math.round((c.stats.maxHp - c.hp) * (spec.amount ?? 0.5))) : spec.amount!);
         c.statuses = c.statuses.filter((s) => s.id !== 'poison' && s.id !== 'burning');
         return true;
       case 'shield':
+        this.weaponEvents.push({ kind: 'use', charId: c.id, weaponId });
         this.addStatus(c, { id: 'shield', turns: 2, value: spec.amount ?? 80 });
         this.float(c.x, c.y - 40, 'SHIELD', '#6fb8ff');
         this.sounds.push('shield');
@@ -626,6 +628,7 @@ export class Battle {
       }
       case 'dynamite': {
         this.sounds.push('click');
+        this.weaponEvents.push({ kind: 'throw', charId: c.id, weaponId });
         this.spawn(c, weaponId, spec, c.x + c.facing * 4, c.y - 6, 0, 0, { fuse: spec.fuseSec ?? 3, maxAge: (spec.fuseSec ?? 3) + 2, resting: true });
         this.float(c.x, c.y - 46, 'RUN!', '#ffb04a', true);
         // the turn is spent, but the fuse time is yours to get away
@@ -651,6 +654,7 @@ export class Battle {
         return true;
       }
       case 'bunker': {
+        this.weaponEvents.push({ kind: 'use', charId: c.id, weaponId });
         const cy = c.y - c.look.size;
         const r = spec.radius || 46, inner = c.look.size + 14;
         this.terrain.applyShape(c.x, cy, r, (dx, dy) => { const d2 = dx * dx + dy * dy; return d2 <= r * r && d2 >= inner * inner && dy < c.look.size; }, 1);
@@ -888,7 +892,7 @@ export class Battle {
     if (d.t <= 0) { c.drill = undefined; c.fallStartY = c.y; }
   }
 
-  explode(owner: Character | undefined, x: number, y: number, p: { damage: number; radius: number; spec: WeaponSpec; isSub: boolean }): void {
+  explode(owner: Character | undefined, x: number, y: number, p: { damage: number; radius: number; spec: WeaponSpec; isSub: boolean; /** what it was fired from, for the look of its bomblets */ weaponId?: string }): void {
     const { spec } = p;
     if (spec.gasOnly && spec.cloud) { this.gasBurst(owner, x, y, spec, p.isSub); return; }
     const r = Math.max(4, p.radius);
@@ -942,7 +946,7 @@ export class Battle {
         const a = deg(50 + (80 * i) / Math.max(1, spec.cluster.count - 1)) + (this.rng() - 0.5) * 0.2;
         const sp = 220 + this.rng() * 120;
         this.spawn(owner, '', { ...spec, kind: 'mortar' }, x + Math.cos(a) * 6, y - 8, Math.cos(a) * sp, -Math.sin(a) * sp,
-          { isSub: true, damage: spec.cluster.damage, radius: spec.cluster.radius, maxAge: 8 });
+          { isSub: true, damage: spec.cluster.damage, radius: spec.cluster.radius, maxAge: 8, art: p.weaponId });
       }
     }
   }
@@ -1177,8 +1181,8 @@ export class Battle {
       p.travelled = (p.travelled ?? 0) + Math.hypot(p.x - px0, p.y - py0);
       if (!hit) continue;
       p.dead = true;
-      if (hit.type === 'explode' && (SHOWS_IMPACT.has(p.spec.kind) || p.weaponId === 'airstrike')) this.weaponEvents.push({ kind: 'impact', x: hit.x, y: hit.y, weaponId: p.weaponId, blast: p.radius > 24 ? p.radius : undefined });
-      if (hit.type === 'explode') this.explode(this.char(p.ownerId), hit.x, hit.y, { damage: p.damage * this.rangeMult(p, hit.x, hit.y), radius: p.radius, spec: p.spec, isSub: p.isSub });
+      if (hit.type === 'explode' && SHOWS_IMPACT.has(p.spec.kind)) this.weaponEvents.push({ kind: 'impact', x: hit.x, y: hit.y, weaponId: p.weaponId || p.art || '', blast: p.spec.gasOnly ? 60 : p.radius > 20 ? p.radius : undefined });
+      if (hit.type === 'explode') this.explode(this.char(p.ownerId), hit.x, hit.y, { damage: p.damage * this.rangeMult(p, hit.x, hit.y), radius: p.radius, spec: p.spec, isSub: p.isSub, weaponId: p.weaponId });
       else if (hit.type === 'water' && this.map?.waterLevel !== null) { this.sounds.push('splash'); this.particlesBurst(hit.x, hit.y, 8, '#cfefff', 150, 'bubble'); }
     }
     this.projectiles = this.projectiles.filter((p) => !p.dead);

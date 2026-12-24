@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" stroke-linejoin="round" stroke-linecap="round" data-weapon="cluster_mortar" data-tier="standard" data-pivot="130.7,151.0" data-angle="-35" data-tip="120,-26" data-size="0.49" data-thrown="1">
+<title>Cluster Mortar</title>
+<defs><linearGradient id="cluster_mortar-g0" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#5fe0cf"/><stop offset="0.50" stop-color="#1fa39c"/><stop offset="1.00" stop-color="#11687c"/></linearGradient><linearGradient id="cluster_mortar-g1" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#5fe0cf"/><stop offset="0.50" stop-color="#1fa39c"/><stop offset="1.00" stop-color="#11687c"/></linearGradient><clipPath id="cluster_mortar-c2"><path d="M-56 20L-116 62L-118 14L-70 0Z"/></clipPath><linearGradient id="cluster_mortar-g3" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#8b8fae"/><stop offset="0.50" stop-color="#5a5a80"/><stop offset="1.00" stop-color="#3c3a60"/></linearGradient><clipPath id="cluster_mortar-c4"><path d="M31 -40A31 31 0 1 1 93 -40A31 31 0 1 1 31 -40Z"/></clipPath><linearGradient id="cluster_mortar-g5" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#8b8fae"/><stop offset="0.50" stop-color="#5a5a80"/><stop offset="1.00" stop-color="#3c3a60"/></linearGradient><clipPath id="cluster_mortar-c6"><path d="M31 40A31 31 0 1 1 93 40A31 31 0 1 1 31 40Z"/></clipPath><linearGradient id="cluster_mortar-g7" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#8b8fae"/><stop offset="0.50" stop-color="#5a5a80"/><stop offset="1.00" stop-color="#3c3a60"/></linearGradient><clipPath id="cluster_mortar-c8"><path d="M71 -22A31 31 0 1 1 133 -22A31 31 0 1 1 71 -22Z"/></clipPath><linearGradient id="cluster_mortar-g9" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#8b8fae"/><stop offset="0.50" stop-color="#5a5a80"/><stop offset="1.00" stop-color="#3c3a60"/></linearGradient><clipPath id="cluster_mortar-c10"><path d="M71 24A31 31 0 1 1 133 24A31 31 0 1 1 71 24Z"/></clipPath><linearGradient id="cluster_mortar-g11" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#8b8fae"/><stop offset="0.50" stop-color="#5a5a80"/><stop offset="1.00" stop-color="#3c3a60"/></linearGradient><clipPath id="cluster_mortar-c12"><path d="M39 0A31 31 0 1 1 101 0A31 31 0 1 1 39 0Z"/></clipPath><linearGradient id="cluster_mortar-g13" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#ffb48a"/><stop offset="0.50" stop-color="#d0643a"/><stop offset="1.00" stop-color="#8c3440"/></linearGradient><clipPath id="cluster_mortar-c14"><path d="M-78 -22C-60 -44 -10 -62 44 -64L44 64C-10 62 -60 44 -78 22Z"/></clipPath><linearGradient id="cluster_mortar-g15" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#ffe27a"/><stop offset="0.50" stop-color="#f2a933"/><stop offset="1.00" stop-color="#c06a34"/></linearGradient><clipPath id="cluster_mortar-c16"><path d="M34 -72L58 -72L58 72L34 72Z"/></clipPath></defs>
+<g transform="translate(130.7 151.0) scale(0.9015) rotate(-35)">
+<g transform="translate(16 -26) rotate(0) scale(1)">
+<path d="M-56 -20L-116 -62L-118 -14L-70 0Z" fill="url(#cluster_mortar-g0)"/>
+<path d="M-56 -20L-116 -62L-118 -14L-70 0Z" fill="none" stroke="#2a1a2e" stroke-width="6.0"/>
+<path d="M-56 20L-116 62L-118 14L-70 0Z" fill="url(#cluster_mortar-g1)"/>
+<g clip-path="url(#cluster_mortar-c2)"><path d="M-124 30L-50 6L-50 70L-124 70Z" fill="#1d4a72"/></g>
+<path d="M-56 20L-116 62L-118 14L-70 0Z" fill="none" stroke="#2a1a2e" stroke-width="6.0"/>
+<path d="M31 -40A31 31 0 1 1 93 -40A31 31 0 1 1 31 -40Z" fill="url(#cluster_mortar-g3)"/>
+<g clip-path="url(#cluster_mortar-c4)"><path d="M80.6 -69.45C81.22 -33.8 58.9 -20.78 31 -26.98L31 -2.8000000000000043L99.19999999999999 -2.8000000000000043L99.19999999999999 -71Z" fill="#322c52"/><path d="M42.78 -44.65C43.400000000000006 -53.95 49.6 -59.22 57.35 -60.46" fill="none" stroke="#fff" stroke-width="4.340000000000001" opacity=".9"/></g>
+<path d="M31 -40A31 31 0 1 1 93 -40A31 31 0 1 1 31 -40Z" fill="none" stroke="#2a1a2e" stroke-width="6.0"/>
+<circle cx="69.75" cy="-38.45" r="9.299999999999999" fill="#ff7a3a"/>
+<path d="M31 40A31 31 0 1 1 93 40A31 31 0 1 1 31 40Z" fill="url(#cluster_mortar-g5)"/>
+<g clip-path="url(#cluster_mortar-c6)"><path d="M80.6 10.55C81.22 46.2 58.9 59.22 31 53.019999999999996L31 77.19999999999999L99.19999999999999 77.19999999999999L99.19999999999999 9Z" fill="#322c52"/><path d="M42.78 35.35C43.400000000000006 26.049999999999997 49.6 20.78 57.35 19.54" fill="none" stroke="#fff" stroke-width="4.340000000000001" opacity=".9"/></g>
+<path d="M31 40A31 31 0 1 1 93 40A31 31 0 1 1 31 40Z" fill="none" stroke="#2a1a2e" stroke-width="6.0"/>
+<circle cx="69.75" cy="41.55" r="9.299999999999999" fill="#ff7a3a"/>
+<path d="M71 -22A31 31 0 1 1 133 -22A31 31 0 1 1 71 -22Z" fill="url(#cluster_mortar-g7)"/>
+<g clip-path="url(#cluster_mortar-c8)"><path d="M120.6 -51.45C121.22 -15.8 98.9 -2.780000000000001 71 -8.98L71 15.199999999999996L139.2 15.199999999999996L139.2 -53Z" fill="#322c52"/><path d="M82.78 -26.65C83.4 -35.95 89.6 -41.22 97.35 -42.46" fill="none" stroke="#fff" stroke-width="4.340000000000001" opacity=".9"/></g>
+<path d="M71 -22A31 31 0 1 1 133 -22A31 31 0 1 1 71 -22Z" fill="none" stroke="#2a1a2e" stroke-width="6.0"/>
+<circle cx="109.75" cy="-20.45" r="9.299999999999999" fill="#ff7a3a"/>
+<path d="M71 24A31 31 0 1 1 133 24A31 31 0 1 1 71 24Z" fill="url(#cluster_mortar-g9)"/>
+<g clip-path="url(#cluster_mortar-c10)"><path d="M120.6 -5.449999999999999C121.22 30.2 98.9 43.22 71 37.019999999999996L71 61.199999999999996L139.2 61.199999999999996L139.2 -7Z" fill="#322c52"/><path d="M82.78 19.35C83.4 10.049999999999999 89.6 4.780000000000001 97.35 3.539999999999999" fill="none" stroke="#fff" stroke-width="4.340000000000001" opacity=".9"/></g>
+<path d="M71 24A31 31 0 1 1 133 24A31 31 0 1 1 71 24Z" fill="none" stroke="#2a1a2e" stroke-width="6.0"/>
+<circle cx="109.75" cy="25.55" r="9.299999999999999" fill="#ff7a3a"/>
+<path d="M39 0A31 31 0 1 1 101 0A31 31 0 1 1 39 0Z" fill="url(#cluster_mortar-g11)"/>
+<g clip-path="url(#cluster_mortar-c12)"><path d="M88.6 -29.45C89.22 6.2 66.9 19.22 39 13.02L39 37.199999999999996L107.19999999999999 37.199999999999996L107.19999999999999 -31Z" fill="#322c52"/><path d="M50.78 -4.6499999999999995C51.400000000000006 -13.950000000000001 57.6 -19.22 65.35 -20.46" fill="none" stroke="#fff" stroke-width="4.340000000000001" opacity=".9"/></g>
+<path d="M39 0A31 31 0 1 1 101 0A31 31 0 1 1 39 0Z" fill="none" stroke="#2a1a2e" stroke-width="6.0"/>
+<circle cx="77.75" cy="1.55" r="9.299999999999999" fill="#ff7a3a"/>
+<path d="M-78 -22C-60 -44 -10 -62 44 -64L44 64C-10 62 -60 44 -78 22Z" fill="url(#cluster_mortar-g13)"/>
+<g clip-path="url(#cluster_mortar-c14)"><path d="M-84 12C-20 34 20 34 50 18L50 70L-84 70Z" fill="#6e2848"/><path d="M-44 -30C-26 -38 -8 -44 8 -47" fill="none" stroke="#fff" stroke-width="9" opacity=".9"/></g>
+<path d="M-78 -22C-60 -44 -10 -62 44 -64L44 64C-10 62 -60 44 -78 22Z" fill="none" stroke="#2a1a2e" stroke-width="6.0"/>
+<path d="M34 -72L58 -72L58 72L34 72Z" fill="url(#cluster_mortar-g15)"/>
+<g clip-path="url(#cluster_mortar-c16)"><path d="M30 12L62 12L62 78L30 78Z" fill="#a04c3c"/><path d="M46 -60L46 -40" fill="none" stroke="#fff" stroke-width="6" opacity=".9"/></g>
+<path d="M34 -72L58 -72L58 72L34 72Z" fill="none" stroke="#2a1a2e" stroke-width="6.0"/>
+<path d="M-34 -12L-34 18M-20 -14L-20 20M-6 -16L-6 22M8 -18L8 24M-46 16L20 -12" fill="none" stroke="#6e2848" stroke-width="6"/>
+</g>
+</g>
+</svg>

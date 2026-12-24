@@ -1,4 +1,4 @@
-/** Review sheet of one category as a picture. Run: node tools/weapons/sheet.mjs <output.png> [close|long] */
+/** Review sheet of one category as a picture. Run: node tools/weapons/sheet.mjs <output.png> [close|long|special] */
 import { createRequire } from 'node:module';
 import { existsSync, readFileSync } from 'node:fs';
 const { chromium } = createRequire(import.meta.url)('playwright');
@@ -6,7 +6,8 @@ const A = new URL('../../src/assets/', import.meta.url), b64 = (p, t) => `data:$
 // tiers as the old shop worked them out from the prices
 const CLOSE = [['wrench', 'Trusty Wrench', 'basic'], ['shotgun', 'Combat Shotgun', 'basic'], ['sawed_off', 'Sawed-Off', 'standard'], ['hammer', 'War Hammer', 'advanced'], ['heavy_wrench', 'Knockout Wrench', 'epic'], ['dragon_shotgun', "Dragon's Breath", 'epic']];
 const LONG = [['bazooka', 'Bazooka', 'basic'], ['hunting_rifle', 'Hunting Rifle', 'standard'], ['sniper', 'Sniper Rifle', 'advanced'], ['molotov', 'Molotov Cocktail', 'advanced'], ['homing_missile', 'Homing Missile', 'epic'], ['airstrike', 'Airstrike', 'epic'], ['plasma_bazooka', 'Plasma Launcher', 'epic'], ['railgun', 'Railgun', 'epic']];
-const [title, list, cols] = process.argv[3] === 'long' ? ['Long range', LONG, 4] : ['Close range', CLOSE, 3];
+const SPECIAL = [['grenade', 'Frag Grenade', 'basic'], ['grapple', 'Grappling Hook', 'basic'], ['bunker', 'Bunker Kit', 'basic'], ['dynamite', 'Dynamite', 'standard'], ['drill', 'Rock Drill', 'standard'], ['cluster_mortar', 'Cluster Mortar', 'standard'], ['freeze_orb', 'Freeze Orb', 'standard'], ['shock_orb', 'Shock Orb', 'advanced'], ['jetpack', 'Jetpack', 'advanced'], ['bubble_shield', 'Bubble Shield', 'advanced'], ['medkit', 'Medkit', 'epic'], ['poison_grenade', 'Poison Grenade', 'epic'], ['toxic_cluster', 'Toxic Cluster', 'epic'], ['plague_mortar', 'Plague Mortar', 'epic'], ['frost_mortar', 'Frost Mortar', 'epic'], ['storm_orb', 'Storm Orb', 'epic']];
+const [title, list, cols] = process.argv[3] === 'special' ? ['Special', SPECIAL, 4] : process.argv[3] === 'long' ? ['Long range', LONG, 4] : ['Close range', CLOSE, 3];
 const pic = (id) => existsSync(new URL(`weapons/${id}.svg`, A)) ? b64(`weapons/${id}.svg`, 'image/svg+xml') : null;
 const card = ([id, name, tier]) => { const p = pic(id); return p ? `<div class="card"><b class="tier ${tier}">${tier}</b><img class="big" src="${p}"><h2>${name}</h2><div class="small"><span><img src="${p}"></span><span class="dark"><img src="${p}"></span><span class="sil"><img src="${p}"></span></div></div>` : ''; };
 const missing = list.filter(([id]) => !pic(id));

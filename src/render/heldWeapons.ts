@@ -17,19 +17,21 @@ const OLD_GRIP = { x: 0.28, y: 0.08 };
 export const turnPoint = (id: string) => (ART.has(id) ? GRIP : { x: 0, y: 0 });
 export const pawOn = (id: string) => (ART.has(id) ? { x: 0, y: 0 } : OLD_GRIP);
 
-interface HeldArt { size: number; thrown: boolean; x: number; y: number; w: number; h: number; end: { x: number; y: number }; svg: string; sizes?: HTMLCanvasElement[]; loading?: boolean }
+interface HeldArt { size: number; thrown: boolean; level: boolean; x: number; y: number; w: number; h: number; end: { x: number; y: number }; svg: string; sizes?: HTMLCanvasElement[]; loading?: boolean }
 const ART = new Map<string, HeldArt>(), SHOTS = new Map<string, HeldArt>(), EMPTY = new Map<string, HeldArt>();
 for (const [path, svg] of Object.entries(SVGS)) {
   const [id, use] = path.split('/').pop()!.split('.');
   const nums = (name: string) => (svg.match(new RegExp(`${name}="([^"]+)"`))?.[1] ?? '').split(/[ ,]+/).map(Number);
   const [x, y, w, h] = nums('viewBox'), [ex, ey] = svg.includes('data-muzzle') ? nums('data-muzzle') : nums('data-tip');
   // a projectile's size is its length in the world
-  (use === 'match' ? ART : use === 'shot' ? SHOTS : EMPTY).set(id, { size: nums(use === 'shot' ? 'data-length' : 'data-size')[0] || 1, thrown: svg.includes('data-thrown'), x, y, w, h, end: { x: ex, y: ey }, svg });
+  (use === 'match' ? ART : use === 'shot' ? SHOTS : EMPTY).set(id, { size: nums(use === 'shot' ? 'data-length' : 'data-size')[0] || 1, thrown: svg.includes('data-thrown'), level: svg.includes('data-level'), x, y, w, h, end: { x: ex, y: ey }, svg });
 }
 
 export const hasHeldArt = (id: string): boolean => ART.has(id);
 /** The thing itself leaves the hand when it is used. */
 export const isThrown = (id: string): boolean => !!ART.get(id)?.thrown;
+/** Held upright instead of being turned to the aim. */
+export const isLevel = (id: string): boolean => !!ART.get(id)?.level;
 const scaleOf = (a: HeldArt, s: number) => (LENGTH * a.size * s) / a.w;
 
 /** The muzzle of a gun or the tip of a melee weapon, from the point it turns around, for a character of size s. */
@@ -63,6 +65,15 @@ export function preloadHeldWeapons(): void { for (const m of [ART, SHOTS, EMPTY]
 export function drawHeldArt(g: CanvasRenderingContext2D, id: string, s: number, empty = false): boolean {
   const a = (empty && EMPTY.get(id)) || ART.get(id);
   return !!a && drawArt(g, a, scaleOf(a, s));
+}
+/** Draw a weapon around its own middle, as when it tumbles through the air. `dy`: 0.5 stands it on 0,0. */
+export function drawLoose(g: CanvasRenderingContext2D, id: string, s: number, dy = 0): boolean {
+  const a = ART.get(id);
+  if (!a) return false;
+  const k = scaleOf(a, s);
+  g.save(); g.translate(-(a.x + a.w / 2) * k, -(a.y + a.h * (0.5 + dy)) * k);
+  const drawn = drawArt(g, a, k);
+  g.restore(); return drawn;
 }
 /** Draw what a weapon fires, centred on 0,0 and flying right. */
 export function drawShotArt(g: CanvasRenderingContext2D, id: string): boolean {

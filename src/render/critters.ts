@@ -9,8 +9,8 @@ import type { Character, CharacterLook } from '../data/types';
 import { getItem } from '../data/items';
 import { climbRotation } from '../physics/character';
 import { drawIcon } from './icons';
-import { drawHeldArt, pawOn, turnPoint, hasHeldArt } from './heldWeapons';
-import type { Motion, WeaponFx } from './weaponFx';
+import { drawHeldArt, pawOn, turnPoint, hasHeldArt, isLevel } from './heldWeapons';
+import { drawWornJetpack, type Motion, type WeaponFx } from './weaponFx';
 import { FOOT, poseBones } from '../anim/characterAnim';
 import type { Pose } from '../anim/characterAnim';
 import { drawLook } from '../anim/characterRig';
@@ -743,16 +743,16 @@ function drawHeld(g: CanvasRenderingContext2D, id: string, s: number, move?: Mot
   g.restore(); return drawn;
 }
 
-export function drawHeldWeapon(g: CanvasRenderingContext2D, kind: string, color: string, s: number, aim: number, look?: CharacterLook, use?: { itemId: string; charId: string; fx?: WeaponFx }): void {
+export function drawHeldWeapon(g: CanvasRenderingContext2D, kind: string, color: string, s: number, aim: number, look?: CharacterLook, use?: { itemId: string; charId: string; fx?: WeaponFx; empty?: boolean }): void {
   g.save();
   g.translate(s * 0.2, -s * 0.9);
   if (use?.fx) use.fx.drawMove(g, use.charId, s);
   if (use) { const at = turnPoint(use.itemId); g.translate(at.x * s, at.y * s); }
-  g.rotate(-aim);
+  if (!use || !isLevel(use.itemId)) g.rotate(-aim);
   const move = use?.fx?.motion(use.charId, use.itemId);
   if (move) { const p = pawOn(use!.itemId); g.translate(s * p.x, s * p.y); g.rotate(move.turn); g.translate(-s * (p.x + move.kick), -s * p.y); }
   // the weapon's own picture, held at its grip point
-  if (use && hasHeldArt(use.itemId) && drawHeld(g, use.itemId, s, move)) {
+  if (use && hasHeldArt(use.itemId) && drawHeld(g, use.itemId, s, use.empty ? { turn: 0, kick: 0, empty: true } : move)) {
     if (look && look.species !== 'mech' && look.species !== 'shadow') {
       g.fillStyle = lit(g, 0, 0, s * 0.32, look.species === 'felid' ? look.body : pawColor(look)); g.strokeStyle = ink; g.lineWidth = s * 0.11;
       g.beginPath(); g.ellipse(0, s * 0.04, s * 0.31, s * 0.27, 0, 0, Math.PI * 2); g.stroke(); g.fill();
@@ -830,7 +830,9 @@ export function drawCharacter(g: CanvasRenderingContext2D, c: Character, t: numb
   if (c.spin !== undefined) { g.translate(0, -s); g.rotate(-c.spin); g.translate(0, s); } // backflip
   const blink = Math.sin(t * 1.3 + c.x) > 0.985;
   const look = c.artifact && c.look.artifact !== c.artifact ? (c.look = { ...c.look, artifact: c.artifact }) : c.look;
-  const holding = !!(active && it?.weapon && c.look.species !== 'drone' && c.spin === undefined && c.rope?.state !== 'attached');
+  const worn = c.jetFuel > 0; // the jetpack is on the back, not in the hand
+  if (worn) drawWornJetpack(g, s, active && !c.grounded, t);
+  const holding = !!(active && it?.weapon && !(worn && it.id === 'jetpack') && c.look.species !== 'drone' && c.spin === undefined && c.rope?.state !== 'attached');
   drawCritterBody(g, look, { facing: c.facing, t: t + c.x * 0.01, hurt: c.hurtT, frozen: c.statuses.some((st) => st.id === 'frozen'), blink, holding, anim });
   if (holding) {
     if (anim) {
@@ -838,7 +840,9 @@ export function drawCharacter(g: CanvasRenderingContext2D, c: Character, t: numb
       const m = poseBones(anim).body, k = s / SVG_R, hx = FOOT.x + 0.2 * SVG_R, hy = FOOT.y - 0.9 * SVG_R;
       g.translate((m[0] * hx + m[2] * hy + m[4] - hx) * k, (m[1] * hx + m[3] * hy + m[5] - hy) * k);
     }
-    drawHeldWeapon(g, it!.weapon!.kind, it!.color, s, c.aimAngle, look, { itemId: it!.id, charId: c.id, fx });
+    // a running drill shakes and points where it digs
+    const aim = c.drill ? (c.facing === 1 ? -c.drill.angle : c.drill.angle - Math.PI) + Math.sin(t * 90) * 0.05 : c.aimAngle;
+    drawHeldWeapon(g, it!.weapon!.kind, it!.color, s, aim, look, { itemId: it!.id, charId: c.id, fx, empty: !!c.rope });
   }
   g.restore();
 }
