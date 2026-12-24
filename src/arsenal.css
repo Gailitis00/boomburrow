@@ -5,7 +5,7 @@
   position: fixed; left: 50%; top: 50%; z-index: 30;
   transform: translate(-50%, -50%) scale(.96); opacity: 0;
   transition: opacity .15s ease-out, transform .15s ease-out;
-  padding: 10px 12px 8px; border-radius: 12px;
+  padding: 10px 12px 12px; border-radius: 12px;
   background: var(--ars-bg); border: 1.5px solid rgba(120, 92, 128, .55);
   backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
   box-shadow: 0 8px 24px rgba(10, 4, 12, .35);
@@ -29,5 +29,4 @@
 .ars-cell.off { cursor: default; }
 .ars-cell.off img { filter: grayscale(1); opacity: .3; }
 .ars-n { position: absolute; right: 4px; bottom: 2px; font-size: 11px; font-weight: 700; line-height: 1; color: #fff; text-shadow: 0 1px 2px rgba(0, 0, 0, .7); }
-.ars-info { margin-top: 7px; font-size: 12px; line-height: 16px; height: 16px; color: #fff; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 @media (prefers-reduced-motion: reduce) { .ars, .ars-shade { transition: none; } }

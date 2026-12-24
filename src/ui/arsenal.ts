@@ -55,7 +55,7 @@ export function openArsenal(host: HTMLElement, o: ArsenalOpts): { close: () => v
       const usable = ammo === -1 || (ammo ?? 0) > 0;
       const el = h('button', {
         class: `ars-cell${usable ? '' : ' off'}${o.selected === it.id ? ' sel' : ''}`,
-        'aria-label': `${it.name}, ${describe(it, ammo)}`, tabindex: -1,
+        'aria-label': `${it.name}, ${describe(it, ammo)}`, title: `${it.name} · ${describe(it, ammo)}`, tabindex: -1,
       }, h('img', { src: iconURL(it, 96), alt: '', draggable: 'false' }), h('span', { class: 'ars-n' }, usesText(ammo))) as HTMLButtonElement;
       const cell: Cell = { it, el, col: colBase + (i % lay.cols), row: Math.floor(i / lay.cols), usable };
       el.addEventListener('mouseenter', () => focus(cell, false));
@@ -67,7 +67,7 @@ export function openArsenal(host: HTMLElement, o: ArsenalOpts): { close: () => v
     groups.append(h('div', { class: 'ars-group' }, h('div', { class: 'ars-label' }, SUBCATEGORY_LABEL[lay.sub]), grid));
     colBase += lay.cols;
   }
-  panel.append(groups, info);
+  panel.append(groups);
 
   let cursor: Cell | null = null, keyed = false;
   function describe(it: Item, ammo: number | undefined): string {
@@ -149,7 +149,7 @@ export function openArsenal(host: HTMLElement, o: ArsenalOpts): { close: () => v
   const rows = Math.max(1, ...cells.map((c) => c.row + 1));
   const place = () => {
     const room = window.innerHeight - 2 * 80;
-    const cell = Math.max(32, Math.min(56, Math.floor((room - 68 - (rows - 1) * 4) / rows)));
+    const cell = Math.max(32, Math.min(56, Math.floor((room - 45 - (rows - 1) * 4) / rows)));
     panel.style.setProperty('--ars-cell', `${cell}px`);
   };
   place();
