@@ -16,17 +16,17 @@ const OLD_GRIP = { x: 0.28, y: 0.08 };
 export const turnPoint = (id: string) => (ART.has(id) ? GRIP : { x: 0, y: 0 });
 export const pawOn = (id: string) => (ART.has(id) ? { x: 0, y: 0 } : OLD_GRIP);
 
-interface HeldArt { x: number; y: number; w: number; h: number; end: { x: number; y: number }; svg: string; sizes?: HTMLCanvasElement[]; loading?: boolean }
+interface HeldArt { size: number; x: number; y: number; w: number; h: number; end: { x: number; y: number }; svg: string; sizes?: HTMLCanvasElement[]; loading?: boolean }
 const ART = new Map<string, HeldArt>();
 for (const [path, svg] of Object.entries(SVGS)) {
   const id = path.split('/').pop()!.replace('.match.svg', '');
   const nums = (name: string) => (svg.match(new RegExp(`${name}="([^"]+)"`))?.[1] ?? '').split(/[ ,]+/).map(Number);
   const [x, y, w, h] = nums('viewBox'), [ex, ey] = svg.includes('data-muzzle') ? nums('data-muzzle') : nums('data-tip');
-  ART.set(id, { x, y, w, h, end: { x: ex, y: ey }, svg });
+  ART.set(id, { size: nums('data-size')[0] || 1, x, y, w, h, end: { x: ex, y: ey }, svg });
 }
 
 export const hasHeldArt = (id: string): boolean => ART.has(id);
-const scaleOf = (a: HeldArt, s: number) => (LENGTH * s) / a.w;
+const scaleOf = (a: HeldArt, s: number) => (LENGTH * a.size * s) / a.w;
 
 /** The muzzle of a gun or the tip of a melee weapon, from the point it turns around, for a character of size s. */
 export function weaponEnd(id: string, s: number): { x: number; y: number } {

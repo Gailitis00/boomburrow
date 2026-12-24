@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" stroke-linejoin="round" stroke-linecap="round" data-weapon="shotgun" data-tier="basic" data-pivot="108.9,147.1" data-angle="-35" data-muzzle="206,-30" data-size="1.18">
+<title>Combat Shotgun</title>
+<defs><linearGradient id="shotgun-g0" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#9a5a3c"/><stop offset="0.50" stop-color="#6d3a34"/><stop offset="1.00" stop-color="#47243a"/></linearGradient><clipPath id="shotgun-c1"><path d="M22 -36C-4 -36 -20 -30 -40 -22L-112 -20C-118 -20 -121 -16 -121 -10L-116 42C-115 49 -110 52 -104 50L-44 30C-30 26 -24 26 -18 34L-12 44C-6 50 10 46 12 38L16 8L26 4Z"/></clipPath><linearGradient id="shotgun-g2" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#6b5a72"/><stop offset="1.00" stop-color="#3c2c4a"/></linearGradient><clipPath id="shotgun-c3"><path d="M-126 -24L-108 -24L-102 53L-119 55Z"/></clipPath><linearGradient id="shotgun-g4" x1="0" y1="0" x2="1" y2="0"><stop offset="0.00" stop-color="#ff6a52"/><stop offset="0.50" stop-color="#d2323c"/><stop offset="1.00" stop-color="#94204a"/></linearGradient><linearGradient id="shotgun-g5" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#ffe27a"/><stop offset="0.50" stop-color="#f2a933"/><stop offset="1.00" stop-color="#c06a34"/></linearGradient><linearGradient id="shotgun-g6" x1="0" y1="0" x2="1" y2="0"><stop offset="0.00" stop-color="#ff6a52"/><stop offset="0.50" stop-color="#d2323c"/><stop offset="1.00" stop-color="#94204a"/></linearGradient><linearGradient id="shotgun-g7" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#ffe27a"/><stop offset="0.50" stop-color="#f2a933"/><stop offset="1.00" stop-color="#c06a34"/></linearGradient><linearGradient id="shotgun-g8" x1="0" y1="0" x2="1" y2="0"><stop offset="0.00" stop-color="#ff6a52"/><stop offset="0.50" stop-color="#d2323c"/><stop offset="1.00" stop-color="#94204a"/></linearGradient><linearGradient id="shotgun-g9" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#ffe27a"/><stop offset="0.50" stop-color="#f2a933"/><stop offset="1.00" stop-color="#c06a34"/></linearGradient><linearGradient id="shotgun-g10" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#d9b072"/><stop offset="1.00" stop-color="#a87848"/></linearGradient><linearGradient id="shotgun-g11" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#a9b45c"/><stop offset="0.50" stop-color="#6f7f3c"/><stop offset="1.00" stop-color="#465a38"/></linearGradient><clipPath id="shotgun-c12"><path d="M80 -20L180 -20L180 0L80 0Z"/></clipPath><linearGradient id="shotgun-g13" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#ffe27a"/><stop offset="0.50" stop-color="#f2a933"/><stop offset="1.00" stop-color="#c06a34"/></linearGradient><linearGradient id="shotgun-g14" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#a9b45c"/><stop offset="0.50" stop-color="#6f7f3c"/><stop offset="1.00" stop-color="#465a38"/></linearGradient><clipPath id="shotgun-c15"><path d="M80 -45L202 -45L202 -15L80 -15Z"/></clipPath><linearGradient id="shotgun-g16" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#8c975a"/><stop offset="1.00" stop-color="#4a5a38"/></linearGradient><clipPath id="shotgun-c17"><path d="M186 -50L206 -50L206 -10L186 -10Z"/></clipPath><linearGradient id="shotgun-g18" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#9a5a3c"/><stop offset="0.50" stop-color="#6d3a34"/><stop offset="1.00" stop-color="#47243a"/></linearGradient><clipPath id="shotgun-c19"><path d="M98 -24L160 -24C166 -24 168 -20 168 -14L164 12C163 17 160 19 155 19L104 19C98 19 95 16 95 10L93 -16C93 -21 95 -24 98 -24Z"/></clipPath><linearGradient id="shotgun-g20" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#a9b45c"/><stop offset="0.50" stop-color="#6f7f3c"/><stop offset="1.00" stop-color="#465a38"/></linearGradient><clipPath id="shotgun-c21"><path d="M18 -50L76 -50C84 -50 88 -46 88 -38L88 -2C88 6 84 9 76 9L22 9L12 -4L12 -40Z"/></clipPath><linearGradient id="shotgun-g22" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#3c2c4a"/><stop offset="1.00" stop-color="#2a1a2e"/></linearGradient><linearGradient id="shotgun-g23" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#d6dc92"/><stop offset="1.00" stop-color="#7c8a48"/></linearGradient></defs>
+<g transform="translate(108.9 147.1) scale(0.8322) rotate(-35)">
+<g id="shotgun-sling" data-part="sling" data-pivot="158,-8">
+<path d="M-88 34C-60 88 70 82 158 -8" fill="none" stroke="#2a1a2e" stroke-width="23"/>
+<path d="M-88 34C-60 88 70 82 158 -8" fill="none" stroke="#c99a5c" stroke-width="11"/>
+<path d="M-74 50C-56 66 -30 70 -4 67" fill="none" stroke="#f0cc8a" stroke-width="4"/>
+</g>
+<path d="M22 -36C-4 -36 -20 -30 -40 -22L-112 -20C-118 -20 -121 -16 -121 -10L-116 42C-115 49 -110 52 -104 50L-44 30C-30 26 -24 26 -18 34L-12 44C-6 50 10 46 12 38L16 8L26 4Z" fill="url(#shotgun-g0)"/>
+<g clip-path="url(#shotgun-c1)"><path d="M-126 26L-40 10C-16 6 0 6 28 -8L28 60L-126 60Z" fill="#3a1c36"/><path d="M-34 -16C-24 -21 -14 -25 -2 -27" fill="none" stroke="#fff" stroke-width="5" opacity=".9"/></g>
+<path d="M22 -36C-4 -36 -20 -30 -40 -22L-112 -20C-118 -20 -121 -16 -121 -10L-116 42C-115 49 -110 52 -104 50L-44 30C-30 26 -24 26 -18 34L-12 44C-6 50 10 46 12 38L16 8L26 4Z" fill="none" stroke="#2a1a2e" stroke-width="6.0"/>
+<path d="M-126 -24L-108 -24L-102 53L-119 55Z" fill="url(#shotgun-g2)"/>
+<g clip-path="url(#shotgun-c3)"><path d="M-118 -14L-116 6" fill="none" stroke="#fff" stroke-width="4" opacity=".9"/></g>
+<path d="M-126 -24L-108 -24L-102 53L-119 55Z" fill="none" stroke="#2a1a2e" stroke-width="6.0"/>
+<path d="M-32 8L-26 20M-20 2L-14 14M-8 -3L-3 8" fill="none" stroke="#d99a6a" stroke-width="5"/>
+<g id="shotgun-shells" data-part="shells">
+<path d="M-94 -34L-79 -34L-78 24L-93 24Z" fill="url(#shotgun-g4)"/>
+<path d="M-94 -34L-79 -34L-78 24L-93 24Z" fill="none" stroke="#2a1a2e" stroke-width="5.0"/>
+<path d="M-94 14L-77 14L-77 28L-93 28Z" fill="url(#shotgun-g5)"/>
+<path d="M-94 14L-77 14L-77 28L-93 28Z" fill="none" stroke="#2a1a2e" stroke-width="5.0"/>
+<path d="M-74 -34L-59 -34L-58 24L-73 24Z" fill="url(#shotgun-g6)"/>
+<path d="M-74 -34L-59 -34L-58 24L-73 24Z" fill="none" stroke="#2a1a2e" stroke-width="5.0"/>
+<path d="M-74 14L-57 14L-57 28L-73 28Z" fill="url(#shotgun-g7)"/>
+<path d="M-74 14L-57 14L-57 28L-73 28Z" fill="none" stroke="#2a1a2e" stroke-width="5.0"/>
+<path d="M-54 -34L-39 -34L-38 24L-53 24Z" fill="url(#shotgun-g8)"/>
+<path d="M-54 -34L-39 -34L-38 24L-53 24Z" fill="none" stroke="#2a1a2e" stroke-width="5.0"/>
+<path d="M-54 14L-37 14L-37 28L-53 28Z" fill="url(#shotgun-g9)"/>
+<path d="M-54 14L-37 14L-37 28L-53 28Z" fill="none" stroke="#2a1a2e" stroke-width="5.0"/>
+<path d="M-103 -19L-36 -21L-35 -9L-102 -7Z" fill="url(#shotgun-g10)"/>
+<path d="M-103 -19L-36 -21L-35 -9L-102 -7Z" fill="none" stroke="#2a1a2e" stroke-width="5.0"/>
+</g>
+<path d="M22 4C22 30 54 30 56 4" fill="none" stroke="#2a1a2e" stroke-width="14"/>
+<path d="M22 4C22 30 54 30 56 4" fill="none" stroke="#6f7f3c" stroke-width="4"/>
+<path d="M38 4L35 14" fill="none" stroke="#2a1a2e" stroke-width="7"/>
+<path d="M80 -20L180 -20L180 0L80 0Z" fill="url(#shotgun-g11)"/>
+<g clip-path="url(#shotgun-c12)"><path d="M76 -10L184 -10L184 4L76 4Z" fill="#34453c"/></g>
+<path d="M80 -20L180 -20L180 0L80 0Z" fill="none" stroke="#2a1a2e" stroke-width="6.0"/>
+<path d="M152 -42L163 -62L174 -42Z" fill="url(#shotgun-g13)"/>
+<path d="M152 -42L163 -62L174 -42Z" fill="none" stroke="#2a1a2e" stroke-width="6.0"/>
+<path d="M80 -45L202 -45L202 -15L80 -15Z" fill="url(#shotgun-g14)"/>
+<g clip-path="url(#shotgun-c15)"><path d="M76 -27L206 -27L206 -10L76 -10Z" fill="#34453c"/><path d="M92 -38L128 -38" fill="none" stroke="#fff" stroke-width="5" opacity=".9"/></g>
+<path d="M80 -45L202 -45L202 -15L80 -15Z" fill="none" stroke="#2a1a2e" stroke-width="6.0"/>
+<path d="M186 -50L206 -50L206 -10L186 -10Z" fill="url(#shotgun-g16)"/>
+<g clip-path="url(#shotgun-c17)"><path d="M182 -26L210 -26L210 -5L182 -5Z" fill="#34453c"/></g>
+<path d="M186 -50L206 -50L206 -10L186 -10Z" fill="none" stroke="#2a1a2e" stroke-width="6.0"/>
+<g id="shotgun-pump" data-part="pump" data-slide="-26,0">
+<path d="M98 -24L160 -24C166 -24 168 -20 168 -14L164 12C163 17 160 19 155 19L104 19C98 19 95 16 95 10L93 -16C93 -21 95 -24 98 -24Z" fill="url(#shotgun-g18)"/>
+<g clip-path="url(#shotgun-c19)"><path d="M88 2L172 2L172 26L88 26Z" fill="#3a1c36"/><path d="M102 -16L108 -16" fill="none" stroke="#fff" stroke-width="5" opacity=".9"/></g>
+<path d="M98 -24L160 -24C166 -24 168 -20 168 -14L164 12C163 17 160 19 155 19L104 19C98 19 95 16 95 10L93 -16C93 -21 95 -24 98 -24Z" fill="none" stroke="#2a1a2e" stroke-width="6.0"/>
+<path d="M115 -15L115 10M131 -15L131 10M147 -15L147 10" fill="none" stroke="#2a1a2e" stroke-width="6"/>
+</g>
+<path d="M18 -50L76 -50C84 -50 88 -46 88 -38L88 -2C88 6 84 9 76 9L22 9L12 -4L12 -40Z" fill="url(#shotgun-g20)"/>
+<g clip-path="url(#shotgun-c21)"><path d="M6 -14L92 -16L92 14L6 14Z" fill="#34453c"/><path d="M26 -42L48 -42" fill="none" stroke="#fff" stroke-width="6" opacity=".9"/></g>
+<path d="M18 -50L76 -50C84 -50 88 -46 88 -38L88 -2C88 6 84 9 76 9L22 9L12 -4L12 -40Z" fill="none" stroke="#2a1a2e" stroke-width="6.0"/>
+<path d="M44 -34L76 -34L76 -19L44 -19Z" fill="url(#shotgun-g22)"/>
+<path d="M44 -34L76 -34L76 -19L44 -19Z" fill="none" stroke="#2a1a2e" stroke-width="4.0"/>
+<path d="M22 -14A6 6 0 1 1 34 -14A6 6 0 1 1 22 -14Z" fill="url(#shotgun-g23)"/>
+<path d="M22 -14A6 6 0 1 1 34 -14A6 6 0 1 1 22 -14Z" fill="none" stroke="#2a1a2e" stroke-width="4.0"/>
+<circle cx="26.5" cy="-16.1" r="1.8" fill="#fff"/>
+</g>
+</svg>

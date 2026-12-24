@@ -23,6 +23,7 @@ interface Pellet { x: number; y: number; vx: number; vy: number; far: number; en
 /** One picture: a character at x 0, y 0 (its feet), and maybe someone to hit. */
 interface Stage { canvas: HTMLCanvasElement; id: string; hero: Character; foe?: Character; fx: WeaponFx; anim: BattleAnimator; events: WeaponEvent[]; pellets: Pellet[]; w: number; h: number }
 const stages: Stage[] = [];
+let time = 0;
 
 function person(look: string, weaponId: string, aim: number): Character {
   const p = newProfile(); p.race = look as typeof p.race;
@@ -52,7 +53,7 @@ function build(): void {
 
 function layout(): void {
   const dpr = Math.min(3, window.devicePixelRatio || 1);
-  for (const s of stages) { const b = s.canvas.getBoundingClientRect(); s.w = b.width; s.h = b.height; s.canvas.width = Math.round(b.width * dpr); s.canvas.height = Math.round(b.height * dpr); s.canvas.getContext('2d')!.setTransform(dpr, 0, 0, dpr, 0, 0); }
+  for (const s of stages) { const b = s.canvas.getBoundingClientRect(); s.w = b.width; s.h = b.height; s.canvas.width = Math.round(b.width * dpr); s.canvas.height = Math.round(b.height * dpr); s.canvas.getContext('2d')!.setTransform(dpr, 0, 0, dpr, 0, 0); draw(s); }
 }
 
 /** The same shot or swing a battle makes (Battle.useWeapon), without the damage. */
@@ -84,7 +85,6 @@ function step(dt: number): void {
   }
 }
 
-let time = 0;
 function draw(s: Stage): void {
   const g = s.canvas.getContext('2d')!, z = Number(zoom.value), ground = s.h * 0.72, x = s.foe ? Math.max(38 * z, s.w / 2 - (s.foe.x / 2) * z) : s.w * 0.4;
   g.fillStyle = '#9bdcf5'; g.fillRect(0, 0, s.w, s.h);

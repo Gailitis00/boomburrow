@@ -105,7 +105,9 @@ export class BattleRenderer {
     for (const f of b.flags) this.drawFlag(g, f);
     this.rope.drawBehind(g, b.chars);
     const cur = b.current();
-    for (const c of b.chars) if (c.alive) this.drawChar(g, c, c === cur);
+    // whose turn it is goes on top, so a weapon in use never hides behind someone standing close
+    for (const c of b.chars) if (c.alive && c !== cur) this.drawChar(g, c, false);
+    if (cur?.alive) this.drawChar(g, cur, true);
     this.anim.drawEffects(g);
     this.rope.drawFront(g);
     this.drawFires(g);

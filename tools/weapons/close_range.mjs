@@ -4,9 +4,154 @@ import { INK, TILT } from './lib.mjs';
 const TEAL = ['#5fe0cf', '#1fa39c', '#11687c'], TEAL_DARK = '#1d4a72';
 const GOLD = ['#ffe27a', '#f2a933', '#c06a34'], GOLD_DARK = '#a04c3c';
 const RED = ['#ff6a52', '#d2323c', '#94204a'], RED_DARK = '#74184a';
+const STEEL = ['#eef2fb', '#a9b3cf', '#6c6f9a'], STEEL_DARK = '#565483';
+const BRASS = ['#ffe79a', '#dba53c', '#94603a'], BRASS_DARK = '#7c4438';
+const OLIVE = ['#a9b45c', '#6f7f3c', '#465a38'], OLIVE_DARK = '#34453c';
+const WOOD = ['#9a5a3c', '#6d3a34', '#47243a'], WOOD_DARK = '#3a1c36';
+const BLUE_STEEL = ['#b4c6e4', '#6d83b4', '#464f86'], BLUE_STEEL_DARK = '#3a3a70';
 const IRON = ['#8b8fae', '#5a5a80', '#3c3a60'], IRON_DARK = '#322c52';
 
 export default {
+  /** A giant open-end wrench: steel head, chipped red handle, blue tape and a key tag. */
+  wrench: {
+    meta: { name: 'Trusty Wrench', tier: 'basic', tip: '196,0' },
+    draw(a) {
+      // ring at the end
+      a.line('M-62 0A17 17 0 1 1 -96 0A17 17 0 1 1 -62 0Z', INK, a.match ? 23 : 19); a.line('M-62 0A17 17 0 1 1 -96 0A17 17 0 1 1 -62 0Z', '#c4cbe0', 7);
+      // red handle
+      a.part('M-58 -19C-66 -19 -70 -12 -70 0C-70 12 -66 19 -58 19L96 25L96 -25Z', RED, { shade: ['M-74 7L100 9L100 30L-74 30Z'], shadeColor: RED_DARK, light: ['M34 -14L74 -16'], lightWidth: 6 });
+      // chipped paint: bare steel shows through
+      a.part('M44 26L49 13L58 17L65 7L75 13L80 27Z', ['#c4cbe0', '#8a90b4'], { line: a.match ? 2.4 : 4 });
+      a.detail(() => a.part('M-50 -21L-46 -11L-39 -14L-34 -21Z', ['#e6ebf7', '#a9b3cf'], { line: 4 }));
+      // blue grip tape
+      a.part('M-40 -23C-16 -26 12 -26 34 -23L36 23C12 27 -16 27 -40 23Z', ['#7cc4ff', '#3a7fd6', '#2b4a9c'], { shade: ['M-46 9L42 9L42 32L-46 32Z'], shadeColor: '#263a80', light: ['M-32 -16L-24 -17'], lightWidth: 5 });
+      a.detail(() => a.line('M-14 -23L-22 23M14 -23L6 23', '#1f3274', 5));
+      // steel head with an empty jaw
+      a.part('M86 -24C94 -52 112 -82 148 -88C176 -92 204 -84 224 -64L214 -30L172 -30C160 -22 160 22 172 30L214 30L224 64C204 84 176 92 148 88C112 82 94 52 86 24Z', STEEL,
+        { shade: ['M80 34C120 52 130 40 160 34L230 36L230 100L80 100Z'], shadeColor: STEEL_DARK, light: ['M114 -56C124 -70 136 -76 150 -77', 'M176 -77C186 -76 194 -73 202 -68'], lightWidth: 8 });
+      // dents and rivets
+      a.detail(() => { a.line('M176 64C184 70 194 70 202 64', '#3f3d6c', 5); a.line('M130 -58C136 -52 144 -52 150 -58', '#7c80aa', 5); });
+      for (const y of [-12, 12]) a.rivet(93, y, a.match ? 7 : 6, ['#e6ebf7', '#7c80aa']);
+      // stamped size
+      a.detail(() => { const xxl = 'M109 -15L120 13M120 -15L109 13M127 -15L138 13M138 -15L127 13M145 -15L145 13L153 13'; a.add('<g transform="translate(0 2)">'); a.line(xxl, '#ffffff', 6); a.add('</g>'); a.line(xxl, '#3f3d6c', 6); });
+      // key tag: hangs straight down on screen
+      a.detail(() => a.group('tag', () => {
+        a.add(`<g transform="translate(-92 8) rotate(${-TILT})">`);
+        a.line('M0 0L2 16', INK, 10); a.line('M0 0L2 16', '#c4cbe0', 4);
+        a.part('M-12 14L16 14L30 28L30 68C30 72 27 75 23 75L-19 75C-23 75 -26 72 -26 68L-26 28Z', ['#fff08a', '#ffcf2e', '#f0a020'], { line: 5, shade: ['M18 8L36 24L36 80L-32 80L-32 66L20 64Z'], shadeColor: '#d98a22' });
+        a.line('M-10 36L-13 61M0 36L-3 61M-17 44L5 44M-18 53L4 53', INK, 4); a.line('M12 42L18 37L18 61', INK, 5.5);
+        a.add('</g>');
+      }, 'data-pivot="-92,8"'));
+    },
+  },
+
+  /** Army pump shotgun: olive metal, notched dark wood stock with spare shells, ribbed pump and a sling. */
+  shotgun: {
+    meta: { name: 'Combat Shotgun', tier: 'basic', muzzle: '206,-30', size: 1.18 },
+    draw(a) {
+      // sling strap, hanging loose under the gun
+      a.group('sling', () => { const d = 'M-88 34C-60 88 70 82 158 -8'; a.line(d, INK, a.match ? 25 : 23); a.line(d, '#c99a5c', 11); a.detail(() => a.line('M-74 50C-56 66 -30 70 -4 67', '#f0cc8a', 4)); }, 'data-pivot="158,-8"');
+      // stock
+      a.part('M22 -36C-4 -36 -20 -30 -40 -22L-112 -20C-118 -20 -121 -16 -121 -10L-116 42C-115 49 -110 52 -104 50L-44 30C-30 26 -24 26 -18 34L-12 44C-6 50 10 46 12 38L16 8L26 4Z', WOOD,
+        { shade: ['M-126 26L-40 10C-16 6 0 6 28 -8L28 60L-126 60Z'], shadeColor: WOOD_DARK, light: ['M-34 -16C-24 -21 -14 -25 -2 -27'], lightWidth: 5 });
+      a.part('M-126 -24L-108 -24L-102 53L-119 55Z', ['#6b5a72', '#3c2c4a'], { light: ['M-118 -14L-116 6'], lightWidth: 4 });
+      // carved notches, one for every win
+      a.detail(() => a.line('M-32 8L-26 20M-20 2L-14 14M-8 -3L-3 8', '#d99a6a', 5));
+      // three shells strapped to the stock
+      a.group('shells', () => {
+        for (const x of [-94, -74, -54]) {
+          a.part(`M${x} -34L${x + 15} -34L${x + 16} 24L${x + 1} 24Z`, RED, { line: 5, dir: [0, 0, 1, 0] });
+          a.part(`M${x} 14L${x + 17} 14L${x + 17} 28L${x + 1} 28Z`, GOLD, { line: 5 });
+        }
+        a.part('M-103 -19L-36 -21L-35 -9L-102 -7Z', ['#d9b072', '#a87848'], { line: 5 });
+      });
+      // trigger and guard
+      a.line('M22 4C22 30 54 30 56 4', INK, 14); a.line('M22 4C22 30 54 30 56 4', '#6f7f3c', 4); a.line('M38 4L35 14', INK, 7);
+      // magazine tube, barrel, front sight
+      a.part('M80 -20L180 -20L180 0L80 0Z', OLIVE, { shade: ['M76 -10L184 -10L184 4L76 4Z'], shadeColor: OLIVE_DARK });
+      a.part('M152 -42L163 -62L174 -42Z', GOLD);
+      a.part('M80 -45L202 -45L202 -15L80 -15Z', OLIVE, { shade: ['M76 -27L206 -27L206 -10L76 -10Z'], shadeColor: OLIVE_DARK, light: ['M92 -38L128 -38'], lightWidth: 5 });
+      a.part('M186 -50L206 -50L206 -10L186 -10Z', ['#8c975a', '#4a5a38'], { shade: ['M182 -26L210 -26L210 -5L182 -5Z'], shadeColor: OLIVE_DARK });
+      // ribbed pump
+      a.group('pump', () => {
+        a.part('M98 -24L160 -24C166 -24 168 -20 168 -14L164 12C163 17 160 19 155 19L104 19C98 19 95 16 95 10L93 -16C93 -21 95 -24 98 -24Z', WOOD, { shade: ['M88 2L172 2L172 26L88 26Z'], shadeColor: WOOD_DARK, light: ['M102 -16L108 -16'], lightWidth: 5 });
+        a.line('M115 -15L115 10M131 -15L131 10M147 -15L147 10', INK, a.match ? 7 : 6);
+      }, 'data-slide="-26,0"');
+      // receiver
+      a.part('M18 -50L76 -50C84 -50 88 -46 88 -38L88 -2C88 6 84 9 76 9L22 9L12 -4L12 -40Z', OLIVE, { shade: ['M6 -14L92 -16L92 14L6 14Z'], shadeColor: OLIVE_DARK, light: ['M26 -42L48 -42'], lightWidth: 6 });
+      a.part('M44 -34L76 -34L76 -19L44 -19Z', ['#3c2c4a', '#2a1a2e'], { line: 4 });
+      a.rivet(28, -14, a.match ? 7 : 6, ['#d6dc92', '#7c8a48']);
+    },
+  },
+
+  /** Two short barrels cut off by hand, a brass body with an engraved swirl and a taped pistol grip. */
+  sawed_off: {
+    meta: { name: 'Sawed-Off', tier: 'standard', muzzle: '158,-34', size: 0.76 },
+    draw(a) {
+      a.detail(() => a.group('smoke', () => a.part('M166 -44C154 -48 157 -66 170 -66C172 -84 196 -85 201 -71C216 -75 226 -58 216 -48C220 -35 205 -28 194 -35C184 -28 169 -31 166 -44Z', ['#ffffff', '#c9bbd6'], { line: 5.5 })));
+      // grip
+      a.part('M34 -36C10 -36 -8 -26 -16 -8C-24 14 -36 34 -50 48C-56 55 -54 63 -47 67L-20 80C-12 84 -5 82 0 75C12 56 20 36 28 18L44 8Z', ['#c98a4e', '#965636', '#5f3040'], { shade: ['M50 -4C26 2 14 26 2 46C-8 62 -24 66 -56 56L-56 92L50 92Z'], shadeColor: '#542844', light: ['M14 -26C4 -23 -3 -17 -7 -8'], lightWidth: 5 });
+      // tape on the grip
+      a.part('M-22 6C-6 6 14 14 26 24C22 34 18 44 12 54C-4 42 -22 34 -38 34C-31 25 -26 16 -22 6Z', ['#fffaf0', '#ead8c4', '#bfa2a8'], { shade: ['M14 10L32 22L14 60L-2 48C8 38 12 24 14 10Z'], shadeColor: '#a98a9c' });
+      a.detail(() => a.line('M-28 20C-10 21 6 28 19 39', '#8d6478', 5));
+      // trigger and guard
+      a.line('M34 12C36 40 72 40 74 12', INK, 15); a.line('M34 12C36 40 72 40 74 12', '#dba53c', 5); a.line('M52 10L48 24', INK, 7);
+      // two barrels with a jagged cut
+      a.group('barrels', () => {
+        a.part('M56 -34L158 -34L144 -26L166 -17L146 -10L160 0L56 0Z', ['#9aa2c4', '#6a6f9c', '#484878'], { shade: ['M50 -13L170 -13L170 4L50 4Z'], shadeColor: '#2f2a56' });
+        a.part('M56 -68L146 -68L164 -59L144 -51L168 -42L148 -34L56 -34Z', ['#a6aece', '#666c9a', '#444476'], { shade: ['M50 -46L170 -46L170 -30L50 -30Z'], shadeColor: '#37336a', light: ['M76 -58L120 -58'], lightWidth: 6 });
+        a.part('M114 -73L130 -73L130 5L114 5Z', BRASS, { shade: ['M108 -24L136 -24L136 9L108 9Z'], shadeColor: BRASS_DARK, light: ['M121 -62L121 -52'], lightWidth: 5 });
+      }, 'data-pivot="60,0"');
+      // skull sticker
+      a.detail(() => a.group('sticker', () => {
+        a.add('<g transform="translate(92 -34) rotate(8)">');
+        a.part('M-17 -5C-17 -19 -9 -24 1 -24C11 -24 18 -18 18 -5C18 2 15 6 11 8L11 18L-10 18L-10 8C-14 6 -17 2 -17 -5Z', ['#ffffff', '#efe4ee'], { line: 5 });
+        a.add(`<path d="M-11 -5C-11 -11 -3 -11 -3 -5C-3 1 -11 1 -11 -5ZM4 -5C4 -11 12 -11 12 -5C12 1 4 1 4 -5Z" fill="${INK}"/>`); a.line('M0 11L0 17', INK, 4);
+        a.add('</g>');
+      }));
+      // brass body
+      a.part('M10 -52C16 -66 26 -72 40 -72L62 -72C68 -72 71 -69 71 -63L71 6C71 13 67 16 60 16L30 16C16 14 6 2 4 -14C3 -28 5 -40 10 -52Z', BRASS, { shade: ['M-2 -14C24 -4 50 -10 58 -76L78 -76L78 22L-2 22Z'], shadeColor: BRASS_DARK, light: ['M20 -52C24 -60 30 -63 39 -63'], lightWidth: 7 });
+      // engraved swirl
+      a.line('M50 -2C28 6 14 -10 20 -27C26 -43 50 -41 51 -25C51 -12 34 -11 34 -22', a.match ? '#6a3434' : '#5f2e34', a.match ? 7 : 6);
+      // hammer spur
+      a.part('M20 -64C12 -70 6 -80 -6 -80C-4 -68 2 -56 12 -50Z', ['#8088ac', '#3a3866'], { line: 5 });
+    },
+  },
+
+  /** A sledgehammer as big as its owner: the same flat face on both ends, a rune in the middle, a gem on the pommel. */
+  hammer: {
+    meta: { name: 'War Hammer', tier: 'advanced', tip: '190,0' },
+    draw(a) {
+      a.group('gem', () => {
+        a.glow(-104, 0, 32, '#5ad0ff', a.match ? 0.6 : 0.9);
+        a.part('M-84 -20L-104 -24L-126 0L-104 24L-84 20Z', ['#e6fbff', '#5ad0ff', '#2f74d8'], { shade: ['M-130 0L-80 0L-80 30L-130 30Z'], shadeColor: '#2a5cc4', light: ['M-112 -8L-104 -15'], lightWidth: 5 });
+      }, 'data-pivot="-104,0"');
+      // handle
+      a.part('M-74 -14L112 -14L112 14L-74 14Z', ['#a8683c', '#7c4538', '#58304a'], { shade: ['M-80 4L116 4L116 20L-80 20Z'], shadeColor: '#4a2444', light: ['M56 -7L90 -7'], lightWidth: 5 });
+      a.part('M-90 -20L-68 -20L-68 20L-90 20Z', IRON, { shade: ['M-94 5L-64 5L-64 26L-94 26Z'], shadeColor: IRON_DARK });
+      // leather wrap
+      a.part('M-54 -19C-46 -22 -40 -22 -32 -19C-24 -22 -16 -22 -8 -19C0 -22 8 -22 16 -19C24 -22 32 -22 40 -19L40 19C32 22 24 22 16 19C8 22 0 22 -8 19C-16 22 -24 22 -32 19C-40 22 -46 22 -54 19Z', ['#e0a468', '#b06c44', '#7a4046'], { shade: ['M-60 7L46 7L46 28L-60 28Z'], shadeColor: '#683448' });
+      a.line('M-28 -19L-38 19M-4 -19L-14 19M20 -19L10 19', a.match ? INK : '#5a2c40', 6);
+      // socket
+      a.part('M84 -23L110 -30L110 30L84 23Z', IRON, { shade: ['M80 6L114 6L114 34L80 34Z'], shadeColor: IRON_DARK });
+      // head: one heavy block, the same on both ends
+      a.part('M106 -74L190 -74L190 74L106 74Z', BLUE_STEEL, { shade: ['M168 -80L196 -80L196 80L100 80L100 54L150 50Z'], shadeColor: BLUE_STEEL_DARK });
+      for (const [top, low] of [[-104, -76], [76, 104]]) a.part(`M104 ${top}L192 ${top}C198 ${top} 201 ${top + 4} 201 ${top + 9}L201 ${low - 6}C201 ${low} 198 ${low + 2} 192 ${low + 2}L104 ${low + 2}C98 ${low + 2} 95 ${low} 95 ${low - 6}L95 ${top + 9}C95 ${top + 4} 98 ${top} 104 ${top}Z`, STEEL,
+        { shade: [`M170 ${top - 5}L206 ${top - 5}L206 ${low + 8}L160 ${low + 8}Z`], shadeColor: STEEL_DARK, light: [`M108 ${top + 10}L142 ${top + 10}`], lightWidth: 7 });
+      // iron bands
+      for (const y of [-62, 42]) {
+        a.part(`M100 ${y}L196 ${y}L196 ${y + 20}L100 ${y + 20}Z`, IRON, { shade: [`M170 ${y - 5}L200 ${y - 5}L200 ${y + 26}L160 ${y + 26}Z`], shadeColor: IRON_DARK });
+        for (const x of [114, 182]) a.rivet(x, y + 10, 6, ['#eef2fb', '#8a90b4']);
+      }
+      // glowing rune
+      a.group('rune', () => {
+        a.glow(148, 0, 52, '#5ad0ff', 0.95);
+        const rune = 'M124 -17L152 20L175 0L152 -20L124 17';
+        a.line(rune, '#1f4fb4', a.match ? 17 : 15); a.line(rune, '#7ce4ff', a.match ? 9 : 8); a.line(rune, '#ffffff', 3);
+      }, 'data-pivot="148,0"');
+    },
+  },
+
   /** Teal monkey wrench with golden jaws, an iron ball for a counterweight and a lucky boxing glove. */
   heavy_wrench: {
     meta: { name: 'Knockout Wrench', tier: 'epic', tip: '200,-20' },
