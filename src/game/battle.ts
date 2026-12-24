@@ -82,6 +82,9 @@ export interface BossState { def: BossDef; charId: string; phase: number; cooldo
 /** generated boss ground */
 const W = 2600, H = 1300, WATER = 1235;
 
+/** A hit from this far away is a trick shot. */
+const TRICK_DISTANCE = 900;
+
 /** Barrels and mines on hand-made maps. They hurt everyone the same, whoever set them off. */
 export const HAZARD_BLAST = { barrel: { damage: 45, radius: 58, knockback: 330 }, mine: { damage: 35, radius: 44, knockback: 300 } };
 
@@ -184,7 +187,9 @@ export class Battle {
   /** jetpack thrust requested this tick by the active character */
   thrust: -1 | 0 | 1 | 2 = 0;
   charging = false;
-  stats = { damageDealt: 0, damageTaken: 0, shots: 0, kills: 0, bossKilled: false, crates: 0, ropes: 0, bigHits: 0, barrelKills: 0 };
+  stats = { damageDealt: 0, damageTaken: 0, shots: 0, kills: 0, bossKilled: false, crates: 0, ropes: 0, bigHits: 0, barrelKills: 0, bestShot: 0, trickShots: 0 };
+  /** the player's last shot, for bestShot and trickShots: damage so far, fired in mid-air or from the rope, already counted */
+  private lastShot = { damage: 0, airborne: false, counted: false };
   /** corvid glide requested this tick (hold Up in the air) */
   glide: -1 | 0 | 1 | 2 = 0;
   private digT = 0;
@@ -438,7 +443,10 @@ export class Battle {
     const hanging = !!c.rope;
     this.charging = false;
     c.power = spec.fixedPower ? 1 : clamp(power, PHYS.MIN_POWER, 1);
-    this.stats.shots += c.team === 'player' ? 1 : 0;
+    if (c.team === 'player') {
+      this.stats.shots++;
+      this.lastShot = { damage: 0, airborne: hanging || (!c.grounded && !c.climb), counted: false };
+    }
     const res = hanging ? this.dropFromRope(c, spec) : this.useWeapon(c, c.weaponId, spec, c.power, target);
     if (spec.kind === 'heal' && c.ai && res) { this.turnFired = true; this.phase = 'flight'; this.phaseT = 0; } // bots heal instead of attacking
     const multi = (spec.shots ?? 1) > 1 && spec.endsTurn;
@@ -823,7 +831,7 @@ export class Battle {
     this.lastHurtAt = this.clock;
     this.float(target.x, target.y - target.look.size * 2 - 12, `${crit ? 'CRIT ' : ''}-${dmg}`, opts.color ?? (crit ? '#ffd24a' : '#ff5a5a'), crit);
     this.sounds.push('hurt');
-    if (attacker?.team === 'player' && target.team !== 'player') { this.stats.damageDealt += dmg; if (dmg >= 100) this.stats.bigHits++; }
+    if (attacker?.team === 'player' && target.team !== 'player') { this.stats.damageDealt += dmg; if (dmg >= 100) this.stats.bigHits++; if (!opts.element) this.countShot(attacker, target, dmg); }
     if (target.team === 'player') this.stats.damageTaken += dmg;
     if (attacker && attacker !== target && attacker.alive) {
       const ls = passiveValue(attacker, 'lifesteal');
@@ -834,6 +842,16 @@ export class Battle {
     if (target.hp <= 0) this.kill(target, 'hp');
     this.checkBossPhase(target);
     return dmg;
+  }
+
+  /** A shot's hits are added up (pellets, bomblets). From the rope, from mid-air or from very far away it is a trick shot. */
+  private countShot(by: Character, target: Character, dmg: number): void {
+    const s = this.lastShot;
+    s.damage += dmg;
+    this.stats.bestShot = Math.max(this.stats.bestShot, s.damage);
+    if (s.counted || !(s.airborne || Math.hypot(target.x - by.x, target.y - by.y) >= TRICK_DISTANCE)) return;
+    s.counted = true;
+    this.stats.trickShots++;
   }
 
   /** GR-1ND's plating: every hit (poison and fire ticks too) knocks off 5% of the starting armor. */

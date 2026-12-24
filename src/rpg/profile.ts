@@ -29,6 +29,7 @@ export function newProfile(): Profile {
     settings: { sound: true, debug: false, keys: { ...DEFAULT_KEYS } },
     stats: { wins: 0, losses: 0, shots: 0, kills: 0, bossKills: 0, damage: 0, crates: 0, ropes: 0, crafted: 0, flawless: 0, bigHits: 0, barrelKills: 0 },
     tokens: freshTokens(Date.now()),
+    streak: { wins: 0, lastWin: '' },
   };
 }
 
@@ -140,6 +141,7 @@ export function sanitize(s: AnyObj, now = Date.now()): Profile {
     tokens: s.tokens && typeof s.tokens === 'object'
       ? { battle: Math.max(0, Math.min(99, Math.floor(num(s.tokens.battle, 10)))), boss: Math.max(0, Math.min(9, Math.floor(num(s.tokens.boss, 1)))), battleAt: num(s.tokens.battleAt, Date.now()), day: typeof s.tokens.day === 'string' ? s.tokens.day : '', coop: Math.max(0, Math.min(9, Math.floor(num(s.tokens.coop, 1)))) }
       : d.tokens,
+    streak: { wins: Math.max(0, Math.floor(num(s.streak?.wins, 0))), lastWin: typeof s.streak?.lastWin === 'string' ? s.streak.lastWin : '' },
     ...(s.pendingLevelUp && typeof s.pendingLevelUp === 'object' ? { pendingLevelUp: {
       from: num(s.pendingLevelUp.from, 1), to: num(s.pendingLevelUp.to, 1), statPoints: num(s.pendingLevelUp.statPoints, 0),
       hp: num(s.pendingLevelUp.hp, 0), coins: num(s.pendingLevelUp.coins, 0), gems: num(s.pendingLevelUp.gems, 0) } } : {}),

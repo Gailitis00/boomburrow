@@ -1,0 +1,78 @@
+import { describe, expect, it } from 'vitest';
+import { Battle } from '../src/game/battle';
+import { newProfile, migrate } from '../src/rpg/profile';
+import { settleBattle } from '../src/rpg/rewards';
+import { matchResult, starGoals } from '../src/rpg/matchResult';
+import { Timeline, linear, outBack } from '../src/anim/timeline';
+
+const DAY = 24 * 3600_000, NOON = new Date(2026, 11, 24, 12).getTime();
+function over(result: 'win' | 'lose', p = newProfile(), stats: Partial<Battle['stats']> = {}, bots = 2) {
+  const b = new Battle({ mode: 'arena', seed: 9, difficulty: 'medium', bots }, p);
+  Object.assign(b.stats, stats); b.result = result;
+  if (result === 'win') for (const c of b.chars) if (c.team === 'enemy') { c.hp = 0; c.alive = false; }
+  return b;
+}
+
+describe('win bonuses', () => {
+  it('first win of the day pays 100 once, and a streak grows by 10% a win up to 50%', () => {
+    const p = newProfile(), pays = Array.from({ length: 7 }, () => settleBattle(p, over('win', p), NOON));
+    expect(pays[0].bonuses.map((b) => b.id)).toEqual(['first']);
+    expect(pays[0].coins).toBe(pays[0].baseCoins + 100);
+    expect(pays[2].bonuses).toEqual([{ id: 'streak', coins: Math.round(pays[2].baseCoins * 0.3) }]);
+    expect(pays[6].bonuses[0].coins).toBe(Math.round(pays[6].baseCoins * 0.5));
+    expect(settleBattle(p, over('win', p), NOON + DAY).bonuses.map((b) => b.id)).toEqual(['streak', 'first']);
+  });
+  it('a defeat ends the streak and pays more the closer it was', () => {
+    const p = newProfile(); p.streak = { wins: 4, lastWin: '' };
+    const far = settleBattle(p, over('lose', p), NOON);
+    expect(p.streak.wins).toBe(0); expect(far.coins).toBeGreaterThan(0); expect(far.xp).toBeGreaterThan(0);
+    const b = over('lose', p); for (const c of b.chars) if (c.team === 'enemy') c.hp = 1;
+    expect(settleBattle(p, b, NOON).coins).toBeGreaterThan(far.coins * 2);
+  });
+  it('older saves start without a streak', () => {
+    const old = JSON.parse(JSON.stringify(newProfile())); delete old.streak;
+    expect(migrate(old).streak).toEqual({ wins: 0, lastWin: '' });
+  });
+});
+
+describe('match result', () => {
+  it('stars: won, little damage, and a trick shot or a big one', () => {
+    const earned = (s: Partial<Battle['stats']>, r: 'win' | 'lose' = 'win') => starGoals(over(r, undefined, s)).map((q) => q.earned);
+    expect(earned({ damageTaken: 0, trickShots: 1 })).toEqual([true, true, true]);
+    expect(earned({ damageTaken: 160, bestShot: 20 })).toEqual([true, false, false]);
+    expect(earned({ damageTaken: 160, bestShot: 250 })).toEqual([true, false, true]);
+    expect(earned({ trickShots: 1 }, 'lose')).toEqual([false, false, false]);
+  });
+  it('carries the rewards of the payout', () => {
+    const p = newProfile(), b = over('win', p, { damageDealt: 300 }); b.loot = { scrap: 2 };
+    const pay = settleBattle(p, b), r = matchResult(b, pay);
+    expect([r.coins, r.xp, r.materials]).toEqual([pay.coins, pay.xp, { scrap: 2 }]);
+  });
+});
+
+describe('best and trick shots', () => {
+  function shoot(setup: (b: Battle) => void) {
+    const b = new Battle({ mode: 'arena', seed: 5, difficulty: 'easy', bots: 1 }, newProfile()), foe = b.chars.find((c) => c.team === 'enemy')!, hero = b.hero()!;
+    foe.x = hero.x + 100; b.phase = 'aim'; b.currentId = hero.id; hero.grounded = true; hero.weaponId = 'bazooka';
+    setup(b); expect(b.fire(0.5)).toBe(true); b.damage(hero, foe, 20, undefined, { fixed: true }); b.damage(hero, foe, 15, undefined, { fixed: true });
+    b.damage(hero, foe, 9, undefined, { fixed: true, element: 'fire' });
+    return b.stats;
+  }
+  it('adds up the hits of one shot, without burning', () => { const s = shoot(() => {}); expect([s.bestShot, s.trickShots]).toEqual([35, 0]); });
+  it('from mid-air it is one trick shot', () => { expect(shoot((b) => { b.hero()!.grounded = false; }).trickShots).toBe(1); });
+});
+
+describe('timeline', () => {
+  it('starts hidden, plays in order, and skips to the same end without the sounds', () => {
+    const run = (skipAt: number | null) => {
+      const t = new Timeline(), v = { a: -1, b: -1, heard: 0, ended: 0 };
+      t.add(0, 0.5, linear, (u) => { v.a = u; }); t.add(1, 0.5, outBack, (u) => { v.b = u; });
+      t.cue(1, () => { v.heard++; }); t.end(() => { v.ended++; });
+      expect(v.a).toBe(0); expect(v.b).toBeCloseTo(0);
+      for (let i = 0; i < 100; i++) { if (skipAt === i) t.skip(); t.advance(0.02); }
+      return v;
+    };
+    expect(run(null)).toEqual({ a: 1, b: 1, heard: 1, ended: 1 });
+    expect(run(10)).toEqual({ a: 1, b: 1, heard: 0, ended: 1 });
+  });
+});

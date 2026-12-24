@@ -415,6 +415,8 @@ export interface Profile {
   stats: ProfileStats;
   /** arena tokens: battle tokens (1 per fight, refill 1 per 15 min, max 10), boss tokens (1 a day) */
   tokens: { battle: number; boss: number; battleAt: number; day: string; /** co-op boss wins left today */ coop: number };
+  /** wins in a row, and the local day of the last win ("2026-12-21") */
+  streak: { wins: number; lastWin: string };
   /** level-up not yet shown on the main menu */
   pendingLevelUp?: { from: number; to: number; statPoints: number; hp: number; coins: number; gems: number };
 }

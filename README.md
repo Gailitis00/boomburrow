@@ -2,7 +2,7 @@
 
 A 2D singleplayer, turn-based artillery RPG for the browser, inspired by the genre of Wormix-style games (but with its own critters, names, art and UI). The main menu is a snowy 3D-style village: the **Shop** (left), the **Arena** fortress (centre, with Bots and Bosses tabs) and your **Home** (right, with picture buttons at the top right for Weapons, Races, Wardrobe, Achievements and the Workshop). The top bar shows only your level, coins, gems and a settings gear.
 
-* HTML5 Canvas + TypeScript + Vite. No physics engine and no audio assets: critters, icons and sounds are generated in code. The hand-made maps are image files made by `tools/maps/`.
+* HTML5 Canvas + TypeScript + Vite. No physics engine and almost no audio assets: critters, icons and the fight's sounds are generated in code. The victory and defeat screens play the files in `src/assets/sounds/results/`: replace one with a file of the same name (.mp3, .wav or .ogg) to change it. The hand-made maps are image files made by `tools/maps/`.
 * Fixed timestep (`1/120 s`, frame time clamped), so the physics are identical at 60, 120 and 144 Hz.
 * The AI aims with the **same** `stepBody` function, constants and timestep as real projectiles.
 
@@ -14,6 +14,7 @@ npm run dev          # http://localhost:5173
 npm test             # unit + simulation tests (vitest)
 npm run build        # production build in dist/
 npm run build:anim-test # the character animation test page, dist-anim/anim-test.html
+npm run build:results-test # the victory and defeat screens with buttons to replay them, dist-results/results-test.html
 npm run build:single # one self-contained dist/index.html you can double-click or share
 ```
 
@@ -72,7 +73,9 @@ src/
   rpg/progression.ts      XP curve, levels, race bonuses, stat points, final stat computation
   rpg/shop.ts             buy-once / equip / unequip / craft / respec rules, 24h trophy masks
   rpg/profile.ts          localStorage save, versioned migration guard
-  rpg/rewards.ts          battle payout, crate materials, boss trophy mask, progress
+  rpg/rewards.ts          battle payout, win streak, first win of the day, consolation for a defeat, crate materials, boss trophy mask, progress
+  rpg/matchResult.ts      what the victory and defeat screens show: stars, coins, XP, loot
+  ui/results.ts           the victory and defeat screens (one skippable sequence, anim/timeline.ts)
   render/*                camera, parallax, terrain canvas (destination-out craters + rim tint), critters, icons, battle renderer + canvas HUD
   anim/*                  walk, jump, backflip, damage, low HP and idle; battleAnim.ts plays them in battles (view only)
   ui/*                    hub, shop, wardrobe, races, workbench, boss map, arena, settings, battle dock + arsenal grid + results
