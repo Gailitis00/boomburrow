@@ -42,7 +42,7 @@ export interface BarrelSettings {
   gravity: number;
   /** share of the speed kept when it bounces */
   bounce: number;
-  /** slowing down on the ground, px/s²: higher = needs a steeper slope to roll (150 = about 10 degrees) */
+  /** slowing down on the ground, px/s²: higher = needs a steeper slope to roll (500 = about 34 degrees, 150 = about 10) */
   friction: number;
   /** share of the rolling speed lost each second */
   rollDrag: number;
@@ -66,7 +66,7 @@ export const BARREL_DEFAULTS: Readonly<BarrelSettings> = {
   damage: 35,
   radius: 80,
   knockback: 360,
-  crater: 30,
+  crater: 45,
   fireDelay: 0.5,
   pingDelay: 0.08,
   chainDelay: 0.14,
@@ -79,13 +79,13 @@ export const BARREL_DEFAULTS: Readonly<BarrelSettings> = {
   size: 15,
   gravity: 900,
   bounce: 0.3,
-  friction: 150,
+  friction: 500,
   rollDrag: 0.35,
   maxSpeed: 900,
   pushReach: 2,
   push: 260,
   hammerKnock: 620,
-  meleeKnock: 0.9,
+  meleeKnock: 0.7,
 };
 
 /** The values in use. Only the test level changes them, and it puts the defaults back when you leave. */

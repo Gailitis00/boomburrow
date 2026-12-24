@@ -136,7 +136,7 @@ describe('oil barrel: the explosion', () => {
     expect(hp[0] - c.hp).toBeGreaterThan(15); expect(hp[0] - c.hp).toBeLessThanOrEqual(35);
     expect(hp[1] - foe.hp).toBeGreaterThan(15);
     expect(c.vx).toBeLessThan(0); expect(foe.vx).toBeGreaterThan(0);
-    expect(b.isSolid(c.x + 50, c.y + 5)).toBe(false); expect(b.isSolid(c.x + 50, c.y + 25)).toBe(true);
+    expect(b.isSolid(c.x + 50, c.y + 5)).toBe(false); expect(b.isSolid(c.x + 50, c.y + 35)).toBe(true);
   });
   it('leaves oil that burns 10 a turn for 2 turns, Oiled and Burning', () => {
     const b = level(), c = b.current()!;

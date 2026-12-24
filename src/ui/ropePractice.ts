@@ -33,7 +33,7 @@ const BARREL_SLIDERS: Slider<keyof BarrelSettings>[] = [
   ['placeTime', 'Putting it down', 0.1, 1.5, 0.05, (v) => `${v} s`],
   ['hammerKnock', 'Hammer hit', 200, 900, 20, String],
   ['meleeKnock', 'Wrench hit', 0.3, 1.7, 0.1, (v) => `${Math.round(v * 100)}%`],
-  ['friction', 'Ground friction', 0, 500, 10, String],
+  ['friction', 'Ground friction', 0, 1000, 10, String],
 ];
 
 const btn = (label: string, fn: () => void, cls = '') => h('button', { class: `btn small ${cls}`, onclick: (e: Event) => { (e.currentTarget as HTMLElement).blur(); fn(); } }, label);
