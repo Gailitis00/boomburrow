@@ -4,13 +4,16 @@
  * layer and then lit as ONE object (key light, shadow side, rim light), so masks,
  * artifacts and fur share the same lighting and read as part of the body, not stickers.
  */
-import { drawSvgGear, drawSvgLayer, drawSvgMaskAlone, hasSvgGear, hasSvgMask, isSvgSpecies, lookReady, svgReady } from './svgCritters';
+import { SVG_R, drawSvgGear, drawSvgLayer, drawSvgMaskAlone, hasSvgGear, hasSvgMask, isSvgSpecies, lookReady, svgReady } from './svgCritters';
 import type { Character, CharacterLook } from '../data/types';
 import { getItem } from '../data/items';
 import { climbRotation } from '../physics/character';
 import { drawIcon } from './icons';
+import { FOOT, poseBones } from '../anim/characterAnim';
+import type { Pose } from '../anim/characterAnim';
+import { drawLook } from '../anim/characterRig';
 
-export interface CritterPose { facing: 1 | -1; aim?: number; weaponColor?: string; weaponKind?: string; t: number; hurt?: number; frozen?: boolean; blink?: boolean; scarf?: string; /** a weapon is in the front paw: hide the artifact */ holding?: boolean }
+export interface CritterPose { facing: 1 | -1; aim?: number; weaponColor?: string; weaponKind?: string; t: number; hurt?: number; frozen?: boolean; blink?: boolean; scarf?: string; /** a weapon is in the front paw: hide the artifact */ holding?: boolean; /** from the character animations; still pictures have none */ anim?: Pose }
 
 const ink = 'rgba(20,13,9,0.92)';
 
@@ -167,9 +170,17 @@ function paintCritter(g: CanvasRenderingContext2D, look: CharacterLook, pose: Cr
   const hurt = (pose.hurt ?? 0) > 0;
 
   if (sp === 'drone') return paintDrone(g, look, pose);
+  if (pose.anim && paintAnimated(g, look, pose, pose.anim, s)) return;
   if (svgReady(look)) return paintSvgCritter(g, look, pose, s, by, bob);
   // template-SVG animals: while a new colour or mask is still loading (a few frames), draw nothing rather than the old art
   if (isSvgSpecies(sp)) return;
+  if (pose.anim) {
+    // drawn in one piece, so only the movement of the whole body shows
+    const k = s / SVG_R, still = { ...pose, anim: undefined };
+    g.save(); g.scale(k, k); g.translate(-FOOT.x, -FOOT.y); g.transform(...poseBones(pose.anim).body); g.translate(FOOT.x, FOOT.y); g.scale(1 / k, 1 / k);
+    paintCritter(g, look, still);
+    g.restore(); return;
+  }
 
   // ---- behind the body: tails, wings
   const tailKind = sp === 'felid' ? 'thin' : sp === 'wyrmling' ? 'spiked' : sp === 'corvid' ? 'feather' : sp === 'bogling' || sp === 'stoneborn' || sp === 'mech' || sp === 'shadow' ? 'none' : sp === 'delver' ? 'thin' : 'fluffy';
@@ -353,6 +364,19 @@ function paintCritter(g: CanvasRenderingContext2D, look: CharacterLook, pose: Cr
   paintGear(g, look, pose, s, by, () => paw(g, look, s * 0.62, by + s * 0.5, s, -0.3));
 }
 
+/** A template character in an animated pose. False while its pictures load. */
+function paintAnimated(g: CanvasRenderingContext2D, look: CharacterLook, pose: CritterPose, anim: Pose, s: number): boolean {
+  const k = s / SVG_R;
+  g.save(); g.scale(k, k); g.translate(-FOOT.x, -FOOT.y);
+  const drawn = drawLook(g, look, anim, pose.holding, () => {
+    g.translate(FOOT.x, FOOT.y); g.scale(1 / k, 1 / k);
+    paintBossExtras(g, look, pose, s, -s);
+  });
+  g.restore();
+  if (drawn && pose.frozen) paintIce(g, s, -s);
+  return drawn;
+}
+
 /** The cat and the rat, from their SVG layers (see svgCritters.ts). */
 function paintSvgCritter(g: CanvasRenderingContext2D, look: CharacterLook, pose: CritterPose, s: number, by: number, bob: number): void {
   const o = { bob, tailWag: Math.sin(pose.t * 2.4) * 0.12 };
@@ -380,12 +404,14 @@ function paintGear(g: CanvasRenderingContext2D, look: CharacterLook, pose: Critt
     // front arm: rests on the belly; when a weapon is out the weapon drawing adds the gripping paw
     if (!pose.holding && !(felid && look.artifact)) frontPaw(); // an SVG character's front paw already holds the artifact
   }
-  if (pose.frozen) {
-    const fg = g.createLinearGradient(-s, by - s, s, by + s); fg.addColorStop(0, 'rgba(220,245,255,0.6)'); fg.addColorStop(1, 'rgba(120,200,240,0.4)');
-    g.fillStyle = fg; g.strokeStyle = 'rgba(230,250,255,0.9)';
-    roundRect(g, -s * 1.2, by - s * 1.3, s * 2.4, s * 2.5, 4); g.fill(); g.stroke();
-    g.strokeStyle = 'rgba(255,255,255,0.7)'; g.beginPath(); g.moveTo(-s * 0.9, by - s); g.lineTo(-s * 0.4, by - s * 0.4); g.stroke();
-  }
+  if (pose.frozen) paintIce(g, s, by);
+}
+
+function paintIce(g: CanvasRenderingContext2D, s: number, by: number): void {
+  const fg = g.createLinearGradient(-s, by - s, s, by + s); fg.addColorStop(0, 'rgba(220,245,255,0.6)'); fg.addColorStop(1, 'rgba(120,200,240,0.4)');
+  g.fillStyle = fg; g.strokeStyle = 'rgba(230,250,255,0.9)';
+  roundRect(g, -s * 1.2, by - s * 1.3, s * 2.4, s * 2.5, 4); g.fill(); g.stroke();
+  g.strokeStyle = 'rgba(255,255,255,0.7)'; g.beginPath(); g.moveTo(-s * 0.9, by - s); g.lineTo(-s * 0.4, by - s * 0.4); g.stroke();
 }
 
 export function pawColor(look: CharacterLook): string {
@@ -692,6 +718,7 @@ export function drawCritterBody(g: CanvasRenderingContext2D, look: CharacterLook
   // one key light for the whole figure: highlight upper-left (in world space), shade lower-right
   const flip = Math.sign(m.a) || 1;
   lg.globalCompositeOperation = 'source-atop';
+  if (pose.anim && pose.anim.red > 0) { lg.fillStyle = `rgba(255,42,36,${pose.anim.red})`; lg.fillRect(-s * 4, -s * 6, s * 8, s * 9); }
   const lx = -s * 0.7 * flip, ly = -s * 2.0;
   const light = lg.createRadialGradient(lx, ly, s * 0.2, lx, ly, s * 3.2);
   light.addColorStop(0, 'rgba(255,245,220,0.16)'); light.addColorStop(0.45, 'rgba(255,245,220,0)'); light.addColorStop(0.75, 'rgba(10,15,35,0.12)'); light.addColorStop(1, 'rgba(10,15,35,0.32)');
@@ -768,7 +795,7 @@ export function drawHeldWeapon(g: CanvasRenderingContext2D, kind: string, color:
   g.restore();
 }
 
-export function drawCharacter(g: CanvasRenderingContext2D, c: Character, t: number, active: boolean): void {
+export function drawCharacter(g: CanvasRenderingContext2D, c: Character, t: number, active: boolean, anim?: Pose): void {
   const it = getItem(c.weaponId);
   const s = c.look.size;
   g.save();
@@ -781,8 +808,15 @@ export function drawCharacter(g: CanvasRenderingContext2D, c: Character, t: numb
   const blink = Math.sin(t * 1.3 + c.x) > 0.985;
   const look = c.artifact && c.look.artifact !== c.artifact ? (c.look = { ...c.look, artifact: c.artifact }) : c.look;
   const holding = !!(active && it?.weapon && c.look.species !== 'drone' && c.spin === undefined);
-  drawCritterBody(g, look, { facing: c.facing, t: t + c.x * 0.01, hurt: c.hurtT, frozen: c.statuses.some((st) => st.id === 'frozen'), blink, holding });
-  if (holding) drawHeldWeapon(g, it!.weapon!.kind, it!.color, s, c.aimAngle, look);
+  drawCritterBody(g, look, { facing: c.facing, t: t + c.x * 0.01, hurt: c.hurtT, frozen: c.statuses.some((st) => st.id === 'frozen'), blink, holding, anim });
+  if (holding) {
+    if (anim) {
+      // the gun goes where the body goes, but keeps pointing exactly where the player aims
+      const m = poseBones(anim).body, k = s / SVG_R, hx = FOOT.x + 0.2 * SVG_R, hy = FOOT.y - 0.9 * SVG_R;
+      g.translate((m[0] * hx + m[2] * hy + m[4] - hx) * k, (m[1] * hx + m[3] * hy + m[5] - hy) * k);
+    }
+    drawHeldWeapon(g, it!.weapon!.kind, it!.color, s, c.aimAngle, look);
+  }
   g.restore();
 }
 

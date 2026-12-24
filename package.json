@@ -7,6 +7,7 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "build:single": "tsc --noEmit && vite build --mode single",
+    "build:anim-test": "tsc --noEmit && vite build --mode anim-test",
     "preview": "vite preview",
     "test": "vitest run",
     "typecheck": "tsc --noEmit"

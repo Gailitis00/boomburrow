@@ -111,10 +111,22 @@ function wearMask(doc: Document, maskSrc: string): void {
   for (const id of (m.documentElement.getAttribute('data-hides') ?? '').split(/\s+/).filter(Boolean)) root.querySelector(`#${id}`)?.remove();
 }
 
-function build(art: SpeciesArt, body: string, belly: string, mask?: string): Sprite {
+function compose(art: SpeciesArt, body: string, belly: string, mask?: string): Document {
   const src = stripMeta(recolor(art, body, belly));
   const doc = new DOMParser().parseFromString(src, 'image/svg+xml');
   if (mask && SVG_MASKS[mask]) wearMask(doc, SVG_MASKS[mask]);
+  return doc;
+}
+/** The whole character in this look's colours, wearing its mask if that is a template mask. Null for species without an SVG. */
+export function composeCharacter(look: CharacterLook): Document | null {
+  const art = ART[look.species];
+  return art ? compose(art, look.body, look.belly, look.mask) : null;
+}
+/** A held template item (a shield), on the character's own 256 x 256 grid. */
+export const gearDocument = (id: string): Document => new DOMParser().parseFromString(stripMeta(SVG_GEAR[id]), 'image/svg+xml');
+
+function build(art: SpeciesArt, body: string, belly: string, mask?: string): Sprite {
+  const doc = compose(art, body, belly, mask);
   const root = doc.documentElement;
   root.setAttribute('width', String(256 * RES)); root.setAttribute('height', String(256 * RES));
   const keep: Record<Layer, (id: string) => boolean> = {
