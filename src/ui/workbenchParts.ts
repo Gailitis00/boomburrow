@@ -5,14 +5,10 @@ import type { Item, Profile } from '../data/types';
 import { canPay, gemPrice, type Pay } from '../rpg/shop';
 import { damageEl, hideTip, showTip, statBlockEl } from './widgets';
 
-/** Pictures drawn for this screen (src/assets/workbench/icons/<item id>.svg). */
+/** Coin, gem and padlock (src/assets/workbench/icons). */
 const DRAWN = import.meta.glob<string>('../assets/workbench/icons/*.svg', { eager: true, query: '?url', import: 'default' });
 const drawn = (id: string): string | undefined => DRAWN[`../assets/workbench/icons/${id}.svg`];
-/** The redesigned weapon icons (src/assets/weapons, made by tools/weapons). They win over the older pictures. */
-const WEAPONS = import.meta.glob<string>(['../assets/weapons/*.svg', '!../assets/weapons/*.match.svg'], { eager: true, query: '?url', import: 'default' });
-export const weaponIcon = (id: string): string | undefined => WEAPONS[`../assets/weapons/${id}.svg`];
-/** The item's redesigned or Workbench picture, or its normal game icon if none was drawn. */
-export const benchIcon = (it: Item): string => weaponIcon(it.id) ?? drawn(it.id) ?? iconURL(it, 192);
+export const benchIcon = (it: Item): string => iconURL(it, 192);
 
 export const uiPic = (name: 'ui-coin' | 'ui-lock' | 'ui-gem', cls = 'wbs-cur'): HTMLImageElement => h('img', { class: cls, src: drawn(name)!, alt: '', draggable: 'false' });
 

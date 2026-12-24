@@ -4,7 +4,7 @@
  */
 import type { Character } from '../data/types';
 import type { WeaponEvent } from '../game/battle';
-import { GRIP, drawHeldArt, drawLoose, drawShotArt, hasHeldArt, isThrown, pawOn, shotLength, turnPoint, weaponEnd } from './heldWeapons';
+import { GRIP, drawHeldArt, drawLoose, drawShotArt, isThrown, shotLength, weaponEnd } from './heldWeapons';
 
 type G = CanvasRenderingContext2D;
 const INK = '#2a1a2e';
@@ -142,10 +142,9 @@ export class WeaponFx {
     if (!m || m.kind === 'throw') return;
     if (m.kind === 'use') { helpers(g, m, s); return; }
     const end = weaponEnd(m.weaponId, s), look = lookOf(m.weaponId);
-    const at = turnPoint(m.weaponId), paw = pawOn(m.weaponId);
-    g.save(); g.translate(at.x * s, at.y * s); g.rotate(-m.aim); g.lineJoin = 'round'; g.lineCap = 'round';
-    if (m.kind === 'swing') { g.translate(paw.x * s, paw.y * s); arc(g, m.t, Math.hypot(end.x - paw.x * s, end.y - paw.y * s) + s * 0.25, s, look); }
-    else shot(g, m, end, s * (hasHeldArt(m.weaponId) ? 0.72 : 1), look); // flash and smoke to the scale of the guns
+    g.save(); g.translate(GRIP.x * s, GRIP.y * s); g.rotate(-m.aim); g.lineJoin = 'round'; g.lineCap = 'round';
+    if (m.kind === 'swing') arc(g, m.t, Math.hypot(end.x, end.y) + s * 0.25, s, look);
+    else shot(g, m, end, s * 0.72, look); // flash and smoke to the scale of the guns
     g.restore();
   }
 
@@ -198,7 +197,7 @@ export class WeaponFx {
 }
 
 /** The battle starts a shot close to the body: its pellets stay hidden until they are out of the barrel. */
-export const insideBarrel = (weaponId: string, s: number, travelled: number): boolean => hasHeldArt(weaponId) && !isThrown(weaponId) && travelled < barrel(weaponId, s);
+export const insideBarrel = (weaponId: string, s: number, travelled: number): boolean => !isThrown(weaponId) && travelled < barrel(weaponId, s);
 const barrel = (weaponId: string, s: number) => weaponEnd(weaponId, s).x + (0.2 + GRIP.x) * s - (s + 8);
 
 const TRAILS = new Set(['bazooka', 'plasma_bazooka', 'homing_missile', 'molotov', 'cluster_mortar', 'toxic_cluster', 'plague_mortar', 'freeze_orb', 'frost_mortar', 'shock_orb', 'storm_orb']);
@@ -208,27 +207,26 @@ const ROCKETS = new Set(['bazooka', 'plasma_bazooka', 'homing_missile']);
 const PLANE_Y = -60;
 const planeX = (x: number, t: number) => x - 80 + 260 * t + 420 * Math.max(0, t - 0.5) ** 2;
 
-/** Something in flight that has its own picture, drawn in the world. Returns false for everything else. */
-export function drawFlying(g: G, p: Flying, planeY = PLANE_Y): boolean {
+/** Something in flight, drawn in the world (pellets: drawPellet). */
+export function drawFlying(g: G, p: Flying, planeY = PLANE_Y): void {
   const id = p.weaponId || p.art || '', look = LOOKS[id], turn = Math.atan2(p.vy, p.vx);
-  if (!look) return false;
-  if (look.beam || p.weaponId === 'airstrike' && p.y < planeY) return true;
+  if (!look) return;
+  if (look.beam || p.weaponId === 'airstrike' && p.y < planeY) return;
   g.save(); g.translate(p.x, p.y); g.lineJoin = 'round';
-  let drawn = true;
   if (look.streak) {
     const [long, wide] = look.streak, l = Math.min(long, Math.max(0, (p.travelled ?? long) - barrel(p.weaponId, 15)) + 8);
     g.rotate(turn);
     const streak = (len: number, w: number) => { g.beginPath(); g.moveTo(-len, 0); g.lineTo(-w, -w / 2); g.quadraticCurveTo(w * 1.6, -w / 2, w * 1.9, 0); g.quadraticCurveTo(w * 1.6, w / 2, -w, w / 2); g.closePath(); };
     streak(l, wide); paint(g, look.edge, 2.6); streak(l * 0.7, wide * 0.5); g.fillStyle = look.core; g.fill();
   } else if (!p.weaponId) { // a bomblet
-    g.rotate(id === 'frost_mortar' ? turn : p.age * 9); drawn = drawShotArt(g, id);
+    g.rotate(id === 'frost_mortar' ? turn : p.age * 9); drawShotArt(g, id);
   } else if (id === 'dynamite') { // stands on the ground, shaking more and more
     const hurry = Math.min(1, p.age / 3);
-    g.translate(0, 3); g.rotate(Math.sin(p.age * (20 + 40 * hurry)) * 0.12 * hurry); drawn = drawLoose(g, id, 15, 0.5);
+    g.translate(0, 3); g.rotate(Math.sin(p.age * (20 + 40 * hurry)) * 0.12 * hurry); drawLoose(g, id, 15, 0.5);
   } else if (!ROCKETS.has(id) && id !== 'airstrike') {
     // a bouncing grenade rolls with its speed, the beaked mask looks where it is going, the cloud floats, the rest tumble
     if (id === 'plague_mortar') { g.rotate(turn); if (p.vx < 0) g.scale(1, -1); } else if (id === 'cluster_mortar') g.rotate(turn); else if (id === 'storm_orb') g.rotate(Math.sin(p.age * 14) * 0.22); else g.rotate(id.endsWith('grenade') ? p.x / 9 : (p.vx < 0 ? -1 : 1) * p.age * (id === 'molotov' ? 11 : 7));
-    drawn = drawLoose(g, id, 13.5);
+    drawLoose(g, id, 13.5);
   } else {
     g.rotate(turn);
     if (p.vx < 0 && p.weaponId !== 'airstrike') g.scale(1, -1); // faces and eyes stay the right way up
@@ -237,9 +235,9 @@ export function drawFlying(g: G, p: Flying, planeY = PLANE_Y): boolean {
       g.save(); g.translate(-half + 4, 0); g.scale(-k, 1);
       flame(g, 17, 6.5); paint(g, look.edge, 2.6); flame(g, 11, 4); g.fillStyle = look.mid; g.fill(); g.restore();
     }
-    drawn = drawShotArt(g, p.weaponId);
+    drawShotArt(g, p.weaponId);
   }
-  g.restore(); return drawn;
+  g.restore();
 }
 
 /** Crackling light from the muzzle to wherever the shot has got to. */

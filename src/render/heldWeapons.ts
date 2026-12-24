@@ -11,11 +11,6 @@ const LENGTH = 4.6;
 const RES = 2;
 /** Where the paw is, from the arm's usual turning point, in character sizes: low and forward, so the weapon leaves the face free. */
 export const GRIP = { x: 0.42, y: 0.34 };
-/** Weapons without a picture turn around the arm instead, with the paw a little way along them. */
-const OLD_GRIP = { x: 0.28, y: 0.08 };
-/** Where the weapon turns, and where the paw is along it. */
-export const turnPoint = (id: string) => (ART.has(id) ? GRIP : { x: 0, y: 0 });
-export const pawOn = (id: string) => (ART.has(id) ? { x: 0, y: 0 } : OLD_GRIP);
 
 interface HeldArt { size: number; thrown: boolean; level: boolean; x: number; y: number; w: number; h: number; end: { x: number; y: number }; svg: string; sizes?: HTMLCanvasElement[]; loading?: boolean }
 const ART = new Map<string, HeldArt>(), SHOTS = new Map<string, HeldArt>(), EMPTY = new Map<string, HeldArt>();

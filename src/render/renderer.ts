@@ -299,37 +299,9 @@ export class BattleRenderer {
 
   private drawProjectiles(g: CanvasRenderingContext2D) {
     for (const p of this.b.projectiles) {
-      const it = getItem(p.weaponId);
-      const col = it?.color ?? '#333';
       if (!p.isSub && insideBarrel(p.weaponId, this.b.char(p.ownerId)?.look.size ?? 15, p.travelled ?? 0)) continue;
-      if (p.spec.kind !== 'pellets' && drawFlying(g, p)) { this.drawFuse(g, p); continue; }
-      if (p.spec.kind === 'pellets') {
-        g.save(); g.translate(p.x, p.y); g.rotate(Math.atan2(p.vy, p.vx)); drawPellet(g, p.weaponId, (p.spec.count ?? 5) > 7); g.restore();
-        continue;
-      }
-      if (p.trail.length > 1 && p.spec.kind !== 'grenade' && p.spec.kind !== 'dynamite') {
-        g.strokeStyle = p.spec.kind === 'bullet' ? 'rgba(255,240,180,0.8)' : 'rgba(255,255,255,0.5)';
-        g.lineWidth = p.spec.kind === 'bullet' ? 2 : 4;
-        g.beginPath(); g.moveTo(p.trail[0].x, p.trail[0].y);
-        for (const t of p.trail) g.lineTo(t.x, t.y);
-        g.stroke();
-      }
-      g.save();
-      g.translate(p.x, p.y);
-      g.rotate(Math.atan2(p.vy, p.vx));
-      g.strokeStyle = '#2a1a12'; g.lineWidth = 1.5;
-      switch (p.spec.kind) {
-        case 'rocket': case 'homing':
-          g.fillStyle = col; roundRect(g, -10, -4, 20, 8, 3); g.fill(); g.stroke();
-          g.fillStyle = '#ffb030'; g.beginPath(); g.moveTo(-10, -3); g.lineTo(-18 - Math.random() * 6, 0); g.lineTo(-10, 3); g.fill();
-          break;
-        case 'bullet':
-          g.fillStyle = '#ffe9a0'; g.fillRect(-4, -1.5, 8, 3);
-          break;
-        default:
-          g.fillStyle = col; g.beginPath(); g.arc(0, 0, p.isSub ? 4 : 6, 0, Math.PI * 2); g.fill(); g.stroke();
-      }
-      g.restore();
+      if (p.spec.kind === 'pellets') { g.save(); g.translate(p.x, p.y); g.rotate(Math.atan2(p.vy, p.vx)); drawPellet(g, p.weaponId, (p.spec.count ?? 5) > 7); g.restore(); }
+      else drawFlying(g, p);
       this.drawFuse(g, p);
     }
   }

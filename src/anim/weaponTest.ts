@@ -155,7 +155,7 @@ function draw(s: Stage): void {
   drawRope(g, s);
   if (kindOf(s.id) === 'shield' && s.used < 1.6) { g.save(); g.translate(0, -s.hero.look.size); drawBubble(g, s.hero.look.size * 1.7, time); g.restore(); }
   s.fx.drawTrails(g);
-  for (const p of s.shots) if (!insideBarrel(s.id, s.hero.look.size, p.travelled) && !drawFlying(g, p)) { g.save(); g.translate(p.x, p.y); g.rotate(Math.atan2(p.vy, p.vx)); drawPellet(g, s.id, getItem(s.id)!.weapon!.count! > 7); g.restore(); }
+  for (const p of s.shots) if (!insideBarrel(s.id, s.hero.look.size, p.travelled) ) { if (kindOf(s.id) !== 'pellets') { drawFlying(g, p); continue; } g.save(); g.translate(p.x, p.y); g.rotate(Math.atan2(p.vy, p.vx)); drawPellet(g, s.id, getItem(s.id)!.weapon!.count! > 7); g.restore(); }
   s.fx.drawImpacts(g);
   g.restore();
 }
