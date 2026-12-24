@@ -136,13 +136,25 @@ export function respec(p: Profile): Result {
 
 // ---------------- Crafting ----------------
 
-export type CraftState = 'ok' | 'owned' | 'branch' | 'level' | 'inputs' | 'funds';
+export type CraftState = 'ok' | 'owned' | 'branch' | 'level' | 'inputs' | 'uses' | 'funds';
 export type Pay = 'coins' | 'gems';
 
 /** Shop and Workbench prices can be paid in gems instead: 100 coins = 1 gem, rounded up. */
 export const COINS_PER_GEM = 100;
 export const gemPrice = (coins: number): number => Math.ceil(coins / COINS_PER_GEM);
 export const canPay = (p: Profile, coins: number, pay: Pay): boolean => (pay === 'coins' ? p.coins >= coins : p.gems >= gemPrice(coins));
+
+/**
+ * A weapon can only be upgraded once every use per battle of the weapon it is made from has been bought
+ * in the Shop. Returns [bought, max] while uses are still missing, else null (also for unlimited weapons).
+ */
+export function usesToBuy(p: Profile, recipeId: string): [number, number] | null {
+  const r = RECIPES.find((x) => x.id === recipeId);
+  const base = r && getItem(r.inputs[0]);
+  if (!r || !isWeapon(base) || base.weapon.uses === -1 || !isWeapon(getItem(r.output))) return null;
+  const have = weaponUses(p, base.id), max = maxUses(base);
+  return have < max ? [have, max] : null;
+}
 
 export function craftState(p: Profile, recipeId: string): CraftState {
   const r = RECIPES.find((x) => x.id === recipeId);
@@ -153,6 +165,7 @@ export function craftState(p: Profile, recipeId: string): CraftState {
   if (via && via !== r.output) return 'branch';
   if (p.level < r.requiredLevel) return 'level';
   if (!r.inputs.every((id) => owns(p, id))) return 'inputs';
+  if (usesToBuy(p, recipeId)) return 'uses';
   if (!canPay(p, r.coins, 'coins') && !canPay(p, r.coins, 'gems')) return 'funds';
   return 'ok';
 }
@@ -169,6 +182,7 @@ export function craft(p: Profile, recipeId: string, pay: Pay = 'coins'): Result 
   if (st === 'branch') return fail('You already took the other upgrade path.');
   if (st === 'level') return fail(`Requires level ${r.requiredLevel}.`);
   if (st === 'inputs') return fail('You need to own the base weapons.');
+  if (st === 'uses') { const [have, max] = usesToBuy(p, recipeId)!; return fail(`Buy all uses in the Shop first (${have}/${max}).`); }
   if (!canPay(p, r.coins, pay)) return fail(`Not enough ${pay}.`);
   if (pay === 'coins') p.coins -= r.coins;
   else p.gems -= gemPrice(r.coins);
