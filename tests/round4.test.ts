@@ -11,15 +11,16 @@ import { TerrainMask } from '../src/terrain/mask';
 import { PHYS } from '../src/physics/constants';
 
 describe('round 4', () => {
-  it('losing pays nothing, winning pays the shown arena reward', () => {
+  it('losing pays a small consolation and no loot, winning pays the shown arena reward', () => {
     const p = newProfile();
     const b = new Battle({ mode: 'arena', seed: 9, difficulty: 'medium', bots: 2 }, p);
     b.loot = { scrap: 2 };
     b.result = 'lose';
     const before = { coins: p.coins, xp: p.xp, gems: p.gems };
     const out = settleBattle(p, b);
-    expect(out.coins + out.xp + out.gems).toBe(0);
-    expect(p.coins).toBe(before.coins); expect(p.xp).toBe(before.xp); expect(p.materials.scrap ?? 0).toBe(0);
+    const full = arenaReward('medium', 2);
+    expect(out.coins).toBe(Math.round(full.coins * 0.1)); expect(out.xp).toBe(Math.round(full.xp * 0.1)); expect(out.gems).toBe(0);
+    expect(p.coins).toBe(before.coins + out.coins); expect(p.xp).toBe(before.xp + out.xp); expect(p.materials.scrap ?? 0).toBe(0); expect(out.cards).toEqual([]);
     const w = new Battle({ mode: 'arena', seed: 9, difficulty: 'medium', bots: 2 }, p);
     w.result = 'win';
     expect(settleBattle(p, w).coins).toBeGreaterThanOrEqual(arenaReward('medium', 2).coins);

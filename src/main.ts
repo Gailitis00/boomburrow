@@ -10,6 +10,7 @@ import './wardrobe.css';
 import './races.css';
 import './shop.css';
 import './arena.css';
+import './results.css';
 import './turnPhone.css';
 import { loadProfile, purgeExpired, saveProfile } from './rpg/profile';
 import { spendBattleToken } from './rpg/tokens';

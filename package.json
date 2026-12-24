@@ -9,6 +9,7 @@
     "build:single": "tsc --noEmit && vite build --mode single",
     "build:anim-test": "tsc --noEmit && vite build --mode anim-test",
     "build:weapon-test": "tsc --noEmit && vite build --mode weapon-test",
+    "build:results-test": "tsc --noEmit && vite build --mode results-test",
     "build:rope-test": "tsc --noEmit && vite build --mode rope-test",
     "preview": "vite preview",
     "test": "vitest run",

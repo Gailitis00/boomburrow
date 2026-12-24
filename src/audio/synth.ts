@@ -1,5 +1,11 @@
-/** Tiny Web Audio synth: every sound is generated, no audio files. */
+/** Tiny Web Audio synth: the fight's sounds are generated. The victory and defeat screens play files (src/audio/resultSounds.ts). */
 import type { SoundEvent } from '../game/battle';
+
+/** The one-file build keeps its files inside the page as data: URLs, which some pages may not fetch. */
+async function fileBytes(url: string): Promise<ArrayBuffer> {
+  if (!url.startsWith('data:')) return (await fetch(url)).arrayBuffer();
+  return Uint8Array.from(atob(url.slice(url.indexOf(',') + 1)), (c) => c.charCodeAt(0)).buffer;
+}
 
 export class Synth {
   private ctx: AudioContext | null = null;
@@ -48,6 +54,28 @@ export class Synth {
     f.frequency.setValueAtTime(from, t); f.frequency.exponentialRampToValueAtTime(to, t + dur * 0.4); f.frequency.exponentialRampToValueAtTime(from, t + dur);
     const gn = c.createGain(); gn.gain.value = vol;
     src.connect(f).connect(gn).connect(this.master!); src.start(t);
+  }
+
+  private files = new Map<string, Promise<AudioBuffer | null>>();
+  private file(url: string): Promise<AudioBuffer | null> {
+    let f = this.files.get(url);
+    if (!f) this.files.set(url, f = fileBytes(url).then((b) => this.ctx!.decodeAudioData(b)).catch(() => null));
+    return f;
+  }
+
+  /** Load sound files before they are needed, so the first one is on time. */
+  preloadFiles(urls: string[]): void { if (this.ctx) for (const u of urls) void this.file(u); }
+
+  /** Play a sound file. `rate` 2 is an octave higher. */
+  playFile(url: string, volume = 1, rate = 1): void {
+    if (!this.enabled || !this.ctx || this.ctx.state !== 'running') return;
+    const c = this.ctx, asked = c.currentTime;
+    void this.file(url).then((buffer) => {
+      if (!buffer || c.currentTime - asked > 0.25) return; // still loading: too late to be in step with the picture
+      const src = c.createBufferSource(), gn = c.createGain();
+      src.buffer = buffer; src.playbackRate.value = rate; gn.gain.value = volume;
+      src.connect(gn).connect(this.master!); src.start();
+    });
   }
 
   play(e: SoundEvent): void {

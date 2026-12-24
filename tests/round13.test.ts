@@ -27,7 +27,7 @@ describe('round 13', () => {
     expect(again.repeat).toBe(true);
     expect(again.gems).toBe(0);
     expect(again.xp).toBe(Math.round(first.xp * 0.5));
-    expect(again.coins).toBe(Math.round(first.coins * 0.5));
+    expect(again.baseCoins).toBe(Math.round(first.baseCoins * 0.5));
     expect(again.mask).toBe(first.mask);
   });
 

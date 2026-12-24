@@ -22,6 +22,8 @@ interface Layer { bone: Bone; pic?: Picture; when?: (f: Face) => boolean }
 interface Rig { layers: Layer[]; ready: boolean }
 
 const FACES: Face[] = ['normal', 'blink', 'hurt', 'tired', 'tiredBlink'];
+/** the victory and defeat screens' faces: a rig of their own, so a fight does not load them */
+const END_FACES: Face[] = ['happy', 'dizzy'];
 const rigs = new Map<string, Rig>();
 
 function canvas(w: number, h: number): [HTMLCanvasElement, CanvasRenderingContext2D] {
@@ -50,7 +52,7 @@ function crop(draw: (g: CanvasRenderingContext2D) => void): Picture | null {
 
 const isShield = (id: string) => hasSvgGear(id);
 
-function buildRig(look: CharacterLook): Rig | null {
+function buildRig(look: CharacterLook, faces: Face[]): Rig | null {
   const doc = composeCharacter(look);
   if (!doc) return null;
   const root = doc.documentElement;
@@ -106,7 +108,7 @@ function buildRig(look: CharacterLook): Rig | null {
   groups('body', ['ears', 'body', 'costume_back']);
   groups('footNear', ['feet'], oneFoot(true));
   groups('footFar', ['feet'], oneFoot(false));
-  for (const f of FACES) groups('body', ['eyes'], putFace(f), (now) => now === f);
+  for (const f of faces) groups('body', ['eyes'], putFace(f), (now) => now === f);
   groups('body', ['snout']);
   if (root.querySelector('#costume_front')?.childElementCount) {
     groups('body', ['costume_front'], (copy) => copy.querySelector('#mask_brows')?.remove());
@@ -135,14 +137,15 @@ function buildRig(look: CharacterLook): Rig | null {
   return rig;
 }
 
-function rigOf(look: CharacterLook): Rig | null {
-  const key = [look.species, look.body, look.belly, look.mask, look.artifact].join('|');
+function rigOf(look: CharacterLook, face: Face = 'normal'): Rig | null {
+  const faces = END_FACES.includes(face) ? END_FACES : FACES;
+  const key = [look.species, look.body, look.belly, look.mask, look.artifact, faces[0]].join('|');
   let r = rigs.get(key);
-  if (!r) { const made = buildRig(look); if (!made) return null; rigs.set(key, r = made); }
+  if (!r) { const made = buildRig(look, faces); if (!made) return null; rigs.set(key, r = made); }
   return r;
 }
 /** Is this look loaded? Asking also starts loading it. */
-export const rigReady = (look: CharacterLook): boolean => !!rigOf(look)?.ready;
+export const rigReady = (look: CharacterLook, face?: Face): boolean => !!rigOf(look, face)?.ready;
 
 // ---------------------------------------------------------------- drawing
 
@@ -163,15 +166,16 @@ export function drawCharacterShadow(g: CanvasRenderingContext2D, c: AnimatedChar
  * Draw this look in this pose, on a canvas set to template units. False while the pictures are loading.
  * `handsBusy`: a weapon drawn by the game is in the front hand, so that hand and its item are left out.
  * `worn`: draws extra things that sit on the body, under the front hand (a boss's coat or feathers).
+ * `held`: draws something in the front hand instead of the item, on template units that move with the hand.
  */
-export function drawLook(g: CanvasRenderingContext2D, look: CharacterLook, pose: Pose, handsBusy = false, worn?: () => void): boolean {
-  const rig = rigOf(look);
+export function drawLook(g: CanvasRenderingContext2D, look: CharacterLook, pose: Pose, handsBusy = false, worn?: () => void, held?: () => void): boolean {
+  const rig = rigOf(look, pose.face);
   if (!rig?.ready) return false;
-  drawLayers(g, rig, pose, handsBusy, worn);
+  drawLayers(g, rig, pose, handsBusy, worn, held);
   return true;
 }
 
-function drawLayers(g: CanvasRenderingContext2D, rig: Rig, pose: Pose, handsBusy = false, worn?: () => void): void {
+function drawLayers(g: CanvasRenderingContext2D, rig: Rig, pose: Pose, handsBusy = false, worn?: () => void, held?: () => void): void {
   const m = g.getTransform(), size = Math.max(0, Math.floor(Math.log2(RES / Math.hypot(m.a, m.b))));
   const bones = poseBones(pose);
   let sweat = pose.sweat >= 0;
@@ -181,7 +185,8 @@ function drawLayers(g: CanvasRenderingContext2D, rig: Rig, pose: Pose, handsBusy
     if (worn && hand) { g.save(); g.transform(...bones.body); worn(); g.restore(); worn = undefined; }
     if (sweat && hand) { sweat = false; drawSweat(g, pose); }
     if (hand && handsBusy) continue;
-    if (l.bone === 'weapon' && pose.bareHands) continue;
+    if (l.bone === 'weapon' && (pose.bareHands || held)) continue;
+    if (l.bone === 'handFront' && held) { g.save(); g.transform(...bones.weapon); held(); g.restore(); }
     if (!l.pic || (l.when && !l.when(pose.face))) continue;
     g.save(); g.transform(...bones[l.bone]);
     g.drawImage(l.pic.sizes[Math.min(size, l.pic.sizes.length - 1)], l.pic.x, l.pic.y, l.pic.w, l.pic.h);
