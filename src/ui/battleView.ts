@@ -535,7 +535,7 @@ export class BattleView {
     const ammo: Record<string, number | undefined> = {};
     for (const it of ITEMS) if (isWeapon(it)) ammo[it.id] = c.ammo[it.id];
     this.openModal = openArsenal(this.ui, {
-      ammo, selected: c.weaponId, above: this.dock, toggleKeys: this.k('arsenal'),
+      ammo, selected: c.weaponId, toggleKeys: this.k('arsenal'),
       onPick: (id) => this.cmd({ t: 'cmd', cmd: 'select', id }),
       onClose: () => { this.openModal = null; },
     });

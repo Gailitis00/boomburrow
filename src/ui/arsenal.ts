@@ -28,8 +28,6 @@ export interface ArsenalOpts {
   /** uses left per weapon id: -1 unlimited, undefined not owned */
   ammo: Record<string, number | undefined>;
   selected: string | null;
-  /** the weapon bar: the panel opens just above it */
-  above?: HTMLElement;
   /** keys that also close the panel (the arsenal hotkey) */
   toggleKeys: string[];
   onPick: (id: string) => void;
@@ -44,11 +42,15 @@ export function openArsenal(host: HTMLElement, o: ArsenalOpts): { close: () => v
   const cells: Cell[] = [];
   const info = h('div', { class: 'ars-info' });
   const panel = h('div', { class: 'ars', role: 'dialog', 'aria-label': 'Weapons' });
+  const shade = h('div', { class: 'ars-shade' }); // lightly blurs the battlefield behind the panel
   const groups = h('div', { class: 'ars-groups' });
   let colBase = 0;
   for (const lay of LAYOUT) {
     const grid = h('div', { class: 'ars-grid', style: `grid-template-columns: repeat(${lay.cols}, var(--ars-cell))` });
-    arsenalWeapons(lay.sub).forEach((it, i) => {
+    // only weapons the player owns; used-up ones stay, greyed out
+    const owned = arsenalWeapons(lay.sub).filter((it) => o.ammo[it.id] !== undefined);
+    if (!owned.length) continue;
+    owned.forEach((it, i) => {
       const ammo = o.ammo[it.id];
       const usable = ammo === -1 || (ammo ?? 0) > 0;
       const el = h('button', {
@@ -137,24 +139,23 @@ export function openArsenal(host: HTMLElement, o: ArsenalOpts): { close: () => v
     const later = () => setTimeout(done, 0);
     window.addEventListener('mouseup', later, true);
     setTimeout(done, 800);
-    panel.classList.remove('in');
-    setTimeout(() => panel.remove(), 150);
+    panel.classList.remove('in'); shade.classList.remove('in');
+    setTimeout(() => { panel.remove(); shade.remove(); }, 150);
     o.onClose();
   }
 
   show(null);
-  // sit just above the weapon bar, with cells small enough that the grid fits under the top bar
+  // in the middle of the screen, with cells small enough that the grid fits between the top bar and the weapon bar
+  const rows = Math.max(1, ...cells.map((c) => c.row + 1));
   const place = () => {
-    const top = o.above?.getBoundingClientRect().top ?? window.innerHeight - 12;
-    const room = top - 8 - 72; // 72: the turn timer at the top of the screen
-    const cell = Math.max(32, Math.min(56, Math.floor((room - 68) / 4)));
+    const room = window.innerHeight - 2 * 80;
+    const cell = Math.max(32, Math.min(56, Math.floor((room - 68 - (rows - 1) * 4) / rows)));
     panel.style.setProperty('--ars-cell', `${cell}px`);
-    panel.style.bottom = `${Math.round(window.innerHeight - top + 8)}px`;
   };
   place();
   window.addEventListener('resize', place);
-  host.append(panel);
-  requestAnimationFrame(() => panel.classList.add('in'));
+  host.append(shade, panel);
+  requestAnimationFrame(() => { panel.classList.add('in'); shade.classList.add('in'); });
   window.addEventListener('keydown', onKey, true);
   window.addEventListener('pointerdown', outside, true);
   window.addEventListener('mousedown', outside, true);

@@ -6,7 +6,7 @@
 import { getItem } from '../data/items';
 import { RECIPES } from '../data/recipes';
 import type { Item, Recipe } from '../data/types';
-import { achievementsReady, craft, craftState, discardCrafted, usesText, type Pay } from '../rpg/shop';
+import { achievementsReady, craft, craftState, discardCrafted, usesText, usesToBuy, type Pay } from '../rpg/shop';
 import { hadItem, owns } from '../rpg/progression';
 import { clear, h, toast } from './dom';
 import type { AppCtx } from './context';
@@ -112,6 +112,7 @@ export function openWorkbench(ctx: AppCtx, onClose: (to?: HomeTab) => void, weap
     const weapon = getItem(r.output)!.category === 'weapon';
     if (st === 'level') return [says(`LEVEL ${r.requiredLevel}`)];
     if (st === 'inputs') return [says(weapon ? 'BUY IT IN THE SHOP' : 'YOU NEED BOTH')];
+    if (st === 'uses') { const [have, max] = usesToBuy(ctx.profile, r.id)!; return [says(`BUY ALL USES IN THE SHOP ${have}/${max}`)]; }
     if (st === 'branch') return [says('OTHER PATH TAKEN')];
     if (st === 'owned') return [says('ALREADY MADE')];
     return payButtons(ctx.profile, r.coins, (pay) => make(r, pay));
