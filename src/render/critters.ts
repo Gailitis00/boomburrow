@@ -807,7 +807,7 @@ export function drawCharacter(g: CanvasRenderingContext2D, c: Character, t: numb
   if (c.spin !== undefined) { g.translate(0, -s); g.rotate(-c.spin); g.translate(0, s); } // backflip
   const blink = Math.sin(t * 1.3 + c.x) > 0.985;
   const look = c.artifact && c.look.artifact !== c.artifact ? (c.look = { ...c.look, artifact: c.artifact }) : c.look;
-  const holding = !!(active && it?.weapon && c.look.species !== 'drone' && c.spin === undefined);
+  const holding = !!(active && it?.weapon && c.look.species !== 'drone' && c.spin === undefined && c.rope?.state !== 'attached');
   drawCritterBody(g, look, { facing: c.facing, t: t + c.x * 0.01, hurt: c.hurtT, frozen: c.statuses.some((st) => st.id === 'frozen'), blink, holding, anim });
   if (holding) {
     if (anim) {

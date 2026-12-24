@@ -181,6 +181,7 @@ function drawLayers(g: CanvasRenderingContext2D, rig: Rig, pose: Pose, handsBusy
     if (worn && hand) { g.save(); g.transform(...bones.body); worn(); g.restore(); worn = undefined; }
     if (sweat && hand) { sweat = false; drawSweat(g, pose); }
     if (hand && handsBusy) continue;
+    if (l.bone === 'weapon' && pose.bareHands) continue;
     if (!l.pic || (l.when && !l.when(pose.face))) continue;
     g.save(); g.transform(...bones[l.bone]);
     g.drawImage(l.pic.sizes[Math.min(size, l.pic.sizes.length - 1)], l.pic.x, l.pic.y, l.pic.w, l.pic.h);

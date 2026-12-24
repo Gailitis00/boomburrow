@@ -384,3 +384,11 @@ details.admin summary { cursor: pointer; font-family: var(--serif); letter-spaci
 .admin-lock-row { display: flex; gap: 8px; align-items: center; }
 .admin-pw { flex: 0 1 220px; padding: 7px 10px; border-radius: 8px; border: 2px solid #8a5a2b; background: #fffaf0; font: inherit; }
 .admin-pw-msg { display: block; min-height: 1.2em; color: #b3261e; margin-top: 4px; }
+
+/* rope practice level */
+.rope-panel { position: fixed; left: 12px; bottom: 12px; width: 220px; padding: 10px; color: #f2ead8; background: rgba(24,18,26,.88); border: 3px solid #2a1a2e; border-radius: 12px; font-size: 13px; }
+.rope-panel summary { cursor: pointer; font-weight: 700; padding: 2px 0 8px; }
+.rope-panel details { max-height: 45vh; overflow-y: auto; }
+.rope-panel label { display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; margin-bottom: 8px; }
+.rope-panel input, .rope-panel select { grid-column: 1 / -1; width: 100%; margin: 0; }
+.rope-panel .btn-row { margin: 0; gap: 6px; flex-wrap: wrap; }

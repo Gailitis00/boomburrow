@@ -6,6 +6,9 @@ export class Camera {
   y = 0;
   zoom = 0.9;
   targetZoom = 0.9;
+  /** extra zoom on top of the player's own (less than 1 while something is moving fast) */
+  autoZoom = 1;
+  private auto = 1;
   tx = 0;
   ty = 0;
   /** seconds remaining during which manual pan wins over auto-follow */
@@ -36,7 +39,9 @@ export class Camera {
     this.manualT = Math.max(0, this.manualT - dt);
     if (this.targetZoom < this.minZoom) this.targetZoom = this.minZoom;
     const k = 1 - Math.pow(0.002, dt);
-    this.zoom = lerp(this.zoom, this.targetZoom, k);
+    // out quickly, back in slowly
+    this.auto = lerp(this.auto, this.autoZoom, 1 - Math.exp(-dt * (this.autoZoom < this.auto ? 3 : 1.2)));
+    this.zoom = lerp(this.zoom, Math.max(this.minZoom, this.targetZoom * this.auto), k);
     this.x = lerp(this.x, this.tx, k * 0.8);
     this.y = lerp(this.y, this.ty, k * 0.8);
     // clamp to world (allow some sky above)

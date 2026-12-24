@@ -12,7 +12,7 @@ export interface TickInput {
   released: string[];
   cmds: TickCmd[];
 }
-export type TickCmd = { c: 'select'; id: string } | { c: 'skip' } | { c: 'strike'; x: number };
+export type TickCmd = { c: 'select'; id: string } | { c: 'skip' } | { c: 'strike'; x: number } | { c: 'aim'; a: number };
 
 /** Wire form of one tick that changed something: [tick, held (null = unchanged), pressed, released, cmds]. */
 export type TickEv = [number, string[] | null, string[], string[], TickCmd[]];
