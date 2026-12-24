@@ -7,6 +7,7 @@ import { Art, TILT, icon, matchIcon } from './lib.mjs';
 import closeRange from './close_range.mjs';
 import longRange from './long_range.mjs';
 import special from './special.mjs';
+import { BARREL_BOX, drawBarrel } from './oil_barrel.mjs';
 
 const { chromium } = createRequire(import.meta.url)('playwright');
 const OUT = new URL('../../src/assets/weapons/', import.meta.url);
@@ -36,5 +37,12 @@ for (const [id, w] of Object.entries({ ...closeRange, ...longRange, ...special }
     writeFileSync(new URL(`${id}.shot.svg`, OUT), matchIcon(p, { name: `${w.meta.name}: projectile`, tier: w.meta.tier, shot: w.shot.length }, await measure(p, 0)));
   }
   console.log(id);
+}
+// the Oil Barrel standing on the map, in its three states
+const BARRELS = new URL('../../src/assets/barrel/', import.meta.url);
+mkdirSync(BARRELS, { recursive: true });
+for (const state of ['normal', 'leaking', 'hot']) {
+  const a = new Art(`barrel-${state}`, true); drawBarrel(a, state);
+  writeFileSync(new URL(`${state}.svg`, BARRELS), matchIcon(a, { name: `Oil Barrel: ${state}`, tier: 'standard', shot: 32 }, BARREL_BOX));
 }
 await browser.close();

@@ -14,7 +14,7 @@ type Wire = { f?: string; to?: string; m?: NetMsg; t?: 'relay-hello' | 'relay-ok
 
 export type Role = 'host' | 'guest';
 
-export type CmdMsg = { t: 'cmd'; cmd: 'select'; id: string } | { t: 'cmd'; cmd: 'skip' } | { t: 'cmd'; cmd: 'strike'; x: number } | { t: 'cmd'; cmd: 'leave' };
+export type CmdMsg = { t: 'cmd'; cmd: 'select'; id: string } | { t: 'cmd'; cmd: 'skip' } | { t: 'cmd'; cmd: 'strike'; x: number } | { t: 'cmd'; cmd: 'place'; x: number; y: number } | { t: 'cmd'; cmd: 'leave' };
 export type NetMsg =
   | { t: 'hello'; profile: Profile }
   | { t: 'lobby'; host: Profile; bossId: string | null }

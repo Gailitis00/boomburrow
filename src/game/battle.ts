@@ -18,6 +18,9 @@ import { aimWorldAngle, applyKnockback, climbRotation, climbStep, jump, startCli
 import { fireHook, releaseRope, stepRope, type RopeInput } from '../physics/rope';
 import { ROPE } from '../physics/ropeSettings';
 import { ROPE_START, ropeFlags, ropeLevel, type Flag } from '../terrain/ropeLevel';
+import { addBarrel, ageOil, barrelAt, barrelSpot, blastBarrels, fireOnWater, groundChanged, knockBarrels, spill, updateBarrels, type Oil, type OilBarrel } from './oilBarrels';
+import { BARREL } from '../physics/barrelSettings';
+import { BARREL_LEVEL, BARREL_START, barrelLevel } from '../terrain/barrelLevel';
 import { clamp, deg, normalize } from '../math/vec';
 import { resetCharIds, createBoss, createBot, createHero, createMinion, createTotem, passiveValue } from './factory';
 import type { Profile } from '../data/types';
@@ -36,12 +39,15 @@ export interface BattleSetup {
   mapId?: string;
   /** online co-op: the friend's profile (their hero joins the player team, turns go host, friend, boss) */
   coop?: { guest: Profile };
-  /** the rope practice level: no enemies, no rewards, and falling in the water puts you back at the start */
-  practice?: boolean;
+  /** a practice level: no rewards, and a knock-out only puts you back at the start. true = rope practice, 'barrels' = the barrel test level */
+  practice?: boolean | 'barrels';
 }
 
 /** The rope practice level (Settings > Rope practice). */
 export const ROPE_PRACTICE: BattleSetup = { mode: 'arena', seed: 1, difficulty: 'easy', practice: true };
+
+/** The barrel test level (Settings > Barrel test). */
+export const BARREL_TEST: BattleSetup = { mode: 'arena', seed: 1, difficulty: 'easy', practice: 'barrels' };
 
 /** Co-op bosses are tougher versions of the solo bosses. */
 export const COOP_BOSS = { hp: 1.8, armor: 6, damage: 1.15 };
@@ -57,7 +63,8 @@ export interface Crate { id: number; x: number; y: number; vy: number; landed: b
 export interface Hazard { id: number; kind: 'barrel' | 'mine'; x: number; y: number; vy: number; /** seconds until it goes off (0 = quiet) */ fuse: number }
 export interface Bolt { x0: number; y0: number; x1: number; y1: number; t: number }
 export type TerrainEvent = { type: 'carve' | 'add'; x: number; y: number; r: number; inner?: number; half?: 'top' | 'bottom' };
-export type SoundEvent = 'boom' | 'small_boom' | 'shoot' | 'gun' | 'swing' | 'hurt' | 'jump' | 'splash' | 'heal' | 'shield' | 'zap' | 'freeze' | 'turn' | 'win' | 'lose' | 'bounce' | 'click' | 'phase' | 'anvil' | 'rope_fire' | 'rope_thunk' | 'rope_creak' | 'rope_whoosh';
+export type SoundEvent = 'boom' | 'small_boom' | 'shoot' | 'gun' | 'swing' | 'hurt' | 'jump' | 'splash' | 'heal' | 'shield' | 'zap' | 'freeze' | 'turn' | 'win' | 'lose' | 'bounce' | 'click' | 'phase' | 'anvil' | 'rope_fire' | 'rope_thunk' | 'rope_creak' | 'rope_whoosh'
+  | 'barrel_place' | 'barrel_ping' | 'barrel_clang' | 'barrel_whoosh' | 'barrel_boom';
 
 /** What the renderer needs to show a weapon being used. Pictures only: nothing in the fight reads it. */
 export type WeaponEvent = { kind: 'swing' | 'shot' | 'throw' | 'use'; charId: string; weaponId: string }
@@ -137,6 +144,16 @@ export class Battle {
   crates: Crate[] = [];
   /** explosive barrels and mines */
   hazards: Hazard[] = [];
+  /** placed oil barrels, and the oil they spill (oilBarrels.ts) */
+  barrels: OilBarrel[] = [];
+  oils: Oil[] = [];
+  placedThisTurn = 0;
+  /** the weapon to go back to after placing a barrel */
+  private beforeBarrel = '';
+  /** a player's oil barrel is dealing the damage right now */
+  byBarrel = false;
+  /** barrel test level: the dummies take turns and fight back */
+  sparring = false;
   /** materials the player picked up from supply crates this battle */
   loot: Record<string, number> = {};
   /** grappling-hook input for the active character, set each tick by the UI */
@@ -163,7 +180,7 @@ export class Battle {
   /** jetpack thrust requested this tick by the active character */
   thrust: -1 | 0 | 1 | 2 = 0;
   charging = false;
-  stats = { damageDealt: 0, damageTaken: 0, shots: 0, kills: 0, bossKilled: false, crates: 0, ropes: 0, bigHits: 0 };
+  stats = { damageDealt: 0, damageTaken: 0, shots: 0, kills: 0, bossKilled: false, crates: 0, ropes: 0, bigHits: 0, barrelKills: 0 };
   /** corvid glide requested this tick (hold Up in the air) */
   glide: -1 | 0 | 1 | 2 = 0;
   private digT = 0;
@@ -227,6 +244,18 @@ export class Battle {
     } else if (!setup.practice) {
       const n = clamp(setup.bots ?? 1, 1, 3);
       for (let i = 0; i < n; i++) enemies.push(createBot(setup.difficulty, setup.seed + i, profile.level));
+    }
+    if (setup.practice === 'barrels') {
+      BARREL_LEVEL.dummies.forEach((p, i) => { const d = createBot('easy', i, 1); d.name = `Dummy ${i + 1}`; this.place(d, p); d.facing = -1; enemies.push(d); });
+      this.chars = [hero, ...enemies];
+      hero.quickBar = ['oil_barrel', 'hammer', 'wrench', 'shotgun', 'hunting_rifle', 'molotov', 'grenade', 'bazooka'];
+      for (const id of hero.quickBar) hero.ammo[id] = -1;
+      hero.weaponId = 'oil_barrel';
+      this.place(hero, BARREL_START);
+      for (const p of BARREL_LEVEL.barrels) addBarrel(this, this.pid++, '', p.x, p.y);
+      spill(this, BARREL_LEVEL.slick.x, this.waterLevel - 4, BARREL.slick, false, true)!.turns = 99;
+      this.ai = new BotController(this);
+      return;
     }
     this.chars = [...heroes, ...enemies];
     if (setup.practice) {
@@ -357,6 +386,7 @@ export class Battle {
     if (this.shotsThisTurn > 0 && id !== c.weaponId) return false; // finish the rifle's shots first
     const a = c.ammo[id];
     if (a === undefined || (a !== -1 && a <= 0)) return false;
+    if (this.weaponSpec(c)?.kind !== 'barrel') this.beforeBarrel = c.weaponId;
     c.weaponId = id;
     c.power = 0;
     this.sounds.push('click');
@@ -372,6 +402,7 @@ export class Battle {
     const spec = it.weapon;
     if (spec.kind === 'grapple') return this.useGrapple();
     if (this.phase !== 'aim' || this.turnFired || this.isFrozen(c)) return false;
+    if (spec.kind === 'barrel') return !!target && this.placeBarrel(c, target);
     if (c.rope) {
       if (c.rope.state !== 'attached') return false;
       if (ROPE.attackWhileHanging === 'endsRope') this.letGo(c);
@@ -411,6 +442,26 @@ export class Battle {
     }
     if (hanging && c.ammo.grapple) c.weaponId = 'grapple'; // the fire button is for the rope again, to get away
     return res;
+  }
+
+  /** A new id for something on the map. */
+  nextId(): number { return this.pid++; }
+
+  /** Oil barrel: a free action. The turn goes on with the weapon you had before. */
+  private placeBarrel(c: Character, at: { x: number; y: number }): boolean {
+    const ammo = c.ammo[c.weaponId] ?? 0;
+    if (c.rope || c.drill || ammo === 0) return false;
+    const spot = barrelSpot(this, c, at);
+    if (!spot.ok) { this.float(c.x, c.y - c.look.size * 2 - 30, spot.why, '#ffb0b0'); this.sounds.push('click'); return false; }
+    this.weaponEvents.push({ kind: 'throw', charId: c.id, weaponId: c.weaponId });
+    addBarrel(this, this.pid++, c.id, spot.x, spot.y);
+    this.placedThisTurn++;
+    if (ammo > 0) c.ammo[c.weaponId] = ammo - 1;
+    this.sounds.push('barrel_place');
+    this.particlesBurst(spot.x, spot.y + BARREL.size, 6, this.theme.dirt[0], 90, 'debris');
+    const usable = (id: string) => id !== c.weaponId && (c.ammo[id] === -1 || (c.ammo[id] ?? 0) > 0);
+    c.weaponId = usable(this.beforeBarrel) ? this.beforeBarrel : c.quickBar.find(usable) ?? 'bazooka';
+    return true;
   }
 
   /** Grappling hook: fire, or release if already out. Never ends the turn, works in retreat time too. */
@@ -498,7 +549,10 @@ export class Battle {
     this.particlesBurst(c.x, Math.min(c.y, this.waterLevel), 14, '#bfe8ff', 200, 'bubble');
     this.sounds.push('splash');
     c.hp = c.stats.maxHp; c.vx = 0; c.vy = 0; c.rope = undefined; c.spin = undefined; c.releasedAt = undefined; c.burnT = undefined; c.statuses = [];
-    this.place(c, ROPE_START);
+    if (this.setup.practice !== 'barrels') { this.place(c, ROPE_START); return; }
+    const dummy = this.chars.filter((o) => o.team === 'enemy').indexOf(c);
+    this.place(c, BARREL_LEVEL.dummies[dummy] ?? BARREL_START);
+    c.y -= 60; // drops in, so a hole there does not matter
   }
 
   private checkFlags(c: Character): void {
@@ -552,6 +606,7 @@ export class Battle {
             applyKnockback(o, kb.vx, Math.min(kb.vy, -spec.knockback * 0.45), passiveValue(o, 'knockback_resist'));
           }
         }
+        knockBarrels(this, c, cx, cy, c.look.size + 6, spec.knockback * BARREL.meleeKnock, c.aimAngle, weaponId);
         this.particlesBurst(cx, cy, 6, '#ffffff', 120, 'spark');
         return true;
       }
@@ -599,7 +654,7 @@ export class Battle {
         // Medkit: half of the missing health
         this.weaponEvents.push({ kind: 'use', charId: c.id, weaponId });
         this.heal(c, (spec.amount ?? 0.5) <= 1 ? Math.max(1, Math.round((c.stats.maxHp - c.hp) * (spec.amount ?? 0.5))) : spec.amount!);
-        c.statuses = c.statuses.filter((s) => s.id !== 'poison' && s.id !== 'burning');
+        c.statuses = c.statuses.filter((s) => s.id !== 'poison' && s.id !== 'burning' && s.id !== 'oiled');
         return true;
       case 'shield':
         this.weaponEvents.push({ kind: 'use', charId: c.id, weaponId });
@@ -607,6 +662,8 @@ export class Battle {
         this.float(c.x, c.y - 40, 'SHIELD', '#6fb8ff');
         this.sounds.push('shield');
         return true;
+      case 'barrel': // placed in fire(), before a weapon is used
+        return false;
       case 'grapple':
         return this.useGrapple();
       case 'hammer': {
@@ -622,6 +679,7 @@ export class Battle {
           this.damage(c, o, hammerDamage(o.hp), spec, { fixed: true });
           if (o.alive) this.bury(o);
         }
+        if (knockBarrels(this, c, cx, cy, c.look.size + 9, BARREL.hammerKnock, c.aimAngle, weaponId)) any = true;
         this.particlesBurst(cx, c.y - 4, 10, this.theme.dirt[0], 160, 'debris');
         this.shake = Math.max(this.shake, any ? 9 : 4);
         return true;
@@ -683,7 +741,15 @@ export class Battle {
   // ------------------------------------------------------------------ combat
   isFrozen(c: Character): boolean { return c.statuses.some((s) => s.id === 'frozen'); }
 
-  addStatus(c: Character, s: StatusEffect): void {
+  /** Burning oil: 10 damage a turn (BARREL.burnDamage). */
+  burnFromOil(c: Character, credit: boolean): void {
+    if (burnResist(c) >= 1) return;
+    this.addStatus(c, { id: 'burning', turns: 1, value: BARREL.burnDamage }, true);
+    c.oilBurn = credit ? 'player' : 'other';
+  }
+
+  addStatus(c: Character, s: StatusEffect, fromOil = false): void {
+    if (s.id === 'burning' && !fromOil && c.statuses.some((o) => o.id === 'oiled')) s = { ...s, value: Math.round(s.value * (1 + BARREL.oiledFire)) };
     if (s.id === 'poison' || s.id === 'burning') {
       const res = s.id === 'poison' ? poisonResist(c) : burnResist(c);
       if (res >= 1) { this.float(c.x, c.y - 44, 'IMMUNE', '#aaffaa'); return; }
@@ -784,7 +850,7 @@ export class Battle {
     if (this.setup.practice) { this.backToStart(c); return; }
     c.alive = false;
     c.hp = 0;
-    if (c.team !== 'player') this.stats.kills++;
+    if (c.team !== 'player') { this.stats.kills++; if (this.byBarrel || (why !== 'hp' && c.barrelBlown)) this.stats.barrelKills++; }
     if (this.boss && c.id === this.boss.charId) this.stats.bossKilled = true;
     if (why === 'water') { this.sounds.push('splash'); this.particlesBurst(c.x, this.waterLevel, 20, '#bfe8ff', 220, 'bubble'); this.float(c.x, this.waterLevel - 30, 'SPLASH KO!', '#bfe8ff', true); }
     else if (why === 'out') this.float(clamp(c.x, 40, this.width - 40), Math.min(c.y - 30, this.height - 60), 'OUT!', '#ffffff', true);
@@ -847,7 +913,8 @@ export class Battle {
       if (c.burnAcc >= 1) {
         c.burnAcc -= 1;
         const by = this.char(c.burnBy ?? '') ?? null;
-        const per = Math.max(1, Math.round(8 * (1 - burnResist(c))));
+        const oiled = c.statuses.some((s) => s.id === 'oiled') ? 1 + BARREL.oiledFire : 1;
+        const per = Math.max(1, Math.round(8 * oiled * (1 - burnResist(c))));
         this.damage(by, c, per, undefined, { fixed: true, noReflect: true, color: '#ff9a3a', element: 'fire' });
       }
       if (c.burnT <= 0) c.burnT = undefined;
@@ -892,15 +959,16 @@ export class Battle {
     if (d.t <= 0) { c.drill = undefined; c.fallStartY = c.y; }
   }
 
-  explode(owner: Character | undefined, x: number, y: number, p: { damage: number; radius: number; spec: WeaponSpec; isSub: boolean; /** what it was fired from, for the look of its bomblets */ weaponId?: string }): void {
+  explode(owner: Character | undefined, x: number, y: number, p: { damage: number; radius: number; spec: WeaponSpec; isSub: boolean; /** what it was fired from, for the look of its bomblets */ weaponId?: string; /** hole in the ground when it is not as big as the blast */ crater?: number; sound?: SoundEvent }): void {
     const { spec } = p;
     if (spec.gasOnly && spec.cloud) { this.gasBurst(owner, x, y, spec, p.isSub); return; }
     const r = Math.max(4, p.radius);
     if (p.radius > 0) {
-      this.terrain.carveCircle(x, y, r);
-      this.pushTerrain({ type: 'carve', x, y, r });
+      const hole = p.crater ?? r;
+      this.terrain.carveCircle(x, y, hole);
+      this.pushTerrain({ type: 'carve', x, y, r: hole });
     }
-    this.sounds.push(r > 30 ? 'boom' : 'small_boom');
+    this.sounds.push(p.sound ?? (r > 30 ? 'boom' : 'small_boom'));
     this.shake = Math.max(this.shake, Math.min(14, r / 4));
     this.particlesBurst(x, y, Math.round(r / 2.5), this.theme.dirt[0], r * 5, 'debris');
     for (const cr of this.crates) if (Math.hypot(cr.x - x, cr.y - 12 - y) < r + 14) { this.particlesBurst(cr.x, cr.y - 10, 14, '#a8743a', 200, 'debris'); this.float(cr.x, cr.y - 30, 'Crate destroyed', '#d8c0a0'); cr.dead = true; }
@@ -909,6 +977,7 @@ export class Battle {
     this.particlesBurst(x, y, Math.round(r / 5), '#e8e0d8', r * 1.5, 'smoke');
     // barrels and mines caught in the blast go off a moment later
     for (const h of this.hazards) if (!h.fuse && Math.hypot(h.x - x, h.y - 14 - y) < r + 14) h.fuse = 0.18;
+    blastBarrels(this, owner, x, y, r, spec);
     const hit = new Set<string>();
     for (const c of this.alive()) {
       const cy = c.y - c.look.size;
@@ -916,6 +985,7 @@ export class Battle {
       const reach = r + c.look.size;
       if (d > reach) continue;
       hit.add(c.id);
+      c.barrelBlown = this.byBarrel || undefined;
       const fall = 1 - 0.55 * clamp((d - c.look.size * 0.5) / r, 0, 1);
       this.damage(owner ?? null, c, p.damage * fall, spec);
       if (!c.alive) continue;
@@ -953,6 +1023,7 @@ export class Battle {
 
   // ------------------------------------------------------------------ turn flow
   private nextCharacter(): Character | undefined {
+    if (this.setup.practice === 'barrels' && !this.sparring) { this.lastTeam = 'player'; return this.hero(); }
     if (this.setup.coop) {
       // co-op round: every living hero in order (host, friend), then one enemy (the boss and its minions take turns)
       if (!this.roundQueue.length) {
@@ -1000,6 +1071,7 @@ export class Battle {
     this.turnFired = false;
     this.shotsThisTurn = 0;
     this.hooksThisTurn = 0;
+    this.placedThisTurn = 0;
     this.charging = false;
     const span = this.map?.wind;
     const windScale = this.setup.mode === 'boss' ? 0.9 : { easy: 0.5, medium: 0.75, hard: 1 }[this.setup.difficulty];
@@ -1028,11 +1100,17 @@ export class Battle {
       this.clouds = this.clouds.filter((cl) => cl.turns > 0);
     }
 
+    // burning oil ages once a round, on the first living player's turn
+    if (c === this.alive('player')[0]) ageOil(this);
+
     // statuses
     let skip = false;
     for (const s of c.statuses) {
       if ((s.id === 'poison' || s.id === 'burning') && c.alive) {
+        this.byBarrel = s.id === 'burning' && c.oilBurn === 'player';
         this.damage(null, c, s.value, undefined, { noCrit: true, color: s.id === 'poison' ? '#9bff3a' : '#ff9a3a', element: s.id === 'poison' ? 'poison' : 'fire' });
+        this.byBarrel = false;
+        if (s.id === 'burning' && s.turns <= 1) c.oilBurn = undefined;
       }
       if (s.id === 'frozen') { skip = true; this.float(c.x, c.y - 50, 'FROZEN', '#aaf0ff', true); }
       s.turns--;
@@ -1098,6 +1176,7 @@ export class Battle {
           if (Math.hypot(c.x - x, c.y - r - y) < r) return c.id;
         }
         for (const h of this.hazards) if (h.kind === 'barrel' && Math.hypot(h.x - x, h.y - 14 - y) < 14) return 'barrel';
+        if (barrelAt(this, x, y)) return 'barrel';
         return null;
       },
       charPos: (id) => { const c = this.char(id); return c && c.alive ? { x: c.x, y: c.y } : null; },
@@ -1149,6 +1228,7 @@ export class Battle {
         if (c.grounded) c.releasedAt = undefined;
         else if (this.clock - c.releasedAt < ROPE.noFallDamageTime) c.fallStartY = c.y;
       }
+      if (c.grounded && !ev.ko) c.barrelBlown = undefined;
       if (this.flags.length && c === cur) this.checkFlags(c);
       // backflip spin animation
       if (c.spin !== undefined) { c.spin += dt * (Math.PI * 2) / 0.62; if (c.spin >= Math.PI * 2 || c.grounded) c.spin = undefined; }
@@ -1170,6 +1250,7 @@ export class Battle {
     this.updateFires(dt);
     this.updateCrates(dt);
     this.updateHazards(dt);
+    updateBarrels(this, dt);
 
     // projectiles
     const w = this.world();
@@ -1183,7 +1264,8 @@ export class Battle {
       p.dead = true;
       if (hit.type === 'explode' && SHOWS_IMPACT.has(p.spec.kind)) this.weaponEvents.push({ kind: 'impact', x: hit.x, y: hit.y, weaponId: p.weaponId || p.art || '', blast: p.spec.gasOnly ? 60 : p.radius > 20 ? p.radius : undefined });
       if (hit.type === 'explode') this.explode(this.char(p.ownerId), hit.x, hit.y, { damage: p.damage * this.rangeMult(p, hit.x, hit.y), radius: p.radius, spec: p.spec, isSub: p.isSub, weaponId: p.weaponId });
-      else if (hit.type === 'water' && this.map?.waterLevel !== null) { this.sounds.push('splash'); this.particlesBurst(hit.x, hit.y, 8, '#cfefff', 150, 'bubble'); }
+      else if (hit.type === 'water' && (p.spec.fire || p.spec.status?.id === 'burning')) fireOnWater(this, hit.x);
+      if (hit.type === 'water' && this.map?.waterLevel !== null) { this.sounds.push('splash'); this.particlesBurst(hit.x, hit.y, 8, '#cfefff', 150, 'bubble'); }
     }
     this.projectiles = this.projectiles.filter((p) => !p.dead);
 
@@ -1224,7 +1306,7 @@ export class Battle {
   }
 
   allSettled(): boolean {
-    return !this.projectiles.length && this.alive().every((c) => c.grounded && !c.rope && !c.drill) && this.crates.every((c) => c.landed) && this.hazards.every((h) => !h.fuse && !h.vy);
+    return !this.projectiles.length && this.alive().every((c) => c.grounded && !c.rope && !c.drill) && this.crates.every((c) => c.landed) && this.hazards.every((h) => !h.fuse && !h.vy) && this.barrels.every((o) => o.rest && !o.fuse);
   }
 
   /** Damage is still landing (someone is burning or was just hit): the next turn waits for it. */
@@ -1381,6 +1463,7 @@ export class Battle {
   private pushTerrain(ev: TerrainEvent): void {
     this.terrainEvents.push(ev);
     this.terrainLog.push(ev);
+    groundChanged(this, ev);
     this.netOut?.terrain.push(ev);
   }
 
@@ -1399,6 +1482,7 @@ export class Battle {
   }
 
   private freshTerrain(): TerrainMask {
+    if (this.setup.practice === 'barrels') return barrelLevel(W, H);
     if (this.setup.practice) return ropeLevel(W, H);
     return mapTerrain(this.map!);
   }
@@ -1439,6 +1523,8 @@ export class Battle {
     for (const c of this.chars) parts.push(r(c.x), r(c.y), r(c.hp), c.alive ? 1 : 0, r(c.aimAngle));
     for (const p of this.projectiles) parts.push(r(p.x), r(p.y));
     for (const h of this.hazards) parts.push(r(h.x), r(h.y), r(h.fuse));
+    for (const o of this.barrels) parts.push(r(o.x), r(o.y), r(o.fuse));
+    for (const o of this.oils) parts.push(o.pts.length, o.turns, o.lit ? 1 : 0);
     let h = 0x811c9dc5;
     for (const v of parts) { h ^= v | 0; h = Math.imul(h, 16777619) >>> 0; }
     return h >>> 0;
