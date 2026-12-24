@@ -15,9 +15,10 @@ const LINE = 4, REACH = 8, CAP_REACH = 34, TILE = 200;
 const CAPS: Record<Exclude<CapStyle, 'none'>, { t: number; wave: number; len: number; light: RGB; dark: RGB; line: number }> = {
   snow: { t: 12, wave: 7, len: 30, light: [255, 255, 255], dark: [188, 212, 246], line: 2.4 },
   grass: { t: 10, wave: 8, len: 17, light: [156, 214, 92], dark: [82, 158, 72], line: 2.4 },
+  sand: { t: 13, wave: 5, len: 44, light: [255, 226, 150], dark: [236, 184, 104], line: 2.4 },
   stone: { t: 5, wave: 0, len: 1, light: [226, 233, 250], dark: [226, 233, 250], line: 1.6 },
 };
-const THEME_CAP: Record<string, CapStyle> = { snow: 'snow', castle: 'grass', sky: 'grass' };
+const THEME_CAP: Record<string, CapStyle> = { snow: 'snow', ice: 'snow', castle: 'grass', sky: 'grass', beach: 'sand', pass: 'grass', jungle: 'grass', skull: 'grass' };
 
 const images = new Map<string, Promise<HTMLImageElement | null>>();
 /** Load one of a map's pictures (each is loaded once). */

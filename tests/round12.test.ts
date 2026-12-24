@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { newProfile, sanitize } from '../src/rpg/profile';
-import { Battle, FLOOD_MAX, WATER_START } from '../src/game/battle';
+import { Battle, FLOOD_MAX } from '../src/game/battle';
 import { getItem } from '../src/data/items';
 import { PHYS } from '../src/physics/constants';
 import { computeStats } from '../src/rpg/progression';
@@ -92,9 +92,9 @@ describe('round 12: boss mechanics', () => {
   it('flood raises the water, up to a limit', () => {
     const { b } = bossFight('bogking');
     b.flood(40);
-    expect(b.waterLevel).toBe(WATER_START - 40);
+    expect(b.waterLevel).toBe(b.waterStart - 40);
     for (let i = 0; i < 10; i++) b.flood(40);
-    expect(b.waterLevel).toBe(WATER_START - FLOOD_MAX);
+    expect(b.waterLevel).toBe(b.waterStart - FLOOD_MAX);
   });
   it('gale brings strong wind', () => {
     const { b, hero } = bossFight('frost');
