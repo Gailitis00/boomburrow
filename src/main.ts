@@ -16,7 +16,7 @@ import { loadProfile, purgeExpired, saveProfile } from './rpg/profile';
 import { spendBattleToken } from './rpg/tokens';
 import { showLevelUp } from './ui/levelUp';
 import type { Profile } from './data/types';
-import { BARREL_TEST, ROPE_PRACTICE, type BattleSetup } from './game/battle';
+import { BACKFLIP_TEST, BARREL_TEST, ROPE_PRACTICE, type BattleSetup } from './game/battle';
 import { startLoop } from './core/loop';
 import { BattleView, type CoopLink } from './ui/battleView';
 import { renderHub } from './ui/hub';
@@ -92,6 +92,8 @@ showHub();
 if (import.meta.env.MODE === 'rope-test' || new URLSearchParams(location.search).has('rope')) startBattle(ROPE_PRACTICE);
 // `npm run build:barrel-test`: the same for the barrel test level
 if (import.meta.env.MODE === 'barrel-test' || new URLSearchParams(location.search).has('barrels')) startBattle(BARREL_TEST);
+// `npm run build:backflip-test`: the same for the backflip test level
+if (import.meta.env.MODE === 'backflip-test' || new URLSearchParams(location.search).has('backflip')) startBattle(BACKFLIP_TEST);
 mountTurnPhone();
 // the "turn your phone" notice covers the game, so the battle waits behind it (co-op keeps running: your friend is still playing)
 const waiting = () => heldUpright() && !battleIsCoop;

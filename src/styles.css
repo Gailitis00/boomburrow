@@ -367,3 +367,5 @@ details.admin summary { cursor: pointer; font-family: var(--serif); letter-spaci
 .rope-panel label.check { display: flex; align-items: center; }
 .rope-panel label.check input { width: auto; }
 .rope-panel .btn-row { margin: 0; gap: 6px; flex-wrap: wrap; }
+.rope-panel .btn-row + .btn-row { margin-top: 8px; }
+.rope-panel p { margin: 6px 0; }

@@ -12,6 +12,7 @@
     "build:results-test": "tsc --noEmit && vite build --mode results-test",
     "build:rope-test": "tsc --noEmit && vite build --mode rope-test",
     "build:barrel-test": "tsc --noEmit && vite build --mode barrel-test",
+    "build:backflip-test": "tsc --noEmit && vite build --mode backflip-test",
     "preview": "vite preview",
     "test": "vitest run",
     "typecheck": "tsc --noEmit"

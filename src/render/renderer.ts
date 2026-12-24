@@ -1,4 +1,5 @@
 /** Draws a Battle: parallax, terrain, water, entities, fx, preview, debug and canvas HUD. */
+import { BACKFLIP_SPOTS, FLOOR } from '../terrain/backflipLevel';
 import type { Battle } from '../game/battle';
 import type { Character } from '../data/types';
 import { Camera } from './camera';
@@ -111,6 +112,7 @@ export class BattleRenderer {
     this.oil.drawBarrels(g, b, this.time);
     for (const cr of b.crates) this.drawCrate(g, cr);
     for (const f of b.flags) this.drawFlag(g, f);
+    if (b.setup.practice === 'backflip') this.drawLedgeSigns(g);
     this.rope.drawBehind(g, b.chars);
     const cur = b.current();
     // whose turn it is goes on top, so a weapon in use never hides behind someone standing close
@@ -515,6 +517,13 @@ export class BattleRenderer {
     g.font = 'bold 13px system-ui'; g.textAlign = 'center'; g.lineWidth = 4; g.strokeStyle = 'rgba(20,12,22,0.75)'; g.fillStyle = '#fff';
     const text = c.rope?.state === 'attached' ? (b.canDrop(c) && b.canAim() ? 'Fire drops it · Jump lets go' : 'Fire or Jump lets go') : left ? 'Hooks this turn' : 'No hooks left this turn';
     g.strokeText(text, this.cam.viewW / 2, y - 20); g.fillText(text, this.cam.viewW / 2, y - 20);
+    g.restore();
+  }
+
+  /** Backflip test level: how high each ledge is. */
+  private drawLedgeSigns(g: CanvasRenderingContext2D) {
+    g.save(); g.textAlign = 'center'; g.lineJoin = 'round'; g.font = 'bold 15px system-ui, sans-serif'; g.strokeStyle = '#2a1a2e'; g.lineWidth = 4; g.fillStyle = '#ffffff';
+    for (const s of BACKFLIP_SPOTS) { g.strokeText(s.label, s.top.x, FLOOR + 24); g.fillText(s.label, s.top.x, FLOOR + 24); }
     g.restore();
   }
 

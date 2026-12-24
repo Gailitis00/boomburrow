@@ -6,7 +6,7 @@ import { synth } from '../audio/synth';
 import { controlsFor } from './battleView';
 import { ACTIONS, DEFAULT_KEYS, keyLabel, rebind, RESERVED, type Action } from '../data/keybinds';
 import { clear } from './dom';
-import { BARREL_TEST, ROPE_PRACTICE } from '../game/battle';
+import { BACKFLIP_TEST, BARREL_TEST, ROPE_PRACTICE } from '../game/battle';
 import { adminPanel } from './admin';
 
 export function openSettings(ctx: AppCtx): void {
@@ -19,6 +19,7 @@ export function openSettings(ctx: AppCtx): void {
     ),
     h('div', { class: 'btn-row' }, h('button', { class: 'btn green', onclick: () => { m.close(); ctx.startBattle(ROPE_PRACTICE); } }, 'Rope practice'), h('small', {}, 'Learn the grappling hook. No enemies, and it costs no token.')),
     h('div', { class: 'btn-row' }, h('button', { class: 'btn green', onclick: () => { m.close(); ctx.startBattle(BARREL_TEST); } }, 'Barrel test'), h('small', {}, 'Oil barrels with slopes, water and dummies. It costs no token.')),
+    h('div', { class: 'btn-row' }, h('button', { class: 'btn green', onclick: () => { m.close(); ctx.startBattle(BACKFLIP_TEST); } }, 'Backflip test'), h('small', {}, 'Ledges of different heights right behind you. It costs no token.')),
     h('h4', {}, 'Key bindings (click a key, then press the new one)'),
     keybinds(ctx),
     h('h4', {}, 'Controls'),

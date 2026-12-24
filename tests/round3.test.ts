@@ -4,7 +4,7 @@ import { achievementView, buyRace, claimAchievement, raceState, setRace } from '
 import { computeStats } from '../src/rpg/progression';
 import { createHero } from '../src/game/factory';
 import { TerrainMask } from '../src/terrain/mask';
-import { climbStep, jump, startClimb, stepCharacter, walk } from '../src/physics/character';
+import { climbStep, startClimb, stepCharacter, walk } from '../src/physics/character';
 import { PHYS } from '../src/physics/constants';
 import { DEFAULT_KEYS, rebind, sanitizeKeys } from '../src/data/keybinds';
 import { RACES } from '../src/data/races';
@@ -107,18 +107,6 @@ describe('races', () => {
     const x0 = c.x;
     for (let i = 0; i < 120 * 3; i++) { b.move(1, PHYS.DT); b.update(PHYS.DT); }
     expect(c.x).toBeGreaterThan(x0 + 60);
-  });
-});
-
-describe('backflip', () => {
-  it('goes further back than before and spins', () => {
-    const m = flat();
-    const c = createHero(newProfile()); c.x = 1000; c.y = 800; c.grounded = true; c.facing = 1;
-    jump(c, true, 0);
-    expect(c.spin).toBe(0);
-    let air = 0;
-    while (!c.grounded && air < 5) { stepCharacter(c, m, PHYS.DT, 2000); air += PHYS.DT; }
-    expect(1000 - c.x).toBeGreaterThan(70); // old backflip travelled ~35px
   });
 });
 

@@ -6,6 +6,7 @@ import type { Character } from '../data/types';
 import type { TerrainMask } from '../terrain/mask';
 import { getSurfaceNormal } from '../terrain/collision';
 import { PHYS } from './constants';
+import { JUMP } from './jumpSettings';
 import { worldAngle } from './ballistics';
 
 export interface CharEvents {
@@ -162,7 +163,7 @@ function wallBeside(c: Character, t: TerrainMask): boolean {
   return false;
 }
 
-/** Jump forward, or backflip: higher and further backwards, with a full spin (drawn by the renderer). */
+/** Jump forward and low, or backflip: high and only a little backwards, with a full spin (drawn by the renderer). */
 export function jump(c: Character, back: boolean, jumpBonus: number): void {
   if (!c.grounded || !c.alive) return;
   const k = 1 + jumpBonus;
@@ -171,9 +172,87 @@ export function jump(c: Character, back: boolean, jumpBonus: number): void {
   c.cling = undefined;
   c.fallStartY = c.y;
   c.y -= 2;
-  if (back) { c.vx = -c.facing * PHYS.JUMP_VX * 0.9; c.vy = PHYS.JUMP_VY * 1.38 * k; c.spin = 0; }
+  c.flip = undefined;
+  if (back) {
+    c.vx = -c.facing * JUMP.backflipBackSpeed; c.vy = -JUMP.backflipUpSpeed * k; c.spin = 0;
+    if (!wasClinging) c.flip = { dir: c.facing === 1 ? -1 : 1, t: 0, steer: 0 };
+  }
   else { c.vx = c.facing * PHYS.JUMP_VX; c.vy = PHYS.JUMP_VY * k; }
   if (wasClinging) c.vx = -c.facing * PHYS.JUMP_VX * 0.85; // kick off the wall
+}
+
+/** What is left of the flight of a backflip, in seconds, if nothing changes. */
+function flipTimeLeft(c: Character, t: TerrainMask, waterLevel: number): number {
+  const ghost: Character = { ...c, flip: { ...c.flip!, steer: 0 } };
+  let time = 0;
+  while (time < 2 && !ghost.grounded && !stepCharacter(ghost, t, PHYS.DT, waterLevel).ko) time += PHYS.DT;
+  return time;
+}
+
+/** Upright again this long before the feet touch the ground, seconds. */
+const UPRIGHT = 0.05;
+
+/** Turn the backflip so that the full circle ends right before the landing, on a high ledge as well as on the floor. */
+export function stepSpin(c: Character, t: TerrainMask, waterLevel: number, dt: number): void {
+  if (c.spin === undefined) return;
+  let left = 0.62 * (1 - c.spin / (Math.PI * 2)); // let go of a rope, or knocked off its path: a quick turn
+  if (c.flip && !c.grounded) {
+    // a fall into a deep hole does not slow the turn down for ever
+    const longest = (2 * JUMP.backflipUpSpeed) / PHYS.CHAR_GRAVITY * 1.25;
+    left = Math.min(flipTimeLeft(c, t, waterLevel), longest - c.flip.t) - UPRIGHT;
+  }
+  c.spin += ((Math.PI * 2 - c.spin) * dt) / Math.max(dt, left);
+  if (c.spin >= Math.PI * 2 - 1e-6 || c.grounded) c.spin = undefined;
+}
+
+/** Standing height at (x, y): a few px up out of the ground. */
+function groundTop(t: TerrainMask, x: number, y: number): number {
+  let guard = 0;
+  while (t.isSolid(x, y - 1) && guard++ < 12) y--;
+  return y;
+}
+
+/** Came down just beside a ledge, with a foot on its edge: the place to stand on it. */
+function ledgeUnderFoot(c: Character, t: TerrainMask, y: number): { x: number; y: number } | null {
+  const r = c.look.size, reach = Math.floor(r * 0.7);
+  for (let k = 0; k <= 16; k += 2) if (t.isSolid(c.x, y + k)) return null; // a slope or the floor: just land on that
+  for (const side of [c.flip!.dir, -c.flip!.dir]) {
+    if (!t.isSolid(c.x + side * reach, y) || t.isSolid(c.x + side * reach, y - 4)) continue;
+    let k = 1;
+    while (k < reach && !t.isSolid(c.x + side * k, y)) k++;
+    const x = c.x + side * (k + 3), top = groundTop(t, x, y);
+    if (t.isSolid(x, y) && !bodyBlocked(t, x, top, r)) return { x, y: top };
+  }
+  return null;
+}
+
+/**
+ * One tick of a backflip: up and over, drifting backwards at a steady speed. A wall behind only holds the character
+ * until it is above the edge; then the drift goes on, which is what carries it onto the ledge.
+ */
+function stepFlip(c: Character, t: TerrainMask, dt: number, ev: CharEvents): void {
+  const f = c.flip!, r = c.look.size;
+  f.t += dt;
+  c.vy += PHYS.CHAR_GRAVITY * dt;
+  c.vx = f.dir * JUMP.backflipBackSpeed * (1 + f.dir * f.steer * JUMP.backflipAirControl);
+  f.steer = 0;
+  const dx = c.vx * dt, dy = c.vy * dt, steps = Math.max(1, Math.ceil(Math.hypot(dx, dy) / 2));
+  for (let i = 0; i < steps; i++) {
+    const nx = c.x + dx / steps;
+    if (!bodyBlocked(t, nx + f.dir * r * 0.7, c.y, r) && !bodyBlocked(t, nx, c.y, r)) c.x = nx;
+    const ny = c.y + dy / steps;
+    if (dy < 0) {
+      if (t.isSolid(c.x, ny - r * 2)) { c.vy = 0; break; } // hit the ceiling: from here on it falls
+      c.y = ny;
+      continue;
+    }
+    const spot = t.isSolid(c.x, ny) ? { x: c.x, y: groundTop(t, c.x, ny) } : ledgeUnderFoot(c, t, ny);
+    if (!spot) { c.y = ny; continue; }
+    c.x = spot.x; c.y = spot.y;
+    c.grounded = true; c.vx = 0; c.vy = 0; c.flip = undefined;
+    ev.landed = { fall: c.y - c.fallStartY };
+    return;
+  }
 }
 
 export function applyKnockback(c: Character, vx: number, vy: number, resist: number): void {
@@ -181,6 +260,7 @@ export function applyKnockback(c: Character, vx: number, vy: number, resist: num
   if (!Number.isFinite(vx) || !Number.isFinite(vy)) return;
   const kx = vx * k, ky = vy * k;
   if (Math.hypot(kx, ky) < 20) return;
+  c.flip = undefined;
   c.climb = undefined; // a real hit knocks a climber off the wall
   if (c.grounded) c.fallStartY = c.y;
   c.grounded = false;
@@ -201,6 +281,7 @@ export function stepCharacter(c: Character, t: TerrainMask, dt: number, waterLev
   // jetpack thrust (2 = straight up, -1/1 = up + sideways)
   if (thrust && c.jetFuel > 0) {
     c.jetFuel = Math.max(0, c.jetFuel - dt);
+    c.flip = undefined;
     if (c.grounded) { c.grounded = false; c.y -= 2; c.fallStartY = c.y; }
     c.vy -= PHYS.JETPACK_THRUST * dt;
     if (thrust !== 2) { c.vx += thrust * 500 * dt; c.facing = thrust; }
@@ -238,6 +319,11 @@ export function stepCharacter(c: Character, t: TerrainMask, dt: number, waterLev
   }
 
   // airborne
+  if (c.flip) {
+    stepFlip(c, t, dt, ev);
+    if (!c.grounded) c.fallStartY = Math.min(c.fallStartY, c.y);
+    return checkBounds(c, t, waterLevel, ev);
+  }
   c.vy += PHYS.CHAR_GRAVITY * dt;
   c.vx *= 1 - 0.4 * dt;
   const dx = c.vx * dt, dy = c.vy * dt;

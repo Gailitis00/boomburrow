@@ -1,6 +1,8 @@
-/** The panels of the practice levels: sliders for the numbers of the grappling hook and of the oil barrel. */
+/** The panels of the practice levels: sliders for the numbers of the grappling hook, the oil barrel and the backflip. */
 import { ROPE, ROPE_DEFAULTS, resetRope, type RopeSettings } from '../physics/ropeSettings';
 import { BARREL, BARREL_DEFAULTS, resetBarrel, type BarrelSettings } from '../physics/barrelSettings';
+import { JUMP, JUMP_DEFAULTS, resetJump, type JumpSettings } from '../physics/jumpSettings';
+import { BACKFLIP_SPOTS } from '../terrain/backflipLevel';
 import type { Battle } from '../game/battle';
 import { h, toast } from './dom';
 
@@ -36,6 +38,12 @@ const BARREL_SLIDERS: Slider<keyof BarrelSettings>[] = [
   ['friction', 'Ground friction', 0, 1000, 10, String],
 ];
 
+const FLIP_SLIDERS: Slider<keyof JumpSettings>[] = [
+  ['backflipUpSpeed', 'Up speed', 260, 600, 5, (v) => `${v} (${Math.round((v * v) / 1800)} px high)`],
+  ['backflipBackSpeed', 'Back speed', 0, 200, 1, String],
+  ['backflipAirControl', 'Air control', 0, 1, 0.05, (v) => `${Math.round(v * 100)}%`],
+];
+
 const btn = (label: string, fn: () => void, cls = '') => h('button', { class: `btn small ${cls}`, onclick: (e: Event) => { (e.currentTarget as HTMLElement).blur(); fn(); } }, label);
 
 /** A slider for one setting; `redraw` collects what to refresh when the defaults come back. */
@@ -65,6 +73,18 @@ export function barrelPanel(b: Battle, restart: () => void, leave: () => void): 
       ...BARREL_SLIDERS.map((s) => slider(BARREL, s, rows)),
       h('div', { class: 'btn-row' }, btn('Copy changes', () => void copyChanges(BARREL, BARREL_DEFAULTS)), btn('Defaults', () => { resetBarrel(); for (const r of rows) r(); }))),
     h('label', { class: 'check' }, spar, 'Dummies fight back'),
+    h('div', { class: 'btn-row' }, btn('Restart level', restart), btn('Leave', leave, 'red')));
+}
+
+export function backflipPanel(b: Battle, restart: () => void, leave: () => void): HTMLElement {
+  const rows: (() => void)[] = [];
+  return h('div', { class: 'rope-panel' },
+    h('details', { open: true },
+      h('summary', {}, 'Tune the backflip'),
+      ...FLIP_SLIDERS.map((s) => slider(JUMP, s, rows)),
+      h('div', { class: 'btn-row' }, btn('Copy changes', () => void copyChanges(JUMP, JUMP_DEFAULTS)), btn('Defaults', () => { resetJump(); for (const r of rows) r(); }))),
+    h('p', {}, 'Ledge behind you, in character heights:'),
+    h('div', { class: 'btn-row' }, ...BACKFLIP_SPOTS.map((s, i) => btn(s.label, () => b.toSpot(i), 'green'))),
     h('div', { class: 'btn-row' }, btn('Restart level', restart), btn('Leave', leave, 'red')));
 }
 

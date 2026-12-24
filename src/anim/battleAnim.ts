@@ -3,7 +3,7 @@
  * how much HP they have) and never changes them, so the fight itself, the AI and online co-op are not affected.
  */
 import type { Character } from '../data/types';
-import { LOW_HP, cancelAction, createCharacter, inAir, land, playHit, playIdle, playWalk, poseOf, setLowHp, takeOff, updateCharacter } from './characterAnim';
+import { LOW_HP, cancelAction, createCharacter, followFlip, inAir, land, playHit, playIdle, playWalk, poseOf, setLowHp, takeOff, updateCharacter } from './characterAnim';
 import type { AnimatedCharacter, Pose } from './characterAnim';
 import { drawCharacterEffects, rigReady } from './characterRig';
 import { SVG_R } from '../render/svgCritters';
@@ -60,6 +60,8 @@ export class BattleAnimator {
       const solid = c.grounded && !a.hit && c.statuses.some((q) => q.id === 'frozen');
       // flying, gliding and hanging at the top of a long flight look calm, not like a leap
       updateCharacter(a, solid ? 0 : dt, !flipping && s.air > 0.7 && Math.abs(c.vy) < 130);
+      // the tuck and the reach for the ground keep time with the turn, however long the flight is
+      if (c.flip && c.spin !== undefined) followFlip(a, c.spin / (Math.PI * 2));
       Object.assign(s, { x: c.x, y: c.y, hp: c.hp, grounded: c.grounded, flipping });
     }
   }
