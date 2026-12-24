@@ -1,6 +1,6 @@
 /** Everything the victory and defeat screens show, worked out from the finished battle and its payout. */
 import type { Battle } from '../game/battle';
-import type { BonusCard, Payout } from './rewards';
+import type { Payout } from './rewards';
 
 export interface StarGoal { earned: boolean; label: string }
 export interface MatchResult {
@@ -8,7 +8,6 @@ export interface MatchResult {
   coins: number;
   xp: number;
   stars: StarGoal[];
-  cards: BonusCard[];
   gems: number;
   materials: Record<string, number>;
   /** a mask lent for some hours, and one that is kept */
@@ -35,7 +34,7 @@ export function starGoals(b: Battle): StarGoal[] {
 
 export function matchResult(b: Battle, pay: Payout): MatchResult {
   return {
-    win: pay.win, coins: pay.coins, xp: pay.xp, stars: starGoals(b), cards: pay.cards, gems: pay.gems, materials: pay.materials,
+    win: pay.win, coins: pay.coins, xp: pay.xp, stars: starGoals(b), gems: pay.gems, materials: pay.materials,
     mask: pay.mask ? { id: pay.mask, hours: pay.maskHours } : null, exclusive: pay.exclusive ?? null,
   };
 }

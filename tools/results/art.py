@@ -3,7 +3,7 @@
     python3 tools/results/art.py
 
 Light from the top-left, flat cel shading, #2a1a2e outlines. The window is 640 x 430, the size of the old one."""
-import math, os
+import math, os, random
 
 OUT = os.path.join(os.path.dirname(__file__), '../../src/assets/results')
 INK = '#2a1a2e'
@@ -40,14 +40,46 @@ def star(cx, cy, R, r, k=5, turn=-90, soft=0):
 def nail(x, y): return G(S('nail', ell(0, 0, 6.5), '#ffd052', [('M1 -9H9V9H-7Q4 6 1 -9Z', '#c9782c')], 4) + P(ell(-2.2, -2.4, 1.7), '#fff', None), f'translate({x} {y})')
 
 
+def parchment():
+    """Old map paper, in flat shapes: a browned ragged edge, stains, folds, fibres and specks."""
+    rnd = random.Random(12)
+    r = lambda a, b: rnd.uniform(a, b)
+    def blob(x, y, a, b, k=11, rough=.2):
+        pts = [(x + math.cos(i * math.tau / k) * a * r(1 - rough, 1 + rough), y + math.sin(i * math.tau / k) * b * r(1 - rough, 1 + rough)) for i in range(k)]
+        mid = [((p[0] + q[0]) / 2, (p[1] + q[1]) / 2) for p, q in zip(pts, pts[1:] + pts[:1])]
+        return f'M{mid[-1][0]:.0f} {mid[-1][1]:.0f}' + ''.join(f'Q{p[0]:.0f} {p[1]:.0f} {m[0]:.0f} {m[1]:.0f}' for p, m in zip(pts, mid)) + 'Z'
+    def edge(depth, wild):
+        # the paper's middle, with a wavy border `depth` from the frame
+        box, pts = (21 + depth, 20 + depth, 619 - depth, 410 - depth), []
+        for (x0, y0), (x1, y1) in (((0, 1), (2, 1)), ((2, 1), (2, 3)), ((2, 3), (0, 3)), ((0, 3), (0, 1))):
+            ax, ay, bx, by = box[x0], box[y0], box[x1], box[y1]; k = round(math.hypot(bx - ax, by - ay) / 34)
+            pts += [(ax + (bx - ax) * i / k + r(-wild, wild), ay + (by - ay) * i / k + r(-wild, wild)) for i in range(k)]
+        mid = [((p[0] + q[0]) / 2, (p[1] + q[1]) / 2) for p, q in zip(pts, pts[1:] + pts[:1])]
+        return f'M{mid[-1][0]:.0f} {mid[-1][1]:.0f}' + ''.join(f'Q{p[0]:.0f} {p[1]:.0f} {m[0]:.0f} {m[1]:.0f}' for p, m in zip(pts, mid)) + 'Z'
+    out = [('M0 0H640V430H0Z', '#c4935a'), (edge(7, 4), '#d9b074'), (edge(17, 6), '#edd29a')]
+    # lighter worn middle and darker stains
+    out += [(blob(300, 205, 235, 135, 17, .13), '#f3deae')]
+    out += [(blob(*s), '#e2c085') for s in ((112, 118, 52, 34), (520, 300, 62, 40), (470, 96, 40, 22), (150, 330, 58, 26), (330, 268, 44, 20))]
+    out += [(blob(*s), '#d6b074') for s in ((104, 112, 24, 14), (532, 308, 28, 17), (146, 334, 22, 10))]
+    # folds: a dark line with a light one beside it
+    for d, m in (('M214 14L210 120L216 230L211 420', 'translate(3 1)'), ('M428 14L432 140L426 260L430 420', 'translate(3 1)'), ('M14 214L160 210L320 216L480 211L626 215', 'translate(0 3)')):
+        out += [G(L(d, '#fbedc6', 3), m), L(d, '#cfa669', 2.5)]
+    # fibres and specks
+    line = lambda x, y, w, b: f'M{x:.0f} {y:.0f}q{w/2:.0f} {b:.0f} {w:.0f} {b*.3:.0f}'
+    out.append(L(''.join(line(r(30, 580), r(30, 395), r(14, 38), r(-5, 5)) for _ in range(46)), '#d8b578', 2.2))
+    out.append(L(''.join(line(r(30, 580), r(30, 395), r(12, 30), r(-4, 4)) for _ in range(26)), '#fbedc6', 2.2))
+    out.append(P(''.join(ell(round(r(32, 608)), round(r(32, 398)), round(r(1.4, 3.4), 1)) for _ in range(44)), '#c4935a', None))
+    # light on the top and left edge
+    return out + [L('M27 392V32Q27 26 34 26H590', '#f7e2b0', 4)]
+
+
 def window():
     outer = 'M20 4L618 3Q636 3 636 20L635 206L637 236L636 408Q636 426 619 426L22 427Q4 427 4 410L5 250L3 214L4 22Q4 4 20 4Z'
     paper = 'M32 21L608 20Q619 20 619 31L618 398Q618 409 607 409L33 410Q22 410 22 399L21 32Q21 21 32 21Z'
     wood = [('M0 0H640V10H0Z', '#a8683f'), ('M0 0H11V430H0Z', '#9a5c3a'), ('M0 416H640V430H0Z', '#46232f'), ('M628 0H640V430H628Z', '#4e2833'),
             L('M60 14H190M430 15H560M12 120V214M631 150V250M150 420H300M400 421H470', '#552d33', 3)]
-    marks = [('M0 398H640V430H0Z', '#dcc08c'), ('M607 0H640V430H607Z', '#e9d3a2'), L('M27 392V32Q27 26 34 26H590', '#fffaf0', 6),
-             L('M36 372L52 380M590 60L602 54M40 60L46 48', '#e6cf9f', 4)]
-    body = S('win', outer, '#7a4632', wood, 7) + S('win', paper, '#fbf0d6', marks, 5)
+    marks = parchment()
+    body = S('win', outer, '#7a4632', wood, 7) + S('win', paper, '#edd29a', marks, 5)
     # gold corners
     c = 'M4 40V22Q4 4 22 4H42Q48 4 47 11Q45 21 36 23Q24 25 23 37Q21 46 12 47Q4 47 4 40Z'
     corner = lambda t, lo: G(S('win', c, '#ffd052', [(lo, '#d98a2c'), L('M12 36V24Q12 12 24 12H36', '#fff3b0', 4) if t == '' else ''], 5), t)
@@ -85,16 +117,6 @@ def stars():
     save('star-empty', '0 0 100 100', 'Star not earned', S('empty', d, '#cdb58a', [('M0 0H100V30L60 34L48 14L36 36L0 44Z', '#a98f6c')], 6))
 
 
-def cards():
-    d = 'M12 4L62 3Q70 3 70 12L71 82Q71 91 62 91L11 92Q3 92 3 83L3 13Q3 4 12 4Z'
-    back = [('M0 80H80V100H0Z', '#6b1c3c'), ('M61 0H80V100H61Z', '#9c2640'), L('M9 78V16Q9 10 16 10H52', '#ff8f7a', 4),
-            P('M37 17L58 47L37 78L16 47Z', '#ffd052', INK, 4), P('M37 17L58 47L37 78L38 48Z', '#d98a2c', None), P('M37 17L58 47L37 78L16 47Z', 'none', INK, 4)]
-    mark = lambda c, w: L('M31 41Q31 35 37 35Q44 35 44 41Q44 45 38 48V52M38 60V60.1', c, w)
-    save('card-back', '0 0 74 95', 'Face-down card', S('back', d, '#d9383a', back, 6) + mark(INK, 10) + mark('#fff8e2', 5))
-    front = [('M0 82H80V100H0Z', '#dcc08c'), ('M63 0H80V100H63Z', '#ecd8ae'), L('M9 78V16Q9 10 16 10H56', '#ffffff', 4)]
-    save('card-front', '0 0 74 95', 'Open card', S('front', d, '#fbf0d6', front, 6))
-
-
 def rays():
     # rays: two tones of wedge around the middle, faded out by the page
     k = 14; wedge = lambda a, half, r: f'M0 0L{math.cos(a-half)*r:.0f} {math.sin(a-half)*r:.0f}L{math.cos(a+half)*r:.0f} {math.sin(a+half)*r:.0f}Z'
@@ -105,4 +127,4 @@ os.makedirs(OUT, exist_ok=True)
 window()
 banner('victory', 'VICTORY!', dict(b='#e23b3b', mid='#c42c3c', lo='#a32040', hi='#ff8f7a', tail='#b82a3e', fold='#6b1636', gold='#ffd052', goldlo='#d98a2c', text='#fff8e2', size=60, y=86))
 banner('defeat', 'DEFEAT', dict(b='#7f93b2', mid='#6c7f9f', lo='#566488', hi='#c3d3e6', tail='#647696', fold='#3b4163', gold='#c9d2e2', goldlo='#8c97b4', text='#f3f6fb', size=60, y=86))
-stars(); cards(); rays()
+stars(); rays()

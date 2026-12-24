@@ -1,10 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { Battle } from '../src/game/battle';
 import { newProfile, migrate } from '../src/rpg/profile';
-import { CARD_ODDS, dealCards, settleBattle, takeCard } from '../src/rpg/rewards';
+import { settleBattle } from '../src/rpg/rewards';
 import { matchResult, starGoals } from '../src/rpg/matchResult';
 import { Timeline, linear, outBack } from '../src/anim/timeline';
-import { getItem } from '../src/data/items';
 
 const DAY = 24 * 3600_000, NOON = new Date(2026, 11, 24, 12).getTime();
 function over(result: 'win' | 'lose', p = newProfile(), stats: Partial<Battle['stats']> = {}, bots = 2) {
@@ -36,27 +35,6 @@ describe('win bonuses', () => {
   });
 });
 
-describe('bonus cards', () => {
-  it('hold coins, materials, or rarely a mask the player does not own', () => {
-    const p = newProfile(); let masks = 0;
-    let seed = 1; const rand = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
-    for (let i = 0; i < 1000; i++) for (const c of dealCards(p, 300, rand)) {
-      if (c.kind === 'coins') expect(c.coins).toBeGreaterThanOrEqual(20);
-      else expect(getItem(c.id)!.category).toBe(c.kind);
-      if (c.kind === 'mask') masks++;
-    }
-    expect(masks / 3000).toBeGreaterThan(CARD_ODDS.mask / 2); expect(masks / 3000).toBeLessThan(CARD_ODDS.mask * 1.6);
-  });
-  it('only the picked one is paid, and a lent mask never replaces an owned one', () => {
-    const p = newProfile(), coins = p.coins;
-    takeCard(p, { kind: 'coins', coins: 45 }); expect(p.coins).toBe(coins + 45);
-    takeCard(p, { kind: 'material', id: 'core', count: 2 }); expect(p.materials.core).toBe(2);
-    takeCard(p, { kind: 'mask', id: 'panama' }, NOON); expect(p.inventory.panama.expiresAt).toBe(NOON + DAY);
-    p.inventory.gas_mask = { itemId: 'gas_mask' };
-    takeCard(p, { kind: 'mask', id: 'gas_mask' }, NOON); expect(p.inventory.gas_mask.expiresAt).toBeUndefined();
-  });
-});
-
 describe('match result', () => {
   it('stars: won, little damage, and a trick shot or a big one', () => {
     const earned = (s: Partial<Battle['stats']>, r: 'win' | 'lose' = 'win') => starGoals(over(r, undefined, s)).map((q) => q.earned);
@@ -69,7 +47,6 @@ describe('match result', () => {
     const p = newProfile(), b = over('win', p, { damageDealt: 300 }); b.loot = { scrap: 2 };
     const pay = settleBattle(p, b), r = matchResult(b, pay);
     expect([r.coins, r.xp, r.materials]).toEqual([pay.coins, pay.xp, { scrap: 2 }]);
-    expect(r.cards).toHaveLength(3);
   });
 });
 

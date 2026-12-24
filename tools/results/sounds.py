@@ -49,8 +49,6 @@ SOUNDS = {
     'coin-tick': mix((0, .7, tone(1450, .09, 45, a=.001, parts=((1, 1), (2.4, .5)))), (0, .15, noise(.02, 3000, 9000, 120))),
     'xp-tick': mix((0, .7, tone(740, .09, 40, a=.001, parts=((1, 1), (2, .5), (3, .2))))),
     'loot': mix((0, .7, tone(520, .12, 26, parts=WOOD)), (.02, .25, tone(E2, .2, 18))),
-    'card-deal': mix((0, .8, noise(.09, 1200, 7000, 30)), (.02, .3, tone(300, .08, 40))),
-    'card-flip': mix((0, .7, whoosh(.16, 1200, 7000)), *[(.14 + i * .06, .4, tone(f, .5, 7, parts=BELL)) for i, f in enumerate((C2, E2, G2))]),
     'buttons': mix((0, .6, tone(C, .25, 11, parts=BELL)), (.07, .6, tone(G, .4, 9, parts=BELL))),
     'defeat-drop': mix((0, .3, whoosh(.4, 200, 1400)), (.28, .7, tone(150, .4, 10, to=75)), *[(.2 + i * .17, .35, tone(f, .35, 7, a=.02, parts=((1, 1), (2, .3), (3, .1)))) for i, f in enumerate((392, 349, 294))]),
     'dizzy': mix(*[(i * .13, .5 - i * .06, tone(f, .3, 9, a=.01, parts=((1, 1), (3, .2)), to=f * .82)) for i, f in enumerate((980, 860, 930, 800))]),

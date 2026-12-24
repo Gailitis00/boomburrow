@@ -20,7 +20,7 @@ describe('round 4', () => {
     const out = settleBattle(p, b);
     const full = arenaReward('medium', 2);
     expect(out.coins).toBe(Math.round(full.coins * CONSOLATION.min)); expect(out.xp).toBe(Math.round(full.xp * CONSOLATION.min)); expect(out.gems).toBe(0);
-    expect(p.coins).toBe(before.coins + out.coins); expect(p.xp).toBe(before.xp + out.xp); expect(p.materials.scrap ?? 0).toBe(0); expect(out.cards).toEqual([]);
+    expect(p.coins).toBe(before.coins + out.coins); expect(p.xp).toBe(before.xp + out.xp); expect(p.materials.scrap ?? 0).toBe(0);
     const w = new Battle({ mode: 'arena', seed: 9, difficulty: 'medium', bots: 2 }, p);
     w.result = 'win';
     expect(settleBattle(p, w).coins).toBeGreaterThanOrEqual(arenaReward('medium', 2).coins);

@@ -4,9 +4,7 @@
  * The rewards play as one sequence (anim/timeline.ts): a tap anywhere jumps to its end.
  */
 import type { CharacterLook } from '../data/types';
-import type { BonusCard } from '../rpg/rewards';
 import type { MatchResult } from '../rpg/matchResult';
-import { CARD_MASK_HOURS } from '../rpg/rewards';
 import { getItem } from '../data/items';
 import { Timeline, inOutSine, inQuad, linear, outBack, outCubic, part } from '../anim/timeline';
 import { PIVOT } from '../anim/characterAnim';
@@ -24,8 +22,6 @@ import bannerDefeat from '../assets/results/banner-defeat.svg?raw';
 import raysUrl from '../assets/results/rays.svg?url';
 import starUrl from '../assets/results/star.svg?url';
 import noStarUrl from '../assets/results/star-empty.svg?url';
-import backUrl from '../assets/results/card-back.svg?url';
-import frontUrl from '../assets/results/card-front.svg?url';
 
 /** The window, and how far the character and ribbon reach above it (less on a phone held sideways). */
 export const WINDOW = { w: 640, h: 430 };
@@ -33,6 +29,8 @@ const ABOVE = 270, ABOVE_LOW = 150, LOW_SCREEN = 620;
 /** The canvases, in window units: the character's, and the one for confetti and flying coins. */
 const HERO = { x: 80, y: -300, w: 480, h: 370, feet: -40, scale: 0.8 };
 const FX = { x: -200, y: -300, w: 1040, h: 790 };
+/** more rewards than this take two rows */
+const ONE_ROW = 5;
 const INK = '#2a1a2e';
 /** pixels per window unit on the canvases */
 const SHARP = () => Math.min(3, Math.max(1, window.devicePixelRatio || 1));
@@ -47,8 +45,6 @@ export interface ResultsOptions {
   weaponId: string;
   /** offer a rematch (not in co-op, and not without a token) */
   rematch: boolean;
-  /** the player's card: add it to the profile */
-  onCard: (card: BonusCard) => void;
   onExit: (rematch: boolean) => void;
   /** false: nothing moves until frame() is called (for pictures and tests) */
   clock?: boolean;
@@ -60,9 +56,6 @@ interface Flight { at: number; secs: number; from: { x: number; y: number }; to:
 export function showResults(o: ResultsOptions): ResultsView {
   const r = o.result, calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const main = new Timeline();
-  /** short animations beside the main one (a card turning) */
-  let side: Timeline[] = [];
-  const beside = (): Timeline => { const t = new Timeline(); side.push(t); return t; };
   let time = 0;
   const flights: Flight[] = [];
   preloadResultSounds();
@@ -88,39 +81,37 @@ export function showResults(o: ResultsOptions): ResultsView {
   /** A thing is stamped on from above: big first, then flat on the paper. */
   const stampOn = (el: HTMLElement, at: number, tilt: number) => main.add(at, 0.24, linear, (u) => { el.style.opacity = String(Math.min(1, u * 4)); scale(el, 1 + 1.3 * (1 - outBack(u)), `rotate(${tilt}deg)`); });
 
-  // the rewards stand in one row: coins, XP, then what else was won
-  interface Tile { el: HTMLElement; wish: number; fixed: boolean }
+  // the rewards stand in the middle: coins, XP, then what else was won
+  interface Tile { el: HTMLElement; wish: number }
   const tiles: Tile[] = [];
-  const ROW = r.win ? { y: 140, h: 86, gap: 9 } : { y: 146, h: 118, gap: 18 };
-  const tile = (cls: string, pic: HTMLElement, value: string, label: string, wish: number, fixed = false) => {
+  const tile = (cls: string, pic: HTMLElement, value: string, label: string, wish: number) => {
     const number = h('b', {}, value), el = h('div', { class: `rs-tile ${cls}`, title: label }, pic, number, h('small', {}, label));
-    tiles.push({ el, wish, fixed });
+    tiles.push({ el, wish });
     return { el, number };
   };
-  const itemTile = (id: string, value: string, wish = 90) => { const it = getItem(id)!; return tile(it.category, img('', iconURL(it, 128)), value, it.name, wish); };
-  /** Centre the row. A long one gets narrower tiles, and very narrow ones lose their names. */
+  const itemTile = (id: string, value: string, wish = 104) => { const it = getItem(id)!; return tile(it.category, img('', iconURL(it, 128)), value, it.name, wish); };
+  /** One centred row of big tiles, or two rows of smaller ones when there are many. */
   const placeTiles = () => {
-    const crowded = tiles.length > 7, gap = crowded ? 5 : ROW.gap;
-    if (crowded) for (const t of tiles) if (t.fixed) t.wish = 90;
-    const sum = (list: Tile[]) => list.reduce((n, t) => n + t.wish, 0), fixed = sum(tiles.filter((t) => t.fixed)), rest = sum(tiles.filter((t) => !t.fixed));
-    const room = 584 - gap * (tiles.length - 1), k = rest ? Math.min(1, (room - fixed) / rest) : 1;
-    let x = 320 - (fixed + rest * k + gap * (tiles.length - 1)) / 2;
-    for (const t of tiles) { const w = t.wish * (t.fixed ? 1 : k); put(t.el, x, ROW.y, w, ROW.h).classList.toggle('narrow', w < 72); x += w + gap; }
+    const two = tiles.length > ONE_ROW, first = two ? Math.ceil(tiles.length / 2) : tiles.length, height = two ? 84 : 118, gap = two ? 9 : 12;
+    win.classList.toggle('two', two);
+    [tiles.slice(0, first), tiles.slice(first)].forEach((row, i) => {
+      const wish = row.reduce((n, t) => n + t.wish, 0), k = Math.min(1, (552 - gap * (row.length - 1)) / wish);
+      let x = 320 - (wish * k + gap * (row.length - 1)) / 2;
+      for (const t of row) { put(t.el, x, (two ? 134 : r.win ? 162 : 146) + i * (height + gap), t.wish * k, height); x += t.wish * k + gap; }
+    });
   };
-  const middle = (el: HTMLElement) => ({ x: parseFloat(el.style.left) + parseFloat(el.style.width) / 2, y: ROW.y + ROW.h * 0.32 });
+  const middle = (el: HTMLElement) => ({ x: parseFloat(el.style.left) + parseFloat(el.style.width) / 2, y: parseFloat(el.style.top) + parseFloat(el.style.height) * 0.32 });
 
   const counter = (cls: string, icon: HTMLElement, label: string) => {
-    const { el, number } = tile(cls, icon, '+0', label, r.win ? 104 : 160, true);
-    let shown = 0;
-    const set = (n: number) => { shown = n; number.textContent = `+${fmt(n)}`; };
-    const bump = (t: Timeline, at: number, size = 0.14) => t.add(at, 0.24, linear, (u) => scale(el, 1 + size * Math.sin(Math.PI * u) * (1 - u * 0.4)));
-    /** Count from one number to another, ticking higher and higher. */
-    const count = (t: Timeline, at: number, secs: number, from: number, to: number, sound: 'coin-tick' | 'xp-tick', low = 0.8, high = 1.7) => {
-      t.add(at, secs, outCubic, (u) => { if (u > 0) set(from + (to - from) * u); });
-      const ticks = Math.min(Math.round(secs / 0.045), Math.max(1, Math.abs(to - from)));
-      for (let i = 0; i < ticks; i++) t.cue(at + (secs * i) / ticks, () => resultSound(sound, 0.5, low + ((high - low) * i) / ticks));
+    const { el, number } = tile(cls, icon, '+0', label, r.win ? 124 : 160);
+    const bump = (at: number) => main.add(at, 0.24, linear, (u) => scale(el, 1 + 0.14 * Math.sin(Math.PI * u) * (1 - u * 0.4)));
+    /** Count up from 0, ticking higher and higher. */
+    const count = (at: number, secs: number, to: number, sound: 'coin-tick' | 'xp-tick') => {
+      main.add(at, secs, outCubic, (u) => { if (u > 0) number.textContent = `+${fmt(to * u)}`; });
+      const ticks = Math.min(Math.round(secs / 0.045), Math.max(1, to));
+      for (let i = 0; i < ticks; i++) main.cue(at + (secs * i) / ticks, () => resultSound(sound, 0.5, 0.8 + (0.9 * i) / ticks));
     };
-    return { el, bump, count, now: () => shown };
+    return { el, bump, count };
   };
   const coins = counter('coins', uiPic('ui-coin', ''), 'Coins');
   const xp = counter('xp', h('i', { class: 'rs-xp' }, 'XP'), 'XP');
@@ -139,40 +130,6 @@ export function showResults(o: ResultsOptions): ResultsView {
     list.forEach(([cls, label, rematch], i) => { pop(put(button(cls, label, rematch), x, y, widths[i], height), at + i * 0.08); x += widths[i] + 16; });
     main.cue(at, () => resultSound('buttons', 0.8));
   };
-
-  // ---------------------------------------------------------------- the bonus card
-  const cards: { el: HTMLButtonElement; card: BonusCard; open: boolean }[] = [];
-  const cardLabel = h('div', { class: 'rs-pick' }, 'PICK A CARD!');
-  let picked = false;
-  const cardFace = (c: BonusCard): Node[] => {
-    if (c.kind === 'coins') return [uiPic('ui-coin', ''), h('b', {}, `+${fmt(c.coins)}`)];
-    return [img('', iconURL(getItem(c.id)!, 96)), h('b', {}, c.kind === 'mask' ? `${CARD_MASK_HOURS}h` : `x${c.count}`)];
-  };
-  const cardName = (c: BonusCard) => (c.kind === 'coins' ? `${fmt(c.coins)} coins` : c.kind === 'mask' ? `${getItem(c.id)!.name} for ${CARD_MASK_HOURS} hours` : `${c.count} ${getItem(c.id)!.name}`);
-  const turn = (t: Timeline, at: number, c: (typeof cards)[number]) => t.add(at, 0.34, linear, (u) => {
-    if (u >= 0.4 && !c.open) { c.open = true; c.el.replaceChildren(img('rs-face', frontUrl), ...cardFace(c.card)); c.el.setAttribute('aria-label', cardName(c.card)); c.el.title = cardName(c.card); }
-    c.el.style.transform = `translateY(${-8 * Math.sin(Math.PI * u)}px) scaleX(${u < 0.4 ? 1 - u / 0.4 : outBack((u - 0.4) / 0.6)})`;
-  });
-  function pick(i: number): void {
-    if (picked) return;
-    picked = true;
-    const mine = cards[i], c = mine.card, t = beside();
-    o.onCard(c);
-    mine.el.classList.add('mine');
-    cardLabel.textContent = c.kind === 'mask' ? 'LUCKY! A MASK!' : 'YOU GOT:';
-    for (const q of cards) q.el.disabled = true;
-    turn(t, 0, mine);
-    t.cue(0, () => resultSound('card-flip'));
-    if (c.kind === 'coins') {
-      // counted on top of whatever the box shows by then
-      t.cue(0.34, () => { main.skip(); const n = coins.now(), more = beside(); coins.bump(more, 0, 0.2); coins.count(more, 0, 0.35, n, n + c.coins, 'coin-tick', 1.2, 1.9); });
-    } else t.cue(0.34, () => {
-      const { el } = c.kind === 'mask' ? itemTile(c.id, `${CARD_MASK_HOURS}h`, 120) : itemTile(c.id, `+${c.count}`);
-      main.skip(); placeTiles();
-      beside().add(0, 0.3, linear, (u) => scale(el, outBack(u)));
-    });
-    cards.forEach((q, k) => { if (k !== i) { turn(t, 0.55 + k * 0.08, q); q.el.classList.add('other'); } });
-  }
 
   // ---------------------------------------------------------------- the two sequences
   const bannerIn = (at: number) => {
@@ -194,11 +151,11 @@ export function showResults(o: ResultsOptions): ResultsView {
     pop(coins.el, t - 0.2); pop(xp.el, t - 0.14);
     fly(t, from, middle(coins.el), 11, false);
     main.cue(t, () => resultSound('coin-fly', 0.8));
-    coins.count(main, t + 0.3, 0.42, 0, r.coins, 'coin-tick'); coins.bump(main, t + 0.7);
+    coins.count(t + 0.3, 0.42, r.coins, 'coin-tick'); coins.bump(t + 0.7);
     t += 0.46;
     fly(t, from, middle(xp.el), 9, true);
     main.cue(t, () => resultSound('coin-fly', 0.6, 1.25));
-    xp.count(main, t + 0.3, 0.32, 0, r.xp, 'xp-tick'); xp.bump(main, t + 0.6);
+    xp.count(t + 0.3, 0.32, r.xp, 'xp-tick'); xp.bump(t + 0.6);
     return t + 0.6;
   }
 
@@ -222,7 +179,7 @@ export function showResults(o: ResultsOptions): ResultsView {
 
     // rewards
     const loot: HTMLElement[] = [];
-    if (r.gems) loot.push(tile('gems', uiPic('ui-gem', ''), `+${r.gems}`, 'Gems', 90).el);
+    if (r.gems) loot.push(tile('gems', uiPic('ui-gem', ''), `+${r.gems}`, 'Gems', 104).el);
     for (const [id, n] of Object.entries(r.materials)) loot.push(itemTile(id, `+${n}`).el);
     if (r.exclusive) loot.push(itemTile(r.exclusive, 'NEW!', 120).el);
     if (r.mask) loot.push(itemTile(r.mask.id, `${r.mask.hours}h`, 120).el);
@@ -231,19 +188,7 @@ export function showResults(o: ResultsOptions): ResultsView {
     loot.forEach((el, i) => { pop(el, t - 0.1 + i * 0.08); main.cue(t - 0.1 + i * 0.08, () => resultSound('loot', 0.8, 1 + i * 0.08)); });
     t += loot.length * 0.08;
 
-    // cards
-    if (r.cards.length) {
-      put(cardLabel, 212, 235, 216, 20); pop(cardLabel, t);
-      r.cards.forEach((card, i) => {
-        const el = h('button', { class: 'rs-card', 'aria-label': `Card ${i + 1}`, onclick: () => pick(i) }, img('rs-face', backUrl));
-        cards.push({ el, card, open: false });
-        put(el, 201 + i * 86, 258, 66, 85);
-        main.add(t + i * 0.07, 0.3, linear, (u) => { if (!picked) { el.style.opacity = String(Math.min(1, u * 3)); el.style.transform = `translate(${(1 - u) * (1 - i) * 40}px, ${(1 - outBack(u)) * -40}px) rotate(${(1 - u) * 20}deg)`; } });
-        main.cue(t + i * 0.07, () => resultSound('card-deal', 0.7, 1 + i * 0.1));
-      });
-      t += 0.3;
-    }
-    buttonRow([['main', 'CONTINUE', false], ...(o.rematch ? [['side', 'REMATCH', true] as [string, string, boolean]] : [])], 356, 48, t);
+    buttonRow([['main', 'CONTINUE', false], ...(o.rematch ? [['side', 'REMATCH', true] as [string, string, boolean]] : [])], 326, 58, t);
   }
 
   function defeat(): void {
@@ -304,8 +249,6 @@ export function showResults(o: ResultsOptions): ResultsView {
   function frame(dt: number): void {
     time += dt;
     main.advance(dt);
-    for (const t of side) t.advance(dt);
-    side = side.filter((t) => !t.finished);
     drawHero(); drawFx();
   }
   function skip(): void {
@@ -336,13 +279,11 @@ export function showResults(o: ResultsOptions): ResultsView {
     if (leaving) return;
     leaving = true;
     synth.play('click');
-    const go = () => { close(); o.onExit(rematch); };
-    // the bonus is never lost: without a pick, the middle card is turned
-    if (cards.length && !picked) { pick(1); const t = beside(); t.add(0, 1.5, linear, () => {}); t.end(go); } else go();
+    close(); o.onExit(rematch);
   }
   const key = (e: KeyboardEvent) => {
     if (!['Enter', 'Escape', ' '].includes(e.key)) return;
-    // a focused button or card does its own thing
+    // a focused button does its own thing
     if (e.key !== 'Escape' && main.finished && (e.target as HTMLElement).closest?.('.rs-back button')) return;
     e.preventDefault(); e.stopImmediatePropagation();
     if (e.repeat) return;
@@ -350,7 +291,7 @@ export function showResults(o: ResultsOptions): ResultsView {
     else if (e.key === 'Enter') leave(!r.win && o.rematch);
     else if (e.key === 'Escape') leave(false);
   };
-  root.addEventListener('click', (e) => { if (!(e.target as HTMLElement).closest('.rs-card')) skip(); });
+  root.addEventListener('click', skip);
   document.addEventListener('keydown', key, true);
   window.addEventListener('resize', fit);
   document.getElementById('ui')!.append(root);

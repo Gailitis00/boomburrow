@@ -8,7 +8,7 @@ import { h, clear, modal, toast } from './dom';
 import { damageText, statBlockEl } from './widgets';
 import { iconURL } from '../render/icons';
 import { synth } from '../audio/synth';
-import { settleBattle, takeCard, type Payout } from '../rpg/rewards';
+import { settleBattle, type Payout } from '../rpg/rewards';
 import { matchResult } from '../rpg/matchResult';
 import { saveProfile } from '../rpg/profile';
 import { fightBlock } from '../rpg/tokens';
@@ -581,7 +581,6 @@ export class BattleView {
       look: hero?.look ?? { ...getRace(p.race).look, size: 15 },
       weaponId: hero?.weaponId ?? 'bazooka',
       rematch: !this.net && !fightBlock(p, setup.mode),
-      onCard: (card) => { takeCard(p, card); saveProfile(p); },
       onExit: (rematch) => { this.openModal = null; this.onExit(payout, rematch); },
     });
     this.openModal = view;

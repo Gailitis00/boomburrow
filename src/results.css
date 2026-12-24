@@ -17,36 +17,24 @@
 @keyframes rs-turn { to { transform: rotate(360deg); } }
 
 /* white text with a dark edge */
-.rs-tile b, .rs-btn span, .rs-pick, .rs-card b { font-weight: 400; font-style: normal; color: #fff8e2; paint-order: stroke fill; -webkit-text-stroke: 5px var(--ink); white-space: nowrap; }
+.rs-tile b, .rs-btn span { font-weight: 400; font-style: normal; color: #fff8e2; paint-order: stroke fill; -webkit-text-stroke: 5px var(--ink); white-space: nowrap; }
 
 /* stars */
 .rs-star img { position: absolute; inset: 0; width: 100%; height: 100%; }
 
 /* the rewards: a picture, how many, and the name */
-.rs-tile { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 0 4px 6px; border: 5px solid var(--ink); border-radius: 16px; background: #fff8e6; box-shadow: inset 0 -6px 0 #e3cc9c, inset 3px 3px 0 #fff; }
+.rs-tile { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 0 4px 6px; border: 5px solid var(--ink); border-radius: 16px; background: #f9e8bf; box-shadow: inset 0 -6px 0 #d3ae72, inset 3px 3px 0 #fff6dc; }
 .rs-tile.coins { background: #ffe9ae; box-shadow: inset 0 -6px 0 #e3b765, inset 3px 3px 0 #fffbe8; }
 .rs-tile.xp { background: #d5ecfb; box-shadow: inset 0 -6px 0 #92bfe0, inset 3px 3px 0 #f7fdff; }
 .rs-tile.mask { background: #ecd6f6; box-shadow: inset 0 -6px 0 #c09ad6, inset 3px 3px 0 #fbf2ff; }
-.rs-tile > img, .rs-xp { width: 32px; height: 32px; flex: none; object-fit: contain; }
-.rs-tile b { font-size: 22px; line-height: 24px; }
-.rs-tile small { max-width: 100%; font-size: 12.5px; line-height: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.rs-tile.narrow small { display: none; } .rs-tile.narrow b { font-size: 16px; -webkit-text-stroke-width: 4px; } .rs-tile.narrow { padding: 0 0 6px; }
-.rs-xp { display: grid; place-items: center; border: 4px solid var(--ink); border-radius: 50%; background: #4aa3ea; box-shadow: inset -3px -4px 0 #2f6fc0, inset 3px 3px 0 #b4e2ff; font-size: 13px; font-style: normal; color: #fff; paint-order: stroke fill; -webkit-text-stroke: 3px var(--ink); }
-.lose .rs-tile > img, .lose .rs-xp { width: 46px; height: 46px; font-size: 18px; } .lose .rs-tile b { font-size: 31px; line-height: 33px; } .lose .rs-tile small { font-size: 15px; line-height: 15px; }
-
-/* cards */
-.rs-pick { text-align: center; font-size: 17px; line-height: 20px; color: #ffe67a; }
-.rs-card { padding: 0; border: 0; background: none; font: inherit; cursor: pointer; filter: drop-shadow(0 3px 0 #2a1a2e40); }
-.rs-card:not(:disabled):hover { filter: brightness(1.12) drop-shadow(0 0 7px #ffc640); }
-.rs-card:focus-visible, .rs-btn:focus-visible { outline: 4px solid #fff; outline-offset: 2px; border-radius: 14px; }
-.rs-card .rs-face { position: absolute; inset: 0; width: 100%; height: 100%; }
-.rs-card > img:not(.rs-face) { position: absolute; left: 14px; top: 12px; width: 38px; height: 38px; object-fit: contain; }
-.rs-card b { position: absolute; left: 0; right: 0; bottom: 11px; text-align: center; font-size: 17px; line-height: 18px; }
-.rs-card:disabled { cursor: default; }
-.rs-card.mine { filter: drop-shadow(0 0 5px #ffb32e) drop-shadow(0 0 5px #ffb32e); z-index: 1; }
-.rs-card.other { opacity: .62 !important; }
+.rs-tile > img, .rs-xp { width: 46px; height: 46px; flex: none; object-fit: contain; }
+.rs-tile b { font-size: 28px; line-height: 31px; }
+.rs-tile small { max-width: 100%; font-size: 14px; line-height: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.two .rs-tile > img, .two .rs-xp { width: 32px; height: 32px; font-size: 13px; } .two .rs-tile b { font-size: 21px; line-height: 23px; } .two .rs-tile small { font-size: 12.5px; line-height: 13px; }
+.rs-xp { display: grid; place-items: center; border: 4px solid var(--ink); border-radius: 50%; background: #4aa3ea; box-shadow: inset -3px -4px 0 #2f6fc0, inset 3px 3px 0 #b4e2ff; font-size: 18px; font-style: normal; color: #fff; paint-order: stroke fill; -webkit-text-stroke: 3px var(--ink); }
 
 /* buttons */
+.rs-btn:focus-visible { outline: 4px solid #fff; outline-offset: 2px; }
 .rs-btn { padding: 0 0 5px; border: 5px solid var(--ink); border-radius: 18px; font: inherit; cursor: pointer; background: #7cc142; box-shadow: inset 0 -7px 0 #3f7d4c, inset 4px 4px 0 #c8f07a; }
 .rs-btn span { font-size: 27px; letter-spacing: .5px; -webkit-text-stroke-width: 6px; }
 .rs-btn.side { background: #d99a5c; box-shadow: inset 0 -7px 0 #a3603f, inset 4px 4px 0 #f3c184; } .rs-btn.side span { font-size: 20px; }

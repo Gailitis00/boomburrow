@@ -71,7 +71,7 @@ src/
   rpg/progression.ts      XP curve, levels, race bonuses, stat points, final stat computation
   rpg/shop.ts             buy-once / equip / unequip / craft / respec rules, 24h trophy masks
   rpg/profile.ts          localStorage save, versioned migration guard
-  rpg/rewards.ts          battle payout, win streak, first win of the day, bonus cards, consolation for a defeat, crate materials, boss trophy mask, progress
+  rpg/rewards.ts          battle payout, win streak, first win of the day, consolation for a defeat, crate materials, boss trophy mask, progress
   rpg/matchResult.ts      what the victory and defeat screens show: stars, coins, XP, loot
   ui/results.ts           the victory and defeat screens (one skippable sequence, anim/timeline.ts)
   render/*                camera, parallax, terrain canvas (destination-out craters + rim tint), critters, icons, battle renderer + canvas HUD

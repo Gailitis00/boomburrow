@@ -14,7 +14,7 @@ import { rigReady } from '../anim/characterRig';
 import { newProfile } from '../rpg/profile';
 import { xpToNext } from '../rpg/progression';
 import { matchResult } from '../rpg/matchResult';
-import { settleBattle, takeCard, type BonusCard } from '../rpg/rewards';
+import { settleBattle } from '../rpg/rewards';
 import { dayKey } from '../rpg/tokens';
 import { synth } from '../audio/synth';
 import { clear, h } from './dom';
@@ -28,21 +28,19 @@ interface Scene {
   /** wins in a row before this one, and whether today already had one */
   streak?: number; wonToday?: boolean;
   /** health the last enemy has left */
-  enemyHp?: number; loot?: Record<string, number>; cards?: BonusCard[]; noRematch?: boolean;
+  enemyHp?: number; loot?: Record<string, number>; noRematch?: boolean;
 }
 const arena = (difficulty: 'easy' | 'medium' | 'hard', bots: number): BattleSetup => ({ mode: 'arena', difficulty, bots, seed: 5, mapId: 'skull-island' });
 
 export const SCENES: Record<string, Scene> = {
   victory: { name: 'Victory', win: true, race: 'felid', weapon: 'shotgun', setup: arena('hard', 3), level: 7, filled: 0.94, streak: 2,
-    stats: { damageDealt: 1328, damageTaken: 61, shots: 11, bestShot: 285, trickShots: 2, kills: 3 }, loot: { scrap: 2, crystal: 1 },
-    cards: [{ kind: 'material', id: 'core', count: 1 }, { kind: 'coins', coins: 120 }, { kind: 'mask', id: 'storm_crown' }] },
+    stats: { damageDealt: 1328, damageTaken: 61, shots: 11, bestShot: 285, trickShots: 2, kills: 3 }, loot: { scrap: 2, crystal: 1 } },
   defeat: { name: 'Defeat', win: false, race: 'felid', weapon: 'shotgun', setup: arena('medium', 1), level: 7, filled: 0.4, enemyHp: 12,
     stats: { damageDealt: 209, damageTaken: 246, shots: 8, bestShot: 96 } },
   top: { name: 'Victory: level 30', win: true, race: 'wyrmling', weapon: 'bazooka', setup: arena('medium', 2), level: 30, filled: 0, wonToday: true,
     stats: { damageDealt: 1328, damageTaken: 201, shots: 11, bestShot: 285, kills: 2 } },
   full: { name: 'Victory: boss, everything at once', win: true, race: 'burrower', weapon: 'hammer', mask: 'gas_mask', setup: { mode: 'boss', difficulty: 'medium', bossId: 'scientist', nodeId: 'n_scientist', seed: 5 }, level: 1, filled: 0.9, streak: 11,
-    stats: { damageDealt: 21328, damageTaken: 0, shots: 41, bestShot: 1285, trickShots: 1, kills: 6, bossKilled: true }, loot: { scrap: 12, crystal: 3, ember: 2, toxin: 4, storm: 1 }, noRematch: true,
-    cards: [{ kind: 'mask', id: 'tactician_visor' }, { kind: 'mask', id: 'tactician_visor' }, { kind: 'coins', coins: 1250 }] },
+    stats: { damageDealt: 21328, damageTaken: 0, shots: 41, bestShot: 1285, trickShots: 1, kills: 6, bossKilled: true }, loot: { scrap: 12, crystal: 3, ember: 2, toxin: 4, storm: 1 }, noRematch: true },
 };
 
 const canvas = document.getElementById('game') as HTMLCanvasElement, ui = document.getElementById('ui')!;
@@ -75,12 +73,11 @@ export async function play(id: string, clock = true): Promise<ResultsView> {
   if (s.enemyHp) foes[0].hp = s.enemyHp;
   b.loot = s.loot ?? {}; b.result = s.win ? 'win' : 'lose'; b.phase = 'over';
   const pay = settleBattle(p, b);
-  if (s.cards) pay.cards = s.cards;
   const result = matchResult(b, pay), look = b.hero()?.look ?? { ...getRace(s.race).look, size: 15 };
   for (let i = 0; i < 100 && !rigReady(look, 'happy'); i++) await new Promise((r) => setTimeout(r, 30));
   await document.fonts.load('20px "Lilita One"');
   paint();
-  view = showResults({ result, look, weaponId: s.weapon, rematch: !s.noRematch, onCard: (c) => takeCard(p, c), onExit: () => { view = null; }, clock });
+  view = showResults({ result, look, weaponId: s.weapon, rematch: !s.noRematch, onExit: () => { view = null; }, clock });
   return view;
 }
 

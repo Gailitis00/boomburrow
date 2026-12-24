@@ -1,6 +1,5 @@
 /** Applies the outcome of a battle to the profile: currencies, XP/levels, crate loot, boss trophy mask, progress. */
 import type { Profile, Reward } from '../data/types';
-import { ITEMS } from '../data/items';
 import type { Battle } from '../game/battle';
 import { arenaReward, BOSS_NODES, BOSSES } from '../data/bosses';
 import { gainXp } from './progression';
@@ -10,17 +9,14 @@ import { COOP_TROPHY_HOURS, coopNode } from '../data/coop';
 
 /** Extra coins on top of a win. */
 export interface Bonus { id: 'streak' | 'first'; coins: number }
-export type BonusCard = { kind: 'coins'; coins: number } | { kind: 'material'; id: string; count: number } | { kind: 'mask'; id: string };
 
 export interface Payout {
   win: boolean;
-  /** everything earned, bonuses included (not the bonus card) */
+  /** everything earned, bonuses included */
   coins: number;
   /** coins before the bonuses */
   baseCoins: number;
   bonuses: Bonus[];
-  /** three face-down cards after a win: the player keeps one (takeCard) */
-  cards: BonusCard[];
   gems: number;
   xp: number;
   /** materials found in supply crates (only kept on a win) */
@@ -44,10 +40,6 @@ export const STREAK_STEP = 0.1, STREAK_MAX = 5;
 export const FIRST_WIN_COINS = 100;
 /** A defeat pays this share of the win's coins and XP: the more of the enemy's health is gone, the more. */
 export const CONSOLATION = { min: 0.15, max: 0.35 };
-/** What a bonus card holds. Masks are lent for a day, like boss trophies. */
-export const CARD_ODDS = { mask: 0.04, material: 0.36 };
-export const CARD_MASK_HOURS = 24;
-
 /** Share of the enemy team's health that was taken off, 0 to 1. */
 function enemyWorn(b: Battle): number {
   const foes = b.chars.filter((c) => c.team === 'enemy' && !c.totem);
@@ -66,25 +58,6 @@ function winBonuses(p: Profile, coins: number, now: number): Bonus[] {
   if (p.streak.lastWin !== today) out.push({ id: 'first', coins: FIRST_WIN_COINS });
   p.streak.lastWin = today;
   return out;
-}
-
-/** Three cards. `baseCoins` sets the size of the coin cards. */
-export function dealCards(p: Profile, baseCoins: number, rand: () => number = Math.random): BonusCard[] {
-  const masks = ITEMS.filter((it) => it.category === 'mask' && !it.shopHidden && !p.inventory[it.id]);
-  const mats = ITEMS.filter((it) => it.category === 'material');
-  return Array.from({ length: 3 }, (): BonusCard => {
-    const r = rand(), of = <T>(list: T[]): T => list[Math.min(list.length - 1, Math.floor(rand() * list.length))];
-    if (r < CARD_ODDS.mask && masks.length) return { kind: 'mask', id: of(masks).id };
-    if (r < CARD_ODDS.mask + CARD_ODDS.material) return { kind: 'material', id: of(mats).id, count: 1 + Math.floor(rand() * 2) };
-    return { kind: 'coins', coins: Math.max(20, Math.round((baseCoins * (0.1 + rand() * 0.2)) / 5) * 5) };
-  });
-}
-
-/** The player picked this card. */
-export function takeCard(p: Profile, card: BonusCard, now = Date.now()): void {
-  if (card.kind === 'coins') p.coins += card.coins;
-  else if (card.kind === 'material') p.materials[card.id] = (p.materials[card.id] ?? 0) + card.count;
-  else if (!p.inventory[card.id]) grantTimedMask(p, card.id, CARD_MASK_HOURS, now);
 }
 
 export function rewardFor(b: Battle): Reward {
@@ -107,7 +80,7 @@ export function settleBattle(p: Profile, b: Battle, now = Date.now()): Payout {
   const share = win ? 1 : CONSOLATION.min + (CONSOLATION.max - CONSOLATION.min) * enemyWorn(b);
   const out: Payout = {
     win, coins: Math.round(r.coins * share), gems: win ? r.gems : 0, xp: Math.round(r.xp * share),
-    baseCoins: 0, bonuses: [], cards: [],
+    baseCoins: 0, bonuses: [],
     materials: win ? { ...b.loot } : {}, mask: null, maskHours: b.setup.coop ? COOP_TROPHY_HOURS : 24, levelsGained: 0, firstClear: false,
   };
   const coop = !!b.setup.coop && !!b.setup.bossId;
@@ -155,6 +128,5 @@ export function settleBattle(p: Profile, b: Battle, now = Date.now()): Payout {
     out.firstClear = !p.progress[b.setup.nodeId];
     p.progress[b.setup.nodeId] = (p.progress[b.setup.nodeId] ?? 0) + 1;
   }
-  if (win) out.cards = dealCards(p, out.baseCoins);
   return out;
 }
