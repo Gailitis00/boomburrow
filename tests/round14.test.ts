@@ -13,7 +13,7 @@ const rich = () => {
 describe('round 14: workbench rules', () => {
   it('one upgrade branch at a time; discarding it brings the base back and opens the other branch', () => {
     const p = rich();
-    p.inventory.cluster_mortar = { itemId: 'cluster_mortar', uses: 2 };
+    p.inventory.cluster_mortar = { itemId: 'cluster_mortar', uses: 4 };
     expect(craft(p, 'r_toxic_cluster').ok).toBe(true);
     expect(craft(p, 'r_frost_mortar').ok).toBe(true);
     expect(craftState(p, 'r_plague_mortar')).toBe('branch');
@@ -22,12 +22,12 @@ describe('round 14: workbench rules', () => {
     expect(p.inventory.frost_mortar).toBeUndefined();
     expect(craftState(p, 'r_plague_mortar')).toBe('ok');
     expect(craft(p, 'r_plague_mortar').ok).toBe(true);
-    expect(p.inventory.plague_mortar.uses).toBe(2);
+    expect(p.inventory.plague_mortar.uses).toBe(4);
   });
 
   it('discarding a weapon that was upgraded further also removes the later upgrades', () => {
     const p = rich();
-    p.inventory.cluster_mortar = { itemId: 'cluster_mortar', uses: 1 };
+    p.inventory.cluster_mortar = { itemId: 'cluster_mortar', uses: 4 };
     craft(p, 'r_toxic_cluster'); craft(p, 'r_frost_mortar');
     expect(discardCrafted(p, 'toxic_cluster').ok).toBe(true);
     expect(owns(p, 'cluster_mortar')).toBe(true);
