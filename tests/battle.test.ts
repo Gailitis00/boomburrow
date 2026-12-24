@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import { barrelSpot } from '../src/game/oilBarrels';
 import { Battle } from '../src/game/battle';
 import { newProfile } from '../src/rpg/profile';
 import { PHYS } from '../src/physics/constants';
@@ -45,9 +44,7 @@ describe('every weapon in the catalog fires and resolves', () => {
       expect(b.selectWeapon(w.id)).toBe(true);
       const boss = b.enemiesOf(hero)[0];
       b.setAim(0.6, boss.x > hero.x ? 1 : -1);
-      // a barrel is put down beside you, everything else goes at the boss
-      const at = w.weapon.kind === 'barrel' ? [-90, -60, -45, 45, 60, 90].map((dx) => barrelSpot(b, hero, { x: hero.x + dx, y: hero.y - 40 })).find((s) => s.ok)! : { x: boss.x, y: boss.y };
-      expect(b.fire(0.7, at)).toBe(true);
+      expect(b.fire(0.7, { x: boss.x, y: boss.y })).toBe(true);
       expect(hero.ammo[w.id]).toBe(1);
       t = 0;
       while ((b.projectiles.length || (b.phase !== 'settle' && b.phase !== 'over')) && t < 40) { b.update(PHYS.DT); t += PHYS.DT; if (!w.weapon.endsTurn && t > 1) b.skipTurn(); }

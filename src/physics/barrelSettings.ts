@@ -10,8 +10,10 @@ export interface BarrelSettings {
   perBattle: number;
   /** barrels of one player standing on the map at once */
   maxOnMap: number;
-  /** how far from the character a barrel can be placed */
-  range: number;
+  /** how far in front of the character it is carried, and so put down */
+  carry: number;
+  /** seconds it takes to put one down; you stand still for it */
+  placeTime: number;
   damage: number;
   radius: number;
   knockback: number;
@@ -59,7 +61,8 @@ export const BARREL_DEFAULTS: Readonly<BarrelSettings> = {
   perTurn: 1,
   perBattle: 2,
   maxOnMap: 3,
-  range: 120,
+  carry: 22,
+  placeTime: 0.45,
   damage: 35,
   radius: 80,
   knockback: 360,

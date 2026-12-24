@@ -38,7 +38,7 @@ export const ITEMS: Item[] = [
     description: 'Drop it at your feet, then run: it goes off after 3 seconds for 75 damage.',
     weapon: W({ kind: 'dynamite', damage: 75, radius: 52, speed: 0, knockback: 380, fuseSec: 3, uses: 4, endsTurn: false, fixedPower: true }) },
   { id: 'oil_barrel', name: 'Oil Barrel', category: 'weapon', subCategory: 'special', cost: { coins: 700 }, requiredLevel: 2, stats: {}, icon: 'weapon', color: '#d2323c',
-    description: 'Place it near you, then still move and attack. Fire, bullets and explosions set it off, and it leaves burning oil for 2 turns. Hit it with a wrench or hammer to send it rolling. It hurts you too!',
+    description: 'Put it down in front of you, then still move and attack. Fire, bullets and explosions set it off, and it leaves burning oil for 2 turns. Hit it with a wrench or hammer to send it rolling. It hurts you too!',
     weapon: W({ kind: 'barrel', damage: BARREL.damage, radius: BARREL.radius, speed: 0, knockback: BARREL.knockback, uses: BARREL.perBattle, startUses: BARREL.perBattle, maxUses: BARREL.perBattle, endsTurn: false, fixedPower: true }) },
   { id: 'drill', name: 'Rock Drill', category: 'weapon', subCategory: 'special', cost: { coins: 1400 }, requiredLevel: 4, stats: {}, icon: 'weapon', color: '#d8a030',
     description: 'Bores a tunnel straight ahead for 5 seconds. Steer up and down with W/S. Unlimited, and it does not end your turn.',

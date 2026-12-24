@@ -57,7 +57,7 @@ export default {
   /** A dented steel drum with a flame label and oil running down it. */
   oil_barrel: {
     meta: { name: 'Oil Barrel', tier: 'standard', tip: '96,0', size: 0.42, thrown: true, level: true },
-    draw(a) { at(a, 40, -30, () => drawBarrel(a), a.match ? 0 : 27, a.match ? 0.8 : 1); },
+    draw(a) { at(a, a.match ? 53 : 40, a.match ? -66 : -30, () => drawBarrel(a), a.match ? 0 : 27, a.match ? 0.8 : 1); },
   },
 
   /** Yellow workshop drill with an enormous steel spiral. */

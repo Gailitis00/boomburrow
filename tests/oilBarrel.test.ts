@@ -24,9 +24,32 @@ function level(keep = false): Battle {
   return b;
 }
 const drop = (b: Battle, x: number, y = findGroundY(b.terrain, x, 0)! - BARREL.size): OilBarrel => addBarrel(b, b.nextId(), 'x', x, y);
-const put = (b: Battle, dx = 50) => { const c = b.current()!; b.selectWeapon('oil_barrel'); return b.fire(1, { x: c.x + dx, y: c.y - 40 }); };
+/** Put one down; `walk`: first go this far to the side. */
+const put = (b: Battle, walk = 0) => {
+  const c = b.current()!; c.x += walk;
+  b.selectWeapon('oil_barrel'); const ok = b.fire(1);
+  if (ok) run(b, BARREL.placeTime + 0.05);
+  return ok;
+};
 
 describe('oil barrel: placing', () => {
+  it('goes down right where it is carried, on either side', () => {
+    for (const side of [1, -1] as const) {
+      const b = level(), c = b.current()!; c.facing = side;
+      expect(put(b)).toBe(true);
+      const o = b.barrels[0]; expect(o.x).toBeCloseTo(c.x + side * BARREL.carry, 0);
+      run(b, 2); expect(o.x).toBeCloseTo(c.x + side * BARREL.carry, 0); expect(o.y + BARREL.size).toBeCloseTo(c.y, -1);
+    }
+  });
+  it('takes a moment: you stand still until it is down, then it clunks', () => {
+    const b = level(), c = b.current()!, x = c.x; b.selectWeapon('oil_barrel'); b.sounds.length = 0;
+    expect(b.fire(1)).toBe(true);
+    run(b, BARREL.placeTime * 0.6);
+    b.move(1, 0.1); expect(c.x).toBe(x); expect(b.fire(1)).toBe(false); expect(b.sounds).not.toContain('barrel_place');
+    run(b, BARREL.placeTime * 0.6);
+    expect(b.sounds).toContain('barrel_place'); expect(b.canAim()).toBe(true);
+    b.move(1, 0.1); expect(c.x).toBeGreaterThan(x);
+  });
   it('is free: the turn goes on, with the weapon you had before', () => {
     const b = level(), c = b.current()!;
     b.selectWeapon('hunting_rifle');
@@ -39,25 +62,30 @@ describe('oil barrel: placing', () => {
   });
   it('one a turn, and only so many on the map', () => {
     const b = level();
-    expect(put(b)).toBe(true); expect(put(b, -50)).toBe(false);
-    b.placedThisTurn = 0; expect(put(b, -50)).toBe(true);
-    b.placedThisTurn = 0; expect(put(b, 90)).toBe(true);
-    b.placedThisTurn = 0; expect(put(b, -90)).toBe(false);
+    expect(put(b)).toBe(true); expect(put(b, 40)).toBe(false);
+    b.placedThisTurn = 0; expect(put(b)).toBe(true);
+    b.placedThisTurn = 0; expect(put(b, 40)).toBe(true);
+    b.placedThisTurn = 0; expect(put(b, 40)).toBe(false);
     expect(b.barrels).toHaveLength(BARREL.maxOnMap);
   });
   it('two in a battle', () => {
     const b = level(), c = b.current()!; c.ammo.oil_barrel = 2;
-    for (const dx of [50, -50]) { b.placedThisTurn = 0; expect(put(b, dx)).toBe(true); }
+    for (const walk of [0, 40]) { b.placedThisTurn = 0; expect(put(b, walk)).toBe(true); }
     b.placedThisTurn = 0;
     expect(b.selectWeapon('oil_barrel')).toBe(false);
   });
-  it('only close by, on the ground, and not on top of someone', () => {
-    const b = level(), c = b.current()!, at = (dx: number, dy = -40) => barrelSpot(b, c, { x: c.x + dx, y: c.y + dy });
-    expect(at(60).ok).toBe(true);
-    expect(at(130).why).toBe('Too far away');
-    expect(at(60, -400).why).toBe('No ground here');
-    expect(at(10).why).toBe('Someone is standing here');
-    expect(barrelSpot(b, c, { x: 1975, y: 1180 }).ok).toBe(false); // water
+  it('only on the ground, with room for it, and not on top of someone', () => {
+    const b = level(), c = b.current()!, why = () => barrelSpot(b, c).why;
+    expect(barrelSpot(b, c).ok).toBe(true);
+    c.grounded = false; expect(why()).toBe('Stand on the ground first'); c.grounded = true;
+    c.y -= 200; expect(why()).toBe('No ground here'); c.y += 200;
+    const foe = b.chars[1], home = foe.x; foe.x = c.x + 30; foe.y = c.y; expect(why()).toBe('Someone is standing here'); foe.x = home;
+    drop(b, c.x + 30); expect(why()).toBe('Something is in the way');
+  });
+  it('can be knocked away with the hammer from the same spot', () => {
+    const b = level(); expect(put(b)).toBe(true); const o = b.barrels[0], x = o.x;
+    b.selectWeapon('hammer'); b.setAim(0.3, 1); expect(b.fire(1)).toBe(true); run(b, 4);
+    expect(o.x).toBeGreaterThan(x + 150);
   });
 });
 

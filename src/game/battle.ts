@@ -18,7 +18,7 @@ import { aimWorldAngle, applyKnockback, climbRotation, climbStep, jump, startCli
 import { fireHook, releaseRope, stepRope, type RopeInput } from '../physics/rope';
 import { ROPE } from '../physics/ropeSettings';
 import { ROPE_START, ropeFlags, ropeLevel, type Flag } from '../terrain/ropeLevel';
-import { addBarrel, ageOil, barrelAt, barrelSpot, blastBarrels, fireOnWater, groundChanged, knockBarrels, spill, updateBarrels, type Oil, type OilBarrel } from './oilBarrels';
+import { addBarrel, ageOil, barrelAt, barrelSpot, beingPlaced, blastBarrels, fireOnWater, groundChanged, knockBarrels, spill, updateBarrels, type Oil, type OilBarrel } from './oilBarrels';
 import { BARREL } from '../physics/barrelSettings';
 import { BARREL_LEVEL, BARREL_START, barrelLevel } from '../terrain/barrelLevel';
 import { clamp, deg, normalize } from '../math/vec';
@@ -293,8 +293,10 @@ export class Battle {
   localHero(): Character | undefined { return this.char(this.localHeroId) ?? this.hero(); }
   isLocalTurn(): boolean { return this.isPlayerTurn() && this.currentId === this.localHero()?.id; }
   isPlayerTurn(): boolean { const c = this.current(); return !!c && c.team === 'player' && !c.ai; }
-  canAim(): boolean { return this.phase === 'aim' && this.isPlayerTurn() && !this.turnFired; }
-  canMove(): boolean { return (this.phase === 'aim' || this.phase === 'retreat') && !!this.current(); }
+  canAim(): boolean { return this.phase === 'aim' && this.isPlayerTurn() && !this.turnFired && !this.placing(); }
+  canMove(): boolean { return (this.phase === 'aim' || this.phase === 'retreat') && !!this.current() && !this.placing(); }
+  /** Busy putting an oil barrel down: no walking or shooting until it stands. */
+  placing(): boolean { const c = this.current(); return !!c && !!beingPlaced(this, c); }
   weaponSpec(c: Character): WeaponSpec | undefined { const it = getItem(c.weaponId); return isWeapon(it) ? it.weapon : undefined; }
   enemiesOf(c: Character): Character[] { return this.alive().filter((o) => o.team !== c.team); }
   isSolid = (x: number, y: number): boolean => this.terrain.isSolid(x, y);
@@ -401,8 +403,8 @@ export class Battle {
     if (!isWeapon(it)) return false;
     const spec = it.weapon;
     if (spec.kind === 'grapple') return this.useGrapple();
-    if (this.phase !== 'aim' || this.turnFired || this.isFrozen(c)) return false;
-    if (spec.kind === 'barrel') return !!target && this.placeBarrel(c, target);
+    if (this.phase !== 'aim' || this.turnFired || this.isFrozen(c) || this.placing()) return false;
+    if (spec.kind === 'barrel') return this.placeBarrel(c);
     if (c.rope) {
       if (c.rope.state !== 'attached') return false;
       if (ROPE.attackWhileHanging === 'endsRope') this.letGo(c);
@@ -447,18 +449,15 @@ export class Battle {
   /** A new id for something on the map. */
   nextId(): number { return this.pid++; }
 
-  /** Oil barrel: a free action. The turn goes on with the weapon you had before. */
-  private placeBarrel(c: Character, at: { x: number; y: number }): boolean {
+  /** Oil barrel: a free action that puts it down where it is carried. The turn goes on with the weapon you had before. */
+  private placeBarrel(c: Character): boolean {
     const ammo = c.ammo[c.weaponId] ?? 0;
     if (c.rope || c.drill || ammo === 0) return false;
-    const spot = barrelSpot(this, c, at);
+    const spot = barrelSpot(this, c);
     if (!spot.ok) { this.float(c.x, c.y - c.look.size * 2 - 30, spot.why, '#ffb0b0'); this.sounds.push('click'); return false; }
-    this.weaponEvents.push({ kind: 'throw', charId: c.id, weaponId: c.weaponId });
-    addBarrel(this, this.pid++, c.id, spot.x, spot.y);
+    addBarrel(this, this.pid++, c.id, spot.x, spot.y).down = BARREL.placeTime;
     this.placedThisTurn++;
     if (ammo > 0) c.ammo[c.weaponId] = ammo - 1;
-    this.sounds.push('barrel_place');
-    this.particlesBurst(spot.x, spot.y + BARREL.size, 6, this.theme.dirt[0], 90, 'debris');
     const usable = (id: string) => id !== c.weaponId && (c.ammo[id] === -1 || (c.ammo[id] ?? 0) > 0);
     c.weaponId = usable(this.beforeBarrel) ? this.beforeBarrel : c.quickBar.find(usable) ?? 'bazooka';
     return true;
@@ -1523,7 +1522,7 @@ export class Battle {
     for (const c of this.chars) parts.push(r(c.x), r(c.y), r(c.hp), c.alive ? 1 : 0, r(c.aimAngle));
     for (const p of this.projectiles) parts.push(r(p.x), r(p.y));
     for (const h of this.hazards) parts.push(r(h.x), r(h.y), r(h.fuse));
-    for (const o of this.barrels) parts.push(r(o.x), r(o.y), r(o.fuse));
+    for (const o of this.barrels) parts.push(r(o.x), r(o.y), r(o.fuse), r(o.down));
     for (const o of this.oils) parts.push(o.pts.length, o.turns, o.lit ? 1 : 0);
     let h = 0x811c9dc5;
     for (const v of parts) { h ^= v | 0; h = Math.imul(h, 16777619) >>> 0; }

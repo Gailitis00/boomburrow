@@ -21,6 +21,8 @@ export interface OilBarrel extends RollingBody {
   burning: boolean;
   /** hit by a melee weapon or a hard fall: dented and leaking */
   dented: boolean;
+  /** seconds until it stands on the ground: its owner is still putting it down */
+  down: number;
 }
 
 export interface Oil {
@@ -42,25 +44,32 @@ const isPlayers = (b: Battle, id: string) => b.char(id)?.team === 'player';
 
 // ------------------------------------------------------------------ placing
 
-/** Where a barrel lands when it is put at (x, y): on the first ground below. `ok` = allowed there, else `why` not. */
-export function barrelSpot(b: Battle, c: Character, at: { x: number; y: number }): BarrelSpot {
-  const r = BARREL.size, no = (why: string, y = at.y): BarrelSpot => ({ x: at.x, y, ok: false, why });
-  if (!Number.isFinite(at.x) || !Number.isFinite(at.y)) return { x: c.x, y: c.y - r, ok: false, why: 'No ground here' };
-  const ground = findGroundY(b.terrain, at.x, at.y, at.y + BARREL.range * 1.5);
-  if (ground === null || ground >= b.waterLevel) return no('No ground here');
+/** It can go this much higher or lower than the feet, for slopes and steps. */
+const STEP = 30;
+
+/** Where the barrel in the hands of `c` goes: straight down in front of the feet. `ok` = allowed there, else `why` not. */
+export function barrelSpot(b: Battle, c: Character): BarrelSpot {
+  const r = BARREL.size, x = c.x + c.facing * BARREL.carry;
+  const no = (why: string, y = c.y - r): BarrelSpot => ({ x, y, ok: false, why });
+  if (!c.grounded) return no('Stand on the ground first');
+  const ground = findGroundY(b.terrain, x, c.y - STEP + 4, c.y + STEP) ?? findGroundY(b.terrain, x, c.y - 6, c.y + STEP); // the second look is for low ceilings
+  if (ground === null) return no(b.isSolid(x, c.y - 6) ? 'No room here' : 'No ground here');
+  if (ground >= b.waterLevel) return no('No ground here');
   let y = ground - r, up = 0;
-  while (up < r && circleHitsTerrain(b.terrain, at.x, y, r)) { y--; up++; }
-  if (up >= r) return no('No room here', ground - r);
+  while (up < r && circleHitsTerrain(b.terrain, x, y, r)) { y--; up++; }
+  if (up >= r || ground < c.y - STEP) return no('No room here');
   if (b.placedThisTurn >= BARREL.perTurn) return no(BARREL.perTurn === 1 ? 'One barrel per turn' : `Only ${BARREL.perTurn} barrels per turn`, y);
   if (b.barrels.filter((o) => o.ownerId === c.id).length >= BARREL.maxOnMap) return no(`Only ${BARREL.maxOnMap} barrels on the map`, y);
-  if (Math.hypot(at.x - c.x, y - (c.y - c.look.size)) > BARREL.range) return no('Too far away', y);
-  if (b.alive().some((o) => Math.hypot(o.x - at.x, o.y - o.look.size - y) < o.look.size + r)) return no('Someone is standing here', y);
-  if (b.barrels.some((o) => Math.hypot(o.x - at.x, o.y - y) < r * 2) || [...b.hazards, ...b.crates].some((o) => Math.hypot(o.x - at.x, o.y - 12 - y) < r + 11)) return no('Something is in the way', y);
-  return { x: at.x, y, ok: true, why: '' };
+  if (b.alive().some((o) => o !== c && Math.hypot(o.x - x, o.y - o.look.size - y) < o.look.size + r)) return no('Someone is standing here', y);
+  if (b.barrels.some((o) => Math.hypot(o.x - x, o.y - y) < r * 2) || [...b.hazards, ...b.crates].some((o) => Math.hypot(o.x - x, o.y - 12 - y) < r + 11)) return no('Something is in the way', y);
+  return { x, y, ok: true, why: '' };
 }
 
+/** The barrel this character is putting down right now. */
+export const beingPlaced = (b: Battle, c: Character): OilBarrel | undefined => b.barrels.find((o) => o.down > 0 && o.ownerId === c.id);
+
 export function addBarrel(b: Battle, id: number, ownerId: string, x: number, y: number): OilBarrel {
-  const o: OilBarrel = { id, ownerId, by: '', x, y, vx: 0, vy: 0, a: 0, rest: false, slope: 0, ax: x, ay: y, still: 0, fuse: 0, burning: false, dented: false };
+  const o: OilBarrel = { id, ownerId, by: '', x, y, vx: 0, vy: 0, a: 0, rest: false, slope: 0, ax: x, ay: y, still: 0, fuse: 0, burning: false, dented: false, down: 0 };
   b.barrels.push(o);
   return o;
 }
@@ -193,10 +202,14 @@ export function groundChanged(b: Battle, ev: TerrainEvent): void {
 export function updateBarrels(b: Battle, dt: number): void {
   const r = BARREL.size;
   for (const o of [...b.barrels]) {
-    const hit = stepBarrel(o, b.terrain, dt);
+    if (o.down > 0) {
+      o.down = Math.max(0, o.down - dt);
+      if (!o.down) { b.sounds.push('barrel_place'); b.particlesBurst(o.x, o.y + r, 8, b.theme.dirt[0], 100, 'debris'); }
+    }
+    const hit = o.down ? 0 : stepBarrel(o, b.terrain, dt);
     if (hit > 170) { b.sounds.push('barrel_clang'); b.particlesBurst(o.x, o.y + r, 3, b.theme.dirt[0], 80, 'debris'); }
     if (hit > 520) o.dented = true;
-    if (!o.rest) bump(b, o);
+    if (!o.rest && !o.down) bump(b, o);
     // fire on the ground, burning oil (below) and burning characters
     if (!o.fuse) {
       const f = b.fires.find((q) => Math.abs(q.x - o.x) < q.r + r && o.y + r > q.y - 24 && o.y - r < q.y + 8);

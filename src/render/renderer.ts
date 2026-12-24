@@ -7,7 +7,7 @@ import { TerrainView } from './terrainView';
 import { MapGround } from './mapGround';
 import { MapScene } from './mapScene';
 import { drawHazard } from './hazards';
-import { OilView, drawGhost } from './oilBarrels';
+import { OilView, drawMark } from './oilBarrels';
 import type { BarrelSpot } from '../game/oilBarrels';
 import { drawCharacter, roundRect } from './critters';
 import { getItem } from '../data/items';
@@ -116,6 +116,7 @@ export class BattleRenderer {
     // whose turn it is goes on top, so a weapon in use never hides behind someone standing close
     for (const c of b.chars) if (c.alive && c !== cur) this.drawChar(g, c, false);
     if (cur?.alive) this.drawChar(g, cur, true);
+    this.oil.drawInHands(g, b);
     this.anim.drawEffects(g);
     this.rope.drawFront(g);
     this.oil.drawLand(g, b, this.time);
@@ -182,7 +183,10 @@ export class BattleRenderer {
       const by = c.y - c.look.size * 2 - 52 + Math.sin(this.time * 5) * 3;
       g.beginPath(); g.moveTo(c.x - 7, by); g.lineTo(c.x + 7, by); g.lineTo(c.x, by + 9); g.closePath(); g.fill();
     }
-    drawCharacter(g, c, this.time, active, this.rope.pose(c, this.anim.pose(c)), this.weaponFx);
+    let pose = this.rope.pose(c, this.anim.pose(c));
+    const put = this.oil.putDown(this.b, c);
+    if (put && pose) pose = { ...pose, lean: pose.lean + 0.2 * put.dip, sy: pose.sy * (1 - 0.16 * put.dip), sx: pose.sx * (1 + 0.1 * put.dip) };
+    drawCharacter(g, c, this.time, active, pose, this.weaponFx, put);
     if (c.statuses.some((s) => s.id === 'shield')) { g.save(); g.translate(c.x, c.y - c.look.size); drawBubble(g, c.look.size * 1.7, this.time); g.restore(); }
     if (c.statuses.some((s) => s.id === 'armored')) {
       g.strokeStyle = 'rgba(200,210,220,0.9)'; g.lineWidth = 4; g.setLineDash([6, 4]);
@@ -385,7 +389,7 @@ export class BattleRenderer {
   /** Aim reticle + trajectory preview for the active human player. */
   private drawAim(g: CanvasRenderingContext2D, c: Character, view: ViewState) {
     const b = this.b;
-    if (c.ai) return;
+    if (c.ai || b.placing()) return;
     const it = getItem(c.weaponId);
     const spec = it?.weapon;
     if (!spec) return;
@@ -398,7 +402,7 @@ export class BattleRenderer {
       return;
     }
     if (b.phase !== 'aim') return;
-    if (spec.kind === 'barrel') { if (view.barrel) drawGhost(g, c, view.barrel, this.time); return; }
+    if (spec.kind === 'barrel') { if (view.barrel) drawMark(g, view.barrel, this.time); return; }
     const cy = c.y - c.look.size;
     if (spec.targeted) {
       if (view.strikeX !== null) {
@@ -515,7 +519,7 @@ export class BattleRenderer {
       }
     }
     if (view.barrel) {
-      const text = view.barrel.ok ? 'Move the mouse or press W/S to pick the spot, click or press SPACE to place it' : view.barrel.why;
+      const text = view.barrel.ok ? 'Click or press SPACE to put it down' : view.barrel.why;
       g.font = 'bold 13px system-ui'; g.textAlign = 'center'; g.lineJoin = 'round'; g.lineWidth = 4; g.strokeStyle = 'rgba(20,12,22,0.75)';
       g.strokeText(text, W / 2, this.cam.viewH - 116); g.fillStyle = view.barrel.ok ? '#fff' : '#ffb0b0'; g.fillText(text, W / 2, this.cam.viewH - 116);
     }

@@ -30,7 +30,7 @@ const BARREL_SLIDERS: Slider<keyof BarrelSettings>[] = [
   ['fireDelay', 'Fire delay', 0.1, 2, 0.1, (v) => `${v} s`],
   ['perTurn', 'Barrels per turn', 1, 10, 1, String],
   ['maxOnMap', 'Most on the map', 1, 20, 1, String],
-  ['range', 'Placing range', 60, 400, 10, px],
+  ['placeTime', 'Putting it down', 0.1, 1.5, 0.05, (v) => `${v} s`],
   ['hammerKnock', 'Hammer hit', 200, 900, 20, String],
   ['meleeKnock', 'Wrench hit', 0.3, 1.7, 0.1, (v) => `${Math.round(v * 100)}%`],
   ['friction', 'Ground friction', 0, 500, 10, String],

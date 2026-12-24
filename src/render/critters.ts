@@ -9,6 +9,7 @@ import type { Character, CharacterLook } from '../data/types';
 import { getItem } from '../data/items';
 import { climbRotation } from '../physics/character';
 import { drawIcon } from './icons';
+import type { PutDown } from './oilBarrels';
 import { GRIP, drawHeldArt, isLevel } from './heldWeapons';
 import { drawWornJetpack, type Motion, type WeaponFx } from './weaponFx';
 import { FOOT, poseBones } from '../anim/characterAnim';
@@ -743,15 +744,15 @@ function drawHeld(g: CanvasRenderingContext2D, id: string, s: number, move?: Mot
 }
 
 /** Weapon held at the aim angle (critter-local, facing right), with the front paw around its grip. `empty`: the hook is out. */
-export function drawHeldWeapon(g: CanvasRenderingContext2D, id: string, charId: string, s: number, aim: number, look: CharacterLook, fx?: WeaponFx, empty = false): void {
+export function drawHeldWeapon(g: CanvasRenderingContext2D, id: string, charId: string, s: number, aim: number, look: CharacterLook, fx?: WeaponFx, empty = false, put?: PutDown): void {
   g.save();
-  g.translate(s * 0.2, -s * 0.9);
+  g.translate(s * 0.2, -s * 0.9 + (put ? put.dy * (1 - put.free) : 0));
   if (fx) fx.drawMove(g, charId, s);
   g.translate(GRIP.x * s, GRIP.y * s);
   if (!isLevel(id)) g.rotate(-aim);
   const move = fx?.motion(charId, id);
   if (move) { g.rotate(move.turn); g.translate(-s * move.kick, 0); }
-  drawHeld(g, id, s, empty ? { turn: 0, kick: 0, empty: true } : move);
+  drawHeld(g, id, s, put ? { turn: 0, kick: 0, grow: put.free } : empty ? { turn: 0, kick: 0, empty: true } : move);
   if (look.species !== 'mech' && look.species !== 'shadow') {
     g.fillStyle = lit(g, 0, 0, s * 0.32, look.species === 'felid' ? look.body : pawColor(look)); g.strokeStyle = ink; g.lineWidth = s * 0.11;
     g.beginPath(); g.ellipse(0, s * 0.04, s * 0.31, s * 0.27, 0, 0, Math.PI * 2); g.stroke(); g.fill();
@@ -759,7 +760,7 @@ export function drawHeldWeapon(g: CanvasRenderingContext2D, id: string, charId: 
   g.restore();
 }
 
-export function drawCharacter(g: CanvasRenderingContext2D, c: Character, t: number, active: boolean, anim?: Pose, fx?: WeaponFx): void {
+export function drawCharacter(g: CanvasRenderingContext2D, c: Character, t: number, active: boolean, anim?: Pose, fx?: WeaponFx, put?: PutDown): void {
   const it = getItem(c.weaponId);
   const s = c.look.size;
   g.save();
@@ -783,7 +784,7 @@ export function drawCharacter(g: CanvasRenderingContext2D, c: Character, t: numb
     }
     // a running drill shakes and points where it digs
     const aim = c.drill ? (c.facing === 1 ? -c.drill.angle : c.drill.angle - Math.PI) + Math.sin(t * 90) * 0.05 : c.aimAngle;
-    drawHeldWeapon(g, it!.id, c.id, s, aim, look, fx, !!c.rope);
+    drawHeldWeapon(g, it!.id, c.id, s, aim, look, fx, !!c.rope, put);
   }
   g.restore();
 }
