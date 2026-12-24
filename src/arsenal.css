@@ -1,0 +1,31 @@
+/* In-battle weapon picker: one dark colour (#2a1a2e) in a few shades, plus white. Only the icons have colour. */
+.ars {
+  --ars-cell: 56px;
+  --ars-bg: rgba(42, 26, 46, .75);
+  position: fixed; left: 50%; bottom: 84px; z-index: 30;
+  transform: translateX(-50%) scale(.96); transform-origin: 50% 100%; opacity: 0;
+  transition: opacity .15s ease-out, transform .15s ease-out;
+  padding: 10px 12px 8px; border-radius: 12px;
+  background: var(--ars-bg); border: 1.5px solid rgba(120, 92, 128, .55);
+  backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+  box-shadow: 0 8px 24px rgba(10, 4, 12, .35);
+  color: #fff; font-family: var(--sans); user-select: none;
+}
+.ars.in { opacity: 1; transform: translateX(-50%) scale(1); }
+.ars-groups { display: flex; align-items: flex-start; }
+.ars-group + .ars-group { margin-left: 10px; padding-left: 10px; border-left: 1px solid rgba(255, 255, 255, .12); }
+.ars-label { font-size: 10px; letter-spacing: .12em; text-transform: uppercase; color: rgba(255, 255, 255, .45); margin: 0 0 6px 2px; line-height: 1; }
+.ars-grid { display: grid; gap: 4px; grid-auto-rows: var(--ars-cell); }
+.ars-cell {
+  position: relative; width: var(--ars-cell); height: var(--ars-cell); padding: 6px; margin: 0;
+  border: 0; border-radius: 6px; background: rgba(84, 62, 90, .6); cursor: pointer;
+  transition: background-color .1s;
+}
+.ars-cell img { width: 100%; height: 100%; display: block; pointer-events: none; }
+.ars-cell:hover, .ars-cell.cur { background: rgba(112, 86, 118, .75); }
+.ars-cell.sel { background: rgba(120, 94, 126, .8); box-shadow: inset 0 0 0 1.5px #fff; }
+.ars-cell.off { cursor: default; }
+.ars-cell.off img { filter: grayscale(1); opacity: .3; }
+.ars-n { position: absolute; right: 4px; bottom: 2px; font-size: 11px; font-weight: 700; line-height: 1; color: #fff; text-shadow: 0 1px 2px rgba(0, 0, 0, .7); }
+.ars-info { margin-top: 7px; font-size: 12px; line-height: 16px; height: 16px; color: #fff; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@media (prefers-reduced-motion: reduce) { .ars { transition: none; } }

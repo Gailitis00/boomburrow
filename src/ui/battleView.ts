@@ -2,7 +2,7 @@
 import { Battle, type BattleSetup } from '../game/battle';
 import { BattleRenderer } from '../render/renderer';
 import { Input } from '../core/input';
-import { getItem, ITEMS, isWeapon, priceValue, SUBCATEGORY_LABEL } from '../data/items';
+import { getItem, ITEMS, isWeapon } from '../data/items';
 import type { Profile } from '../data/types';
 import { h, clear, modal, toast } from './dom';
 import { damageText, statBlockEl } from './widgets';
@@ -19,6 +19,7 @@ import { ROPE, resetRope } from '../physics/ropeSettings';
 import { barrelPanel, ropePanel } from './ropePractice';
 import { resetBarrel } from '../physics/barrelSettings';
 import { barrelSpot } from '../game/oilBarrels';
+import { openArsenal } from './arsenal';
 
 /** What the control code reads: the keyboard, or the friend's controls arriving over the network. */
 interface ControlInput {
@@ -105,7 +106,7 @@ export class BattleView {
   private outside = (e: MouseEvent) => { if (this.card && !this.card.contains(e.target as Node) && e.target !== this.canvas) this.closeCard(); };
 
   private inspectAt(e: MouseEvent): void {
-    if (this.hookMode() || this.barrelMode() || performance.now() - this.placedAt < 400) return; // the click was for the hook or the barrel
+    if (this.hookMode()) return; // the click was for the hook
     const r = this.canvas.getBoundingClientRect();
     const w = this.renderer.cam.screenToWorld(e.clientX - r.left, e.clientY - r.top);
     const c = this.battle.alive().filter((x) => !x.totem).find((x) => Math.hypot(w.x - x.x, w.y - (x.y - x.look.size)) < x.look.size * 1.5);
@@ -248,15 +249,13 @@ export class BattleView {
     }
     const hook = !blocked && !this.openModal && this.hookMode();
     if (hook) this.mouseHook();
-    const barrel = !blocked && !this.openModal && this.barrelMode();
-    if (barrel && inp.mousePressed) this.placedAt = performance.now();
     if (this.net) {
       // co-op: presses wait for the next tick, which records and sends them
       if (b.isLocalTurn() && !this.openModal) {
         const c = b.current()!;
         const pr = this.pending;
         for (const a of NET_ACTIONS) { if (inp.hit(...this.k(a))) pr.pressed.push(a); if (inp.up(...this.k(a))) pr.released.push(a); }
-        if ((barrel || (hook && !this.shootsFromRope())) && inp.mousePressed) pr.pressed.push('fire');
+        if (hook && inp.mousePressed && !this.shootsFromRope()) pr.pressed.push('fire');
         for (let i = 1; i <= 8; i++) if (inp.hit(`Digit${i}`)) {
           pr.pressed.push(`Digit${i}`);
           const id = c.quickBar[i - 1]; if (id && !(c.ammo[id] === -1 || c.ammo[id] > 0)) toast('No ammo for that weapon', 'bad');
@@ -280,9 +279,6 @@ export class BattleView {
     const b = this.battle, c = b.current();
     return !!c && b.isLocalTurn() && b.canAim() && !c.rope && b.weaponSpec(c)?.kind === 'barrel';
   }
-
-  /** when the mouse last put a barrel down */
-  private placedAt = -1e9;
 
   /** Hanging with a weapon that is shot rather than dropped ('endsRope' setting): it charges and aims as usual. */
   private shootsFromRope(): boolean {
@@ -338,8 +334,8 @@ export class BattleView {
     for (let i = 1; i <= 8; i++) if (inp.hit(`Digit${i}`)) { const id = c.quickBar[i - 1]; if (id && !b.selectWeapon(id) && local) toast('No ammo for that weapon', 'bad'); }
 
     const spec = getItem(c.weaponId)?.weapon;
-    // keyboard fires; the mouse is for the camera, the hook, the oil barrel, and double-click targeting for the airstrike.
-    const firePressed = inp.hit(...k('fire')) || (local && inp.mousePressed && (this.barrelMode() || (this.hookMode() && !this.shootsFromRope())));
+    // keyboard fires; the mouse is for the camera, the hook, and double-click targeting for the airstrike.
+    const firePressed = inp.hit(...k('fire')) || (local && inp.mousePressed && this.hookMode() && !this.shootsFromRope());
     const fireReleased = inp.up(...k('fire'));
     if (spec?.targeted && b.canAim()) {
       if (this.strikeX === null) this.strikeX = (b.enemiesOf(c)[0]?.x ?? c.x + 300);
@@ -541,25 +537,13 @@ export class BattleView {
   private arsenal(): void {
     const b = this.battle, c = b.current();
     if (!c || !b.canAim() || !b.isLocalTurn() || this.openModal) return;
-    const m = modal('Arsenal', () => { this.openModal = null; }, 'arsenal');
-    this.openModal = m;
-    const cols = h('div', { class: 'arsenal-cols' });
-    for (const sub of ['close_range', 'special', 'long_range'] as const) {
-      const col = h('div', { class: 'arsenal-col' }, h('h3', {}, SUBCATEGORY_LABEL[sub]));
-      const grid = h('div', { class: 'arsenal-grid' });
-      for (const it of ITEMS.filter((i) => isWeapon(i) && i.subCategory === sub).sort((a, b2) => priceValue(a) - priceValue(b2))) {
-        const ammo = c.ammo[it.id];
-        const has = ammo === -1 || (ammo ?? 0) > 0;
-        grid.append(h('button', {
-          class: `acell ${has ? '' : 'locked'} ${c.weaponId === it.id ? 'sel' : ''}`,
-          title: `${it.name}\n${it.description}\nDamage: ${damageText(it)}\nUses this battle: ${ammo === -1 ? 'unlimited' : ammo ?? 0}`, disabled: !has,
-          onclick: () => { this.cmd({ t: 'cmd', cmd: 'select', id: it.id }); m.close(); },
-        }, h('img', { src: iconURL(it, 96), alt: '' }), h('span', { class: 'ammo' }, ammo === undefined ? '—' : ammo === -1 ? '∞' : `×${ammo}`), h('span', { class: 'nm' }, it.name)));
-      }
-      col.append(grid);
-      cols.append(col);
-    }
-    m.body.append(cols, h('p', { class: 'hint' }, 'Greyed weapons are not owned (buy them in the Shop) or have no uses left this battle.'));
+    const ammo: Record<string, number | undefined> = {};
+    for (const it of ITEMS) if (isWeapon(it)) ammo[it.id] = c.ammo[it.id];
+    this.openModal = openArsenal(this.ui, {
+      ammo, selected: c.weaponId, above: this.dock, toggleKeys: this.k('arsenal'),
+      onPick: (id) => this.cmd({ t: 'cmd', cmd: 'select', id }),
+      onClose: () => { this.openModal = null; },
+    });
   }
 
   private pauseMenu(): void {
@@ -630,7 +614,7 @@ export function controlsFor(keys: Partial<Record<Action, string>>): [string, str
     [`${k('up')} / ${k('down')}  or  ↑ ↓`, 'Aim angle up / down'],
     [`Hold ${k('fire')}, release`, 'Charge power and fire (rifles, shotguns, wrench fire instantly)'],
     ['Airstrike', `Double-click where to drop it, or ${k('left')}/${k('right')} to move the marker and ${k('fire')} to call it`],
-    ['Oil barrel', `Click or ${k('fire')} puts it down right in front of you. Free: you can still move and attack. Shoot it, burn it, or knock it with a wrench or hammer`],
+    ['Oil barrel', `${k('fire')} puts it down right in front of you. Free: you can still move and attack. Shoot it, burn it, or knock it with a wrench or hammer`],
     ['Grappling hook', `Aim with the mouse or ${k('up')}/${k('down')}, click or ${k('fire')} to shoot. Hanging: ${k('left')}/${k('right')} swing, ${k('up')}/${k('down')} shorten or lengthen the rope, click, ${k('fire')} or ${k('jump')} lets go`],
     ['Bombs from the rope', 'Hang on the rope, pick dynamite or a grenade, then fire to drop it'],
     [`${k('jump')} / ${k('backflip')}`, 'Jump / backflip (higher, further back, with a full spin)'],

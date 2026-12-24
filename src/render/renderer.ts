@@ -519,7 +519,7 @@ export class BattleRenderer {
       }
     }
     if (view.barrel) {
-      const text = view.barrel.ok ? 'Click or press SPACE to put it down' : view.barrel.why;
+      const text = view.barrel.ok ? 'Press SPACE to put it down' : view.barrel.why;
       g.font = 'bold 13px system-ui'; g.textAlign = 'center'; g.lineJoin = 'round'; g.lineWidth = 4; g.strokeStyle = 'rgba(20,12,22,0.75)';
       g.strokeText(text, W / 2, this.cam.viewH - 116); g.fillStyle = view.barrel.ok ? '#fff' : '#ffb0b0'; g.fillText(text, W / 2, this.cam.viewH - 116);
     }
