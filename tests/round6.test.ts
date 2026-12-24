@@ -114,7 +114,7 @@ describe('round 8', () => {
     const pg = getItem('poison_grenade')!.weapon!;
     expect(pg.cloud!.turns).toBe(6);
     for (const id of ['poison_grenade', 'toxic_cluster', 'plague_mortar']) expect(getItem(id)!.weapon!.cloud!.damage).toBe(50);
-    const b = new Battle({ mode: 'arena', seed: 7, difficulty: 'easy', bots: 1 }, newProfile());
+    const b = new Battle({ mode: 'arena', seed: 8, mapId: 'floating-islands', difficulty: 'easy', bots: 1 }, newProfile());
     const hero = heroTurn(b);
     b.skipTurn();
     b.clouds.push({ x: hero.x, y: hero.y - 12, r: 80, turns: 6, damage: 50, ownerId: '' });

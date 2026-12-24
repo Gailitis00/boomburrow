@@ -4,4 +4,5 @@ dist
 .env
 .env.local
 dist-anim
+__pycache__
 dist-rope

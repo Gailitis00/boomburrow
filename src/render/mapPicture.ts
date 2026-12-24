@@ -1,0 +1,33 @@
+/** A whole hand-made map in one picture (map selection thumbnails, and plans with the spawn points marked). Used by scripts/map-shots.mjs. */
+import { mapTerrain, type GameMap } from '../maps';
+import { THEMES } from '../terrain/themes';
+import { Camera } from './camera';
+import { drawHazard } from './hazards';
+import { MapGround, preloadMap } from './mapGround';
+import { MapScene } from './mapScene';
+
+export async function drawWholeMap(m: GameMap, width: number, marks = false): Promise<HTMLCanvasElement> {
+  const c = document.createElement('canvas');
+  c.width = width; c.height = (width * m.height) / m.width;
+  const g = c.getContext('2d')!, k = width / m.width, theme = THEMES[m.theme];
+  await preloadMap(m.id);
+  const ground = new MapGround(mapTerrain(m), theme, m), scene = new MapScene(m, theme);
+  while (!ground.ready) await new Promise((r) => setTimeout(r, 20));
+  const cam = new Camera(m.width, m.height);
+  cam.resize(m.width, m.height); cam.zoom = 1; cam.x = m.width / 2; cam.y = m.height / 2;
+  g.scale(k, k);
+  scene.drawBehind(g, cam);
+  ground.draw(g);
+  m.hazards.barrels.forEach((p, i) => drawHazard(g, { id: i, kind: 'barrel', vy: 0, fuse: 0, ...p }, 0));
+  m.hazards.mines.forEach((p, i) => drawHazard(g, { id: i, kind: 'mine', vy: 0, fuse: 0, ...p }, 0));
+  scene.drawLiquid(g, m.waterLevel ?? 0, 0);
+  if (marks) m.spawns.forEach((s, i) => {
+    const n = Math.floor(i / 2) + 1, col = s.side === 'left' ? '#3f8fe8' : '#e0403c', y = s.y - 74;
+    g.strokeStyle = '#2a1a2e'; g.lineWidth = 5; g.lineJoin = 'round';
+    g.beginPath(); g.moveTo(s.x, s.y - 4); g.lineTo(s.x - 13, y + 18); g.arc(s.x, y, 23, 2.2, Math.PI + 4.08); g.closePath();
+    g.fillStyle = col; g.stroke(); g.fill();
+    g.fillStyle = '#ffffff'; g.font = "700 30px 'Lilita One', system-ui, sans-serif"; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.strokeText(String(n), s.x, y + 2); g.fillText(String(n), s.x, y + 2);
+  });
+  return c;
+}

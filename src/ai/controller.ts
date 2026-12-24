@@ -5,7 +5,7 @@
  */
 import type { BossAbility, Character } from '../data/types';
 import { getItem, isWeapon } from '../data/items';
-import { FLOOD_MAX, WATER_START, hammerDamage, poisonResist, type Battle } from '../game/battle';
+import { FLOOD_MAX, hammerDamage, poisonResist, type Battle } from '../game/battle';
 import { applySpread, AIM_SPREAD, solveShot, type Solution } from './solver';
 import { findGroundY } from '../terrain/collision';
 import { clamp } from '../math/vec';
@@ -259,7 +259,7 @@ export class BotController {
           case 'teleport': { const h = b.hero(); s = h && Math.abs(h.x - c.x) < 260 ? 75 : bestAttack < 18 ? 50 : 0; break; }
           case 'telegraph_barrage': s = b.telegraphs.length ? 0 : 62; break;
           case 'poison_rain': s = 58; break;
-          case 'flood': s = WATER_START - b.waterLevel < FLOOD_MAX ? 54 : 0; break;
+          case 'flood': s = b.waterStart - b.waterLevel < FLOOD_MAX ? 54 : 0; break;
           case 'gale': s = b.galeTurns > 0 ? 0 : 44; break;
         }
         if (s > 0) out.push({ kind: 'ability', ability: ab, score: s + b.rng() * 8, note: ab.text });
