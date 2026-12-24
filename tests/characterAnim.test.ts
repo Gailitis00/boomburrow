@@ -39,16 +39,19 @@ describe('character animations', () => {
     expect(Math.abs(poseOf(c).spin)).toBe(0);
   });
 
-  it('a hit shows the hurt face for 0.4 s, then blinks until 1 s', () => {
+  it('a hit shows the hurt face for 0.4 s and knocks the character back, without any flash', () => {
     const c = make();
     playDamage(c, 25);
-    expect(poseOf(c).x).toBe(0);
-    run(c, 0.05); expect(poseOf(c).x).toBeLessThan(-5); expect(poseOf(c).white).toBeGreaterThan(0.5);
-    run(c, 0.3); expect(poseOf(c).face).toBe('hurt');
-    let faint = 0;
-    run(c, 0.6, () => { if (poseOf(c).alpha < 1) faint++; });
-    expect(faint).toBeGreaterThan(20);
-    run(c, 0.2); expect(c.hit).toBeUndefined(); expect(poseOf(c).alpha).toBe(1);
+    run(c, 0.05); expect(poseOf(c).x).toBeLessThan(-5);
+    run(c, 0.3, () => expect(poseOf(c).red).toBe(0)); expect(poseOf(c).face).toBe('hurt');
+    run(c, 0.2); expect(c.hit).toBeUndefined(); expect(poseOf(c).face).not.toBe('hurt');
+  });
+
+  it('the body keeps its shape while walking, with full or low HP', () => {
+    for (const low of [false, true]) {
+      const c = make(); playWalk(c); setLowHp(c, low); run(c, 1);
+      run(c, 2, () => expect([poseOf(c).sx, poseOf(c).sy]).toEqual([1, 1]));
+    }
   });
 
   it('low HP mixes with walking: slower and with the tired face', () => {

@@ -78,9 +78,8 @@ function draw(): void {
   drawScene();
   for (const a of shown()) drawCharacterShadow(g, a.char);
   for (const a of shown()) drawLabel(a);
-  for (const a of shown()) drawCharacterEffects(g, a.char, 'behind');
   for (const a of shown()) drawAnimatedCharacter(g, a.char);
-  for (const a of shown()) drawCharacterEffects(g, a.char, 'front');
+  for (const a of shown()) drawCharacterEffects(g, a.char);
 }
 
 function step(dt: number): void {

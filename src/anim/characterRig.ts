@@ -148,7 +148,7 @@ function toTemplate(g: CanvasRenderingContext2D, c: AnimatedCharacter): void {
 export function drawCharacterShadow(g: CanvasRenderingContext2D, c: AnimatedCharacter, pose: Pose = poseOf(c)): void {
   const small = 1 - Math.min(0.5, -pose.y / 220);
   g.save(); toTemplate(g, c);
-  g.globalAlpha = 0.28 * small * pose.alpha; g.fillStyle = '#3a2350';
+  g.globalAlpha = 0.28 * small; g.fillStyle = '#3a2350';
   g.beginPath(); g.ellipse(FOOT.x + pose.x, 237, 92 * small * Math.sqrt(pose.sx), 10 * small, 0, 0, Math.PI * 2); g.fill();
   g.restore();
 }
@@ -175,9 +175,9 @@ export function drawAnimatedCharacter(g: CanvasRenderingContext2D, c: AnimatedCh
   const rig = rigOf(c.look);
   if (!rig?.ready) return false;
   g.save(); toTemplate(g, c);
-  if (pose.white <= 0 && pose.red <= 0 && pose.alpha >= 1) drawLayers(g, rig, pose);
+  if (pose.red <= 0) drawLayers(g, rig, pose);
   else {
-    // tinted or see-through: draw it whole on its own sheet first, so overlapping parts don't show through each other
+    // tinted: draw it whole on its own sheet first, so the colour lands on the character only
     const m = g.getTransform(), k = Math.hypot(m.a, m.b), side = Math.ceil((256 + PAD * 2) * k);
     sheet ??= canvas(side, side);
     const [sc, sg] = sheet;
@@ -187,10 +187,8 @@ export function drawAnimatedCharacter(g: CanvasRenderingContext2D, c: AnimatedCh
     sg.setTransform(k, 0, 0, k, (PAD - pose.x) * k, (PAD - pose.y) * k);
     drawLayers(sg, rig, pose);
     sg.setTransform(1, 0, 0, 1, 0, 0); sg.globalCompositeOperation = 'source-atop';
-    if (pose.red > 0) { sg.fillStyle = `rgba(255,42,36,${pose.red})`; sg.fillRect(0, 0, side, side); }
-    if (pose.white > 0) { sg.fillStyle = `rgba(255,255,255,${pose.white})`; sg.fillRect(0, 0, side, side); }
+    sg.fillStyle = `rgba(255,42,36,${pose.red})`; sg.fillRect(0, 0, side, side);
     sg.globalCompositeOperation = 'source-over';
-    g.globalAlpha *= pose.alpha;
     g.drawImage(sc, 0, 0, side, side, pose.x - PAD, pose.y - PAD, side / k, side / k);
   }
   g.restore();
@@ -210,16 +208,12 @@ function drawSweat(g: CanvasRenderingContext2D, pose: Pose): void {
   g.restore();
 }
 
-/**
- * Dust, stars and damage numbers. They stay where they were made, and numbers are never mirrored.
- * Call it with 'behind' before drawing the character (stars burst out from behind it) and with 'front' after.
- */
-export function drawCharacterEffects(g: CanvasRenderingContext2D, c: AnimatedCharacter, where: 'behind' | 'front'): void {
+/** Dust and damage numbers. They stay where they were made, and numbers are never mirrored. */
+export function drawCharacterEffects(g: CanvasRenderingContext2D, c: AnimatedCharacter): void {
   for (const e of c.effects) {
-    if ((e.kind === 'star') !== (where === 'behind')) continue;
     g.save(); g.translate(e.x, e.y); g.scale(c.scale, c.scale);
     g.lineJoin = 'round'; g.strokeStyle = INK;
-    if (e.kind === 'dust') drawDust(g, e); else if (e.kind === 'star') drawStar(g, e); else drawNumber(g, e);
+    if (e.kind === 'dust') drawDust(g, e); else drawNumber(g, e);
     g.restore();
   }
 }
@@ -232,15 +226,6 @@ function drawDust(g: CanvasRenderingContext2D, e: Extract<Effect, { kind: 'dust'
   g.beginPath(); g.arc(0, 0, r, 0, Math.PI * 2);
   g.fillStyle = '#f4e8d4'; g.lineWidth = 4; g.stroke(); g.fill();
   g.beginPath(); g.arc(r * 0.12, r * 0.12, r * 0.82, 0.1, Math.PI * 0.75); g.strokeStyle = '#d2bda6'; g.lineWidth = r * 0.3; g.stroke();
-}
-
-function drawStar(g: CanvasRenderingContext2D, e: Extract<Effect, { kind: 'star' }>): void {
-  const r = e.size * popOut(e.age / e.life) * 1.15;
-  if (r < 0.5) return;
-  g.rotate(e.age * 5 * Math.sign(e.vx || 1));
-  g.beginPath();
-  for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, q = i % 2 ? r * 0.52 : r; g.lineTo(Math.cos(a) * q, Math.sin(a) * q); }
-  g.closePath(); g.lineWidth = 7; g.stroke(); g.fillStyle = '#ffd23e'; g.fill();
 }
 
 function drawNumber(g: CanvasRenderingContext2D, e: Extract<Effect, { kind: 'number' }>): void {

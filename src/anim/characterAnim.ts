@@ -6,8 +6,7 @@
  *   const cat = createCharacter(look, { x, y, scale });
  *   playWalk(cat); playJump(cat); playBackflip(cat); playDamage(cat, 25); setLowHp(cat, true); playIdle(cat);
  *   updateCharacter(cat, dt);            // every frame
- *   drawCharacterShadow(g, cat); drawCharacterEffects(g, cat, 'behind');
- *   drawAnimatedCharacter(g, cat); drawCharacterEffects(g, cat, 'front');
+ *   drawCharacterShadow(g, cat); drawAnimatedCharacter(g, cat); drawCharacterEffects(g, cat);
  *
  * Walk and idle are loops, jump and backflip play once on top of them, and damage and low HP are added over
  * whatever else is playing, so any of them can run together.
@@ -60,9 +59,8 @@ export interface Pose {
   /** held item, around the front hand */
   weapon: number;
   face: Face;
-  /** colour laid over the whole character, 0 to 1 */
-  white: number; red: number;
-  alpha: number;
+  /** red laid over the whole character, 0 to 1 */
+  red: number;
   /** sweat drop: 0 to 1 through its fall, or -1 for none */
   sweat: number;
 }
@@ -71,7 +69,7 @@ const part = (): Part => ({ x: 0, y: 0, r: 0 });
 export const restPose = (): Pose => ({
   x: 0, y: 0, spin: 0, sx: 1, sy: 1, lift: 0, lean: 0, tail: 0,
   handFront: part(), handBack: part(), footNear: part(), footFar: part(), weapon: 0,
-  face: 'normal', white: 0, red: 0, alpha: 1, sweat: -1,
+  face: 'normal', red: 0, sweat: -1,
 });
 const add = (p: Part, x: number, y: number, r: number) => { p.x += x; p.y += y; p.r += r; };
 /** Squash or stretch on top of what is there, getting wider as it gets shorter. */
@@ -112,7 +110,6 @@ export function poseBones(p: Pose): Record<Bone, Mat> {
 
 export type Effect =
   | { kind: 'dust'; x: number; y: number; vx: number; vy: number; size: number; age: number; life: number }
-  | { kind: 'star'; x: number; y: number; vx: number; vy: number; size: number; age: number; life: number }
   | { kind: 'number'; x: number; y: number; text: string; age: number; life: number };
 
 interface Action { kind: 'jump' | 'backflip'; t: number; fromSy: number }
@@ -181,7 +178,7 @@ export const ACTIONS = {
   jump: { launch: 0.1, land: 0.68, end: 1.2, height: 92 },
   backflip: { launch: 0.17, land: 0.92, end: 1.5, height: 128 },
 };
-const HURT_FACE = 0.4, HIT_END = 1.0;
+const HURT_FACE = 0.4, HIT_END = 0.46;
 const SWEAT_EVERY = 2.6, SWEAT_FALL = 1.1, WOBBLE_EVERY = 5.2, WOBBLE = 1.1;
 
 /** one walk cycle is two steps; low HP makes it slower and shorter */
@@ -202,7 +199,7 @@ function actionStretch(a: Action): number {
 // ---------------------------------------------------------------- the animations
 
 function idle(p: Pose, c: AnimatedCharacter): void {
-  const low = c.lowMix, still = 1 - c.walkMix * 0.6;
+  const low = c.lowMix, still = 1 - c.walkMix;
   const breath = Math.sin(c.breathPhase); // -1 out, 1 in
   p.sy *= 1 + breath * lerp(0.016, 0.05, low) * still;
   p.sx *= 1 - breath * lerp(0.009, 0.03, low) * still;
@@ -222,10 +219,9 @@ function walk(p: Pose, c: AnimatedCharacter): void {
   add(p.handFront, Math.cos(a) * len * 0.75, -Math.abs(Math.cos(a)) * 3 * w, -Math.cos(a) * 0.22 * w);
   add(p.handBack, -Math.cos(a) * len * 0.6, -Math.abs(Math.cos(a)) * 3 * w, Math.cos(a) * 0.22 * w);
   p.weapon += Math.cos(a - 0.6) * 0.07 * w;
-  // twice per cycle: down and squashed as the feet land, up and stretched as they pass
+  // twice per cycle: down as the feet land, up as they pass. The body keeps its shape
   const up = -Math.cos(2 * a);
   p.lift -= (up + 1) * lerp(3.2, 2, low) * w;
-  stretch(p, 1 + up * lerp(0.04, 0.05, low) * w);
   p.lean += lerp(0.07, 0.1, low) * w + Math.sin(a) * lerp(0.012, 0.035, low) * w;
   p.tail += Math.sin(a - 0.8) * lerp(0.17, 0.08, low) * w;
 }
@@ -263,10 +259,7 @@ function damage(p: Pose, t: number, push: number): void {
   add(p.handFront, -8 * flail, -14 * flail, -0.4 * flail);
   add(p.handBack, 6 * flail, -14 * flail, 0.4 * flail);
   p.tail += 0.25 * flail;
-  p.white = track(t, [[0, 0.88], [0.06, 0.88], [0.1, 0]]);
-  p.red = Math.max(p.red, track(t, [[0.06, 0], [0.1, 0.72], [0.34, 0]]));
   if (t < HURT_FACE) p.face = 'hurt';
-  else if (t < HIT_END) p.alpha = Math.floor((t - HURT_FACE) / 0.075) % 2 ? 1 : 0.3;
 }
 
 function lowHealth(p: Pose, c: AnimatedCharacter): void {
@@ -323,7 +316,7 @@ export function updateCharacter(c: AnimatedCharacter, dt: number): void {
     const a = c.action, { land, end } = ACTIONS[a.kind], was = a.t;
     a.t += dt * lerp(1, 0.88, c.lowMix);
     if (was < land && a.t >= land) {
-      if (a.kind === 'backflip') { c.x -= FLIP_BACK * c.scale * c.facing; stars(c); }
+      if (a.kind === 'backflip') c.x -= FLIP_BACK * c.scale * c.facing;
       dust(c, a.kind === 'backflip' ? 9 : 7, 1, 0, 0);
     }
     if (a.t >= end) c.action = undefined;
@@ -334,7 +327,7 @@ export function updateCharacter(c: AnimatedCharacter, dt: number): void {
     e.age += dt;
     if (e.kind === 'number') continue;
     e.x += e.vx * dt; e.y += e.vy * dt;
-    const slow = Math.exp(-dt * (e.kind === 'dust' ? 5 : 3.5)); e.vx *= slow; e.vy *= slow;
+    const slow = Math.exp(-dt * 5); e.vx *= slow; e.vy *= slow;
   }
   c.effects = c.effects.filter((e) => e.age < e.life);
 }
@@ -348,18 +341,6 @@ function dust(c: AnimatedCharacter, n: number, size: number, at: number, dir: -1
       kind: 'dust', x: c.x + (at + side * (dir ? 6 : 45) * nextNoise(c)) * c.scale * c.facing, y: c.y - 4 * c.scale,
       vx: side * speed * c.scale * c.facing, vy: -(15 + 55 * nextNoise(c)) * c.scale,
       size: size * (9 + 8 * nextNoise(c)), age: 0, life: 0.38 + 0.25 * nextNoise(c),
-    });
-  }
-}
-
-function stars(c: AnimatedCharacter): void {
-  const n = 7;
-  for (let i = 0; i < n; i++) {
-    const a = -Math.PI * (0.06 + 0.88 * (i / (n - 1))), speed = 400 + 130 * nextNoise(c);
-    c.effects.push({
-      kind: 'star', x: c.x + Math.cos(a) * 80 * c.scale, y: c.y + (Math.sin(a) * 90 - 20) * c.scale,
-      vx: Math.cos(a) * speed * c.scale, vy: Math.sin(a) * speed * 0.8 * c.scale,
-      size: i % 2 ? 12 : 17, age: 0, life: 0.55 + 0.15 * nextNoise(c),
     });
   }
 }
