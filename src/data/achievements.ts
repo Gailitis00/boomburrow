@@ -26,6 +26,7 @@ export const ACHIEVEMENTS: AchievementDef[] = [
   { id: 'artisan', name: 'Artisan', text: 'Craft {n} item{s} at the Workbench', stat: 'crafted', goals: [1, 5, 11], rewards: [R(150, 60), R(600, 220, 2), R(1600, 650, 8)] },
   { id: 'untouchable', name: 'Untouchable', text: 'Win {n} battle{s} without losing HP', stat: 'flawless', goals: [1, 5, 20], rewards: [R(200, 80, 1), R(700, 250, 3), R(2000, 800, 10)] },
   { id: 'heavy_hitter', name: 'Heavy Hitter', text: 'Deal 100+ damage in a single hit {n} time{s}', stat: 'bigHits', goals: [1, 10, 50], rewards: [R(150, 60), R(550, 200, 2), R(1500, 600, 8)] },
+  { id: 'barrel_blaster', name: 'Barrel Blaster', text: 'Knock out {n} enemies with oil barrels', stat: 'barrelKills', goals: [3, 20, 75], rewards: [R(150, 60), R(550, 200, 2), R(1500, 600, 8)] },
 ];
 
 export const getAchievement = (id: string) => ACHIEVEMENTS.find((a) => a.id === id);

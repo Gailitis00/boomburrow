@@ -16,7 +16,9 @@ import { EMPTY_INPUT, LocalTicks, RemoteTicks, TickControl, type TickCmd, type T
 import type { Character } from '../data/types';
 import { PHYS } from '../physics/constants';
 import { ROPE, resetRope } from '../physics/ropeSettings';
-import { ropePanel } from './ropePractice';
+import { barrelPanel, ropePanel } from './ropePractice';
+import { resetBarrel } from '../physics/barrelSettings';
+import { barrelSpot } from '../game/oilBarrels';
 import { openArsenal } from './arsenal';
 
 /** What the control code reads: the keyboard, or the friend's controls arriving over the network. */
@@ -91,7 +93,8 @@ export class BattleView {
     this.keys = Object.fromEntries((Object.keys(DEFAULT_KEYS) as Action[]).map((a) => [a, [bound[a], ...(ALT_KEYS[a] ?? [])]])) as Record<Action, string[]>;
     this.dock = h('div', { class: 'dock' });
     this.ui.append(this.dock, this.sideControls());
-    if (setup.practice) this.ui.append(ropePanel(() => this.onExit(null, true), () => this.onExit(null, false)));
+    if (setup.practice === 'barrels') this.ui.append(barrelPanel(this.battle, () => this.onExit(null, true), () => this.onExit(null, false)));
+    else if (setup.practice) this.ui.append(ropePanel(() => this.onExit(null, true), () => this.onExit(null, false)));
     // click a character to see its stats and item bonuses; any other click closes the card
     this.onCanvasClick = (e: MouseEvent) => this.inspectAt(e);
     canvas.addEventListener('click', this.onCanvasClick);
@@ -112,7 +115,7 @@ export class BattleView {
     const st = c.stats;
     const pct = (v: number) => `${Math.round(v * 100)}%`;
     const gear = [c.look.mask, c.artifact].filter((id): id is string => !!id).map((id) => getItem(id)).filter((it): it is NonNullable<ReturnType<typeof getItem>> => !!it);
-    const STATUS: Record<string, string> = { poison: '☠ Poisoned', frozen: '❄ Frozen', shield: '🛡 Shielded', armored: '⛨ Armored', burning: '🔥 Burning' };
+    const STATUS: Record<string, string> = { poison: '☠ Poisoned', frozen: '❄ Frozen', shield: '🛡 Shielded', armored: '⛨ Armored', burning: '🔥 Burning', oiled: '🛢 Oiled' };
     this.card = h('div', { class: `char-card ${c.team === 'player' ? 'ally' : 'foe'}` },
       h('div', { class: 'cc-head' }, h('b', {}, c.name), h('span', {}, `${Math.max(0, Math.round(c.hp))} / ${st.maxHp} HP`)),
       h('div', { class: 'cc-grid' },
@@ -134,7 +137,7 @@ export class BattleView {
   private disposed = false;
   dispose(): void {
     this.disposed = true; this.input.dispose();
-    if (this.battle.setup.practice) resetRope();
+    if (this.battle.setup.practice) { resetRope(); resetBarrel(); }
     this.closeCard(); this.canvas.removeEventListener('click', this.onCanvasClick);
     for (const f of this.netOff) f();
     this.net?.session.close();
@@ -269,6 +272,12 @@ export class BattleView {
   private hookMode(): boolean {
     const b = this.battle, c = b.current();
     return !!c && b.isLocalTurn() && b.canMove() && (!!c.rope || b.weaponSpec(c)?.kind === 'grapple');
+  }
+
+  /** Our turn, with an oil barrel in hand. */
+  private barrelMode(): boolean {
+    const b = this.battle, c = b.current();
+    return !!c && b.isLocalTurn() && b.canAim() && !c.rope && b.weaponSpec(c)?.kind === 'barrel';
   }
 
   /** Hanging with a weapon that is shot rather than dropped ('endsRope' setting): it charges and aims as usual. */
@@ -491,7 +500,7 @@ export class BattleView {
     g.save();
     g.setTransform(1, 0, 0, 1, 0, 0);
     g.scale(this.canvas.width / (this.canvas.clientWidth || window.innerWidth), this.canvas.height / (this.canvas.clientHeight || window.innerHeight));
-    this.renderer.draw(g, { debug: this.debug, mouseWorld: this.input.mouse.inside ? this.mouseWorld() : null, fps: this.fps, strikeX: this.strikeX, nextHook: this.hookMode() && this.input.mouse.inside && !this.shootsFromRope() ? this.mouseAngle() : null });
+    this.renderer.draw(g, { debug: this.debug, mouseWorld: this.input.mouse.inside ? this.mouseWorld() : null, fps: this.fps, strikeX: this.strikeX, nextHook: this.hookMode() && this.input.mouse.inside && !this.shootsFromRope() ? this.mouseAngle() : null, barrel: !this.paused && !this.openModal && this.barrelMode() ? barrelSpot(this.battle, this.battle.current()!) : null });
     g.restore();
     this.updateDock();
   }
@@ -605,6 +614,7 @@ export function controlsFor(keys: Partial<Record<Action, string>>): [string, str
     [`${k('up')} / ${k('down')}  or  ↑ ↓`, 'Aim angle up / down'],
     [`Hold ${k('fire')}, release`, 'Charge power and fire (rifles, shotguns, wrench fire instantly)'],
     ['Airstrike', `Double-click where to drop it, or ${k('left')}/${k('right')} to move the marker and ${k('fire')} to call it`],
+    ['Oil barrel', `${k('fire')} puts it down right in front of you. Free: you can still move and attack. Shoot it, burn it, or knock it with a wrench or hammer`],
     ['Grappling hook', `Aim with the mouse or ${k('up')}/${k('down')}, click or ${k('fire')} to shoot. Hanging: ${k('left')}/${k('right')} swing, ${k('up')}/${k('down')} shorten or lengthen the rope, click, ${k('fire')} or ${k('jump')} lets go`],
     ['Bombs from the rope', 'Hang on the rope, pick dynamite or a grenade, then fire to drop it'],
     [`${k('jump')} / ${k('backflip')}`, 'Jump / backflip (higher, further back, with a full spin)'],

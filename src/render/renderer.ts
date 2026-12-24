@@ -7,6 +7,8 @@ import { TerrainView } from './terrainView';
 import { MapGround } from './mapGround';
 import { MapScene } from './mapScene';
 import { drawHazard } from './hazards';
+import { OilView, drawMark } from './oilBarrels';
+import type { BarrelSpot } from '../game/oilBarrels';
 import { drawCharacter, roundRect } from './critters';
 import { getItem } from '../data/items';
 import { launchVelocity, simulateFlight } from '../physics/ballistics';
@@ -29,6 +31,8 @@ export interface ViewState {
   strikeX: number | null;
   /** hanging on the rope with the mouse in use: where the next hook would go (screen angle, up is positive) */
   nextHook: number | null;
+  /** where the oil barrel in hand would land */
+  barrel: BarrelSpot | null;
 }
 
 const SERIF = "'Cinzel', 'Trajan Pro', Georgia, serif";
@@ -52,6 +56,7 @@ export class BattleRenderer {
   private anim: BattleAnimator;
   private rope = new RopeView();
   private weaponFx = new WeaponFx();
+  private oil = new OilView();
 
   constructor(private b: Battle) {
     this.cam = new Camera(b.width, b.height);
@@ -66,6 +71,7 @@ export class BattleRenderer {
     this.time += dt;
     this.anim.update(this.b.chars, dt);
     this.rope.update(this.b.chars, dt);
+    this.oil.update(this.b, dt);
     this.weaponFx.update(this.b.weaponEvents, this.b.chars, dt, this.b.projectiles);
     for (const ev of this.b.terrainEvents) (this.ground ?? this.terrainView)!.apply(ev);
     this.b.terrainEvents.length = 0;
@@ -102,6 +108,7 @@ export class BattleRenderer {
     this.drawTelegraphs(g);
     for (const gr of b.graves) this.drawGrave(g, gr.x, gr.y);
     for (const h of b.hazards) drawHazard(g, h, this.time);
+    this.oil.drawBarrels(g, b, this.time);
     for (const cr of b.crates) this.drawCrate(g, cr);
     for (const f of b.flags) this.drawFlag(g, f);
     this.rope.drawBehind(g, b.chars);
@@ -109,8 +116,10 @@ export class BattleRenderer {
     // whose turn it is goes on top, so a weapon in use never hides behind someone standing close
     for (const c of b.chars) if (c.alive && c !== cur) this.drawChar(g, c, false);
     if (cur?.alive) this.drawChar(g, cur, true);
+    this.oil.drawInHands(g, b);
     this.anim.drawEffects(g);
     this.rope.drawFront(g);
+    this.oil.drawLand(g, b, this.time);
     this.drawFires(g);
     this.weaponFx.drawTrails(g);
     this.drawProjectiles(g);
@@ -118,6 +127,7 @@ export class BattleRenderer {
     this.weaponFx.drawImpacts(g);
     this.drawBolts(g);
     if (this.scene) this.scene.drawLiquid(g, b.waterLevel, this.time); else this.drawWater(g);
+    this.oil.drawFloating(g, b, this.time);
     if (cur && cur.alive) this.drawAim(g, cur, view);
     for (const c of b.chars) if (c.alive) this.drawBars(g, c, c === cur);
     this.drawFloaters(g);
@@ -173,7 +183,10 @@ export class BattleRenderer {
       const by = c.y - c.look.size * 2 - 52 + Math.sin(this.time * 5) * 3;
       g.beginPath(); g.moveTo(c.x - 7, by); g.lineTo(c.x + 7, by); g.lineTo(c.x, by + 9); g.closePath(); g.fill();
     }
-    drawCharacter(g, c, this.time, active, this.rope.pose(c, this.anim.pose(c)), this.weaponFx);
+    let pose = this.rope.pose(c, this.anim.pose(c));
+    const put = this.oil.putDown(this.b, c);
+    if (put && pose) pose = { ...pose, lean: pose.lean + 0.2 * put.dip, sy: pose.sy * (1 - 0.16 * put.dip), sx: pose.sx * (1 + 0.1 * put.dip) };
+    drawCharacter(g, c, this.time, active, pose, this.weaponFx, put);
     if (c.statuses.some((s) => s.id === 'shield')) { g.save(); g.translate(c.x, c.y - c.look.size); drawBubble(g, c.look.size * 1.7, this.time); g.restore(); }
     if (c.statuses.some((s) => s.id === 'armored')) {
       g.strokeStyle = 'rgba(200,210,220,0.9)'; g.lineWidth = 4; g.setLineDash([6, 4]);
@@ -242,7 +255,7 @@ export class BattleRenderer {
     g.strokeText(String(Math.max(0, Math.ceil(c.hp))), c.x, y + 12); g.fillStyle = '#f2ead8'; g.fillText(String(Math.max(0, Math.ceil(c.hp))), c.x, y + 12);
     let px = c.x - (c.statuses.length - 1) * 7;
     for (const s of c.statuses) {
-      g.fillStyle = { poison: '#8fd13a', frozen: '#aae6ff', shield: '#6fb0ff', armored: '#c0c8d0', burning: '#ff8a3a' }[s.id];
+      g.fillStyle = { poison: '#8fd13a', frozen: '#aae6ff', shield: '#6fb0ff', armored: '#c0c8d0', burning: '#ff8a3a', oiled: '#4a3a5e' }[s.id];
       g.beginPath(); g.arc(px, y + 20, 4, 0, Math.PI * 2); g.fill(); g.strokeStyle = '#111'; g.lineWidth = 1; g.stroke();
       px += 14;
     }
@@ -287,7 +300,7 @@ export class BattleRenderer {
       }
     }
     for (const c of this.b.chars) {
-      if (!c.alive || !c.burnT) continue;
+      if (!c.alive || !(c.burnT || c.statuses.some((s) => s.id === 'burning'))) continue;
       for (let i = 0; i < 3; i++) {
         const fx = c.x + (i - 1) * c.look.size * 0.5, base = c.y - c.look.size * 0.6;
         const hgt = c.look.size * (0.9 + Math.sin(t * 12 + i * 2) * 0.25);
@@ -376,7 +389,7 @@ export class BattleRenderer {
   /** Aim reticle + trajectory preview for the active human player. */
   private drawAim(g: CanvasRenderingContext2D, c: Character, view: ViewState) {
     const b = this.b;
-    if (c.ai) return;
+    if (c.ai || b.placing()) return;
     const it = getItem(c.weaponId);
     const spec = it?.weapon;
     if (!spec) return;
@@ -389,6 +402,7 @@ export class BattleRenderer {
       return;
     }
     if (b.phase !== 'aim') return;
+    if (spec.kind === 'barrel') { if (view.barrel) drawMark(g, view.barrel, this.time); return; }
     const cy = c.y - c.look.size;
     if (spec.targeted) {
       if (view.strikeX !== null) {
@@ -503,6 +517,11 @@ export class BattleRenderer {
         g.fillStyle = '#ffd24a'; g.font = 'bold 13px system-ui'; g.textAlign = 'center';
         g.fillText(`JETPACK ${cur.jetFuel.toFixed(1)}s: hold W/↑ to fly, A/D to steer`, W / 2, this.cam.viewH - 150);
       }
+    }
+    if (view.barrel) {
+      const text = view.barrel.ok ? 'Press SPACE to put it down' : view.barrel.why;
+      g.font = 'bold 13px system-ui'; g.textAlign = 'center'; g.lineJoin = 'round'; g.lineWidth = 4; g.strokeStyle = 'rgba(20,12,22,0.75)';
+      g.strokeText(text, W / 2, this.cam.viewH - 116); g.fillStyle = view.barrel.ok ? '#fff' : '#ffb0b0'; g.fillText(text, W / 2, this.cam.viewH - 116);
     }
     if (cur && !cur.ai && b.canMove()) this.drawHooks(g, cur);
     if (view.debug) {

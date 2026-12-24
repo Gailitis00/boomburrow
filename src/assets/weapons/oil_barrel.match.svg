@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-8 -150 122 165" stroke-linejoin="round" stroke-linecap="round" data-weapon="oil_barrel" data-tier="standard" data-pivot="0,0" data-angle="0" data-tip="96,0" data-size="0.42" data-thrown="1" data-level="1">
+<title>Oil Barrel</title>
+<defs><linearGradient id="oil_barrel-g0" x1="0" y1="0" x2="1" y2="0"><stop offset="0.00" stop-color="#8088a8"/><stop offset="0.50" stop-color="#4d5378"/><stop offset="1.00" stop-color="#33335a"/></linearGradient><clipPath id="oil_barrel-c1"><path d="M-62 -76L62 -76L62 -16C62 -4 53 0 54 12C54 24 63 26 62 38L62 78C40 96 -40 96 -62 78L-62 -28Z"/></clipPath><linearGradient id="oil_barrel-g2" x1="0" y1="0" x2="1" y2="0"><stop offset="0.00" stop-color="#ff6a52"/><stop offset="0.50" stop-color="#d2323c"/><stop offset="1.00" stop-color="#94204a"/></linearGradient><clipPath id="oil_barrel-c3"><path d="M-63 -22C-30 -10 30 -10 60 -22L56 34C30 46 -30 46 -63 32Z"/></clipPath><linearGradient id="oil_barrel-g4" x1="0" y1="0" x2="1" y2="0"><stop offset="0.00" stop-color="#8088a8"/><stop offset="0.50" stop-color="#4d5378"/><stop offset="1.00" stop-color="#33335a"/></linearGradient><clipPath id="oil_barrel-c5"><path d="M-68 -42C-40 -29 40 -29 68 -42L68 -27C40 -14 -40 -14 -68 -27Z"/></clipPath><linearGradient id="oil_barrel-g6" x1="0" y1="0" x2="1" y2="0"><stop offset="0.00" stop-color="#8088a8"/><stop offset="0.50" stop-color="#4d5378"/><stop offset="1.00" stop-color="#33335a"/></linearGradient><clipPath id="oil_barrel-c7"><path d="M-68 44C-40 57 40 57 68 44L68 59C40 72 -40 72 -68 59Z"/></clipPath><linearGradient id="oil_barrel-g8" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#fff0a0"/><stop offset="1.00" stop-color="#ffc82e"/></linearGradient><clipPath id="oil_barrel-c9"><path d="M-2 -26L34 11L-2 48L-38 11Z"/></clipPath><linearGradient id="oil_barrel-g10" x1="0" y1="0" x2="1" y2="0"><stop offset="0.00" stop-color="#a9b3cf"/><stop offset="1.00" stop-color="#6c7299"/></linearGradient><linearGradient id="oil_barrel-g11" x1="0" y1="0" x2="1" y2="0"><stop offset="0.00" stop-color="#565c84"/><stop offset="1.00" stop-color="#3a3a62"/></linearGradient><linearGradient id="oil_barrel-g12" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#eef2fb"/><stop offset="0.50" stop-color="#a9b3cf"/><stop offset="1.00" stop-color="#6c6f9a"/></linearGradient></defs>
+<g transform="translate(53 -66) rotate(0) scale(0.8)">
+<path d="M-62 -76L62 -76L62 -16C62 -4 53 0 54 12C54 24 63 26 62 38L62 78C40 96 -40 96 -62 78L-62 -28Z" fill="url(#oil_barrel-g0)"/>
+<g clip-path="url(#oil_barrel-c1)"><path d="M30 -90L80 -90L80 110L-64 110L-64 72C-10 86 30 70 30 -90Z" fill="#28244a"/><path d="M-49 -52L-49 -38" fill="none" stroke="#fff" stroke-width="8" opacity=".9"/></g>
+<path d="M-62 -76L62 -76L62 -16C62 -4 53 0 54 12C54 24 63 26 62 38L62 78C40 96 -40 96 -62 78L-62 -28Z" fill="none" stroke="#2a1a2e" stroke-width="9.3"/>
+<path d="M-63 -22C-30 -10 30 -10 60 -22L56 34C30 46 -30 46 -63 32Z" fill="url(#oil_barrel-g2)"/>
+<g clip-path="url(#oil_barrel-c3)"><path d="M30 -40L80 -40L80 60L20 60C32 40 32 0 30 -40Z" fill="#74184a"/></g>
+<path d="M-63 -22C-30 -10 30 -10 60 -22L56 34C30 46 -30 46 -63 32Z" fill="none" stroke="#2a1a2e" stroke-width="7.8"/>
+<path d="M-68 -42C-40 -29 40 -29 68 -42L68 -27C40 -14 -40 -14 -68 -27Z" fill="url(#oil_barrel-g4)"/>
+<g clip-path="url(#oil_barrel-c5)"><path d="M26 -54L80 -54L80 -4L22 -4Z" fill="#28244a"/><path d="M-56 -33C-46 -29 -36 -28 -28 -27" fill="none" stroke="#c4cbe8" stroke-width="5" opacity=".9"/></g>
+<path d="M-68 -42C-40 -29 40 -29 68 -42L68 -27C40 -14 -40 -14 -68 -27Z" fill="none" stroke="#2a1a2e" stroke-width="7.8"/>
+<path d="M-68 44C-40 57 40 57 68 44L68 59C40 72 -40 72 -68 59Z" fill="url(#oil_barrel-g6)"/>
+<g clip-path="url(#oil_barrel-c7)"><path d="M26 32L80 32L80 82L22 82Z" fill="#28244a"/><path d="M-56 53C-46 57 -36 58 -28 59" fill="none" stroke="#c4cbe8" stroke-width="5" opacity=".9"/></g>
+<path d="M-68 44C-40 57 40 57 68 44L68 59C40 72 -40 72 -68 59Z" fill="none" stroke="#2a1a2e" stroke-width="7.8"/>
+<path d="M-2 -26L34 11L-2 48L-38 11Z" fill="url(#oil_barrel-g8)"/>
+<g clip-path="url(#oil_barrel-c9)"><path d="M-2 48L34 11L26 3L-10 40Z" fill="#e08a2a"/></g>
+<path d="M-2 -26L34 11L-2 48L-38 11Z" fill="none" stroke="#2a1a2e" stroke-width="7.8"/>
+<path d="M0 -14C3 -4 17 0 14 15C12 27 4 31 -2 31C-12 31 -19 24 -18 14C-17 7 -12 5 -11 -2C-7 1 -6 4 -5 7C0 2 2 -5 0 -14Z" fill="#2a1a2e"/><path d="M-1 10C4 14 6 18 4 23C2 27 -6 27 -7 22C-8 17 -3 16 -1 10Z" fill="#ff6a2a"/>
+<path d="M-64 -78C-64 -102 64 -102 64 -78C64 -54 -64 -54 -64 -78Z" fill="url(#oil_barrel-g10)"/>
+<path d="M-64 -78C-64 -102 64 -102 64 -78C64 -54 -64 -54 -64 -78Z" fill="none" stroke="#2a1a2e" stroke-width="9.3"/>
+<path d="M-48 -78C-48 -92 48 -92 48 -78C48 -65 -48 -65 -48 -78Z" fill="url(#oil_barrel-g11)"/>
+<path d="M-48 -78C-48 -92 48 -92 48 -78C48 -65 -48 -65 -48 -78Z" fill="none" stroke="#2a1a2e" stroke-width="6.2"/>
+<path d="M12 -80C12 -87 32 -87 32 -80C32 -73 12 -73 12 -80Z" fill="url(#oil_barrel-g12)"/>
+<path d="M12 -80C12 -87 32 -87 32 -80C32 -73 12 -73 12 -80Z" fill="none" stroke="#2a1a2e" stroke-width="6.2"/>
+<path d="M-55 -84C-46 -92 -28 -95 -10 -95.5" fill="none" stroke="#fff" stroke-width="6"/>
+<path d="M-50 -66C-38 -59 -14 -58 -4 -59C-4 -50 -10 -50 -12 -42C-13 -30 -25 -30 -25 -42C-25 -48 -30 -50 -32 -44L-33 -14C-33 -2 -48 -2 -48 -14C-48 -34 -42 -46 -50 -66Z" fill="#1b1226" stroke="#2a1a2e" stroke-width="5"/>
+<path d="M-42 -46L-42 -20" fill="none" stroke="#7a6aa0" stroke-width="4"/>
+<path d="M35 -63L51 -63C50.2 -49.4 47.4 -46 49.4 -35.8C51.8 -26.28 34.2 -26.28 36.6 -35.8C38.6 -46 35.8 -49.4 35 -63Z" fill="#1b1226" stroke="#2a1a2e" stroke-width="5"/>
+<path d="M41 -56L41 -46" fill="none" stroke="#7a6aa0" stroke-width="4"/>
+</g>
+</svg>

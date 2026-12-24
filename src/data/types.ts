@@ -62,9 +62,10 @@ export type WeaponKind =
   | 'hammer' // melee: hits for 20% of the target's health (60..250) and sinks them into the ground
   | 'dynamite' // dropped at your feet, fused; you get the fuse time to run
   | 'molotov' // thrown, bursts on impact and leaves burning ground
+  | 'barrel' // placed on the ground near you: rolls, burns and explodes (game/oilBarrels.ts)
   | 'drill'; // tunnels forward for a few seconds, steer up/down
 
-export type StatusId = 'poison' | 'frozen' | 'shield' | 'armored' | 'burning';
+export type StatusId = 'poison' | 'frozen' | 'shield' | 'armored' | 'burning' | 'oiled';
 
 export interface WeaponSpec {
   kind: WeaponKind;
@@ -280,6 +281,9 @@ export interface Character {
   burnAcc?: number;
   /** who lit the fire (credited with the burn damage) */
   burnBy?: string;
+  /** set on fire by burning oil (whose barrel it was), or thrown by its blast and not landed yet (for the achievement) */
+  oilBurn?: 'player' | 'other';
+  barrelBlown?: boolean;
   /** ms since last hurt (for flash) */
   hurtT: number;
 }
@@ -418,4 +422,6 @@ export interface ProfileStats {
   wins: number; losses: number; shots: number;
   kills: number; bossKills: number; damage: number; crates: number; ropes: number;
   crafted: number; flawless: number; bigHits: number;
+  /** enemies knocked out by oil barrels */
+  barrelKills: number;
 }

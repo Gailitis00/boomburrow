@@ -1,9 +1,13 @@
-/** The panel of the rope practice level: what to do, and sliders for the rope's numbers. */
+/** The panels of the practice levels: sliders for the numbers of the grappling hook and of the oil barrel. */
 import { ROPE, ROPE_DEFAULTS, resetRope, type RopeSettings } from '../physics/ropeSettings';
+import { BARREL, BARREL_DEFAULTS, resetBarrel, type BarrelSettings } from '../physics/barrelSettings';
+import type { Battle } from '../game/battle';
 import { h, toast } from './dom';
 
+/** key, label, min, max, step, how the value is shown */
+type Slider<K> = [K, string, number, number, number, (v: number) => string];
 type Num = Exclude<keyof RopeSettings, 'attackWhileHanging'>;
-const SLIDERS: [Num, string, number, number, number, (v: number) => string][] = [
+const SLIDERS: Slider<Num>[] = [
   ['maxLength', 'Rope length', 0.15, 0.7, 0.01, (v) => `${Math.round(v * 100)}% of map`],
   ['swingForce', 'Swing force', 200, 1400, 20, String],
   ['reelSpeed', 'Climb speed', 100, 600, 10, String],
@@ -14,32 +18,67 @@ const SLIDERS: [Num, string, number, number, number, (v: number) => string][] = 
   ['noFallDamageTime', 'Safe fall time', 0, 5, 0.25, (v) => `${v} s`],
 ];
 
+const px = (v: number) => `${v} px`;
+const BARREL_SLIDERS: Slider<keyof BarrelSettings>[] = [
+  ['damage', 'Damage', 5, 150, 5, String],
+  ['radius', 'Blast radius', 30, 200, 5, px],
+  ['crater', 'Crater', 0, 100, 5, px],
+  ['knockback', 'Knockback', 0, 900, 20, String],
+  ['burnDamage', 'Burn damage', 0, 50, 1, (v) => `${v} a turn`],
+  ['burnTurns', 'Puddle lasts', 1, 6, 1, (v) => `${v} turns`],
+  ['puddle', 'Puddle size', 16, 160, 8, px],
+  ['fireDelay', 'Fire delay', 0.1, 2, 0.1, (v) => `${v} s`],
+  ['perTurn', 'Barrels per turn', 1, 10, 1, String],
+  ['maxOnMap', 'Most on the map', 1, 20, 1, String],
+  ['placeTime', 'Putting it down', 0.1, 1.5, 0.05, (v) => `${v} s`],
+  ['hammerKnock', 'Hammer hit', 200, 900, 20, String],
+  ['meleeKnock', 'Wrench hit', 0.3, 1.7, 0.1, (v) => `${Math.round(v * 100)}%`],
+  ['friction', 'Ground friction', 0, 1000, 10, String],
+];
+
+const btn = (label: string, fn: () => void, cls = '') => h('button', { class: `btn small ${cls}`, onclick: (e: Event) => { (e.currentTarget as HTMLElement).blur(); fn(); } }, label);
+
+/** A slider for one setting; `redraw` collects what to refresh when the defaults come back. */
+function slider<K extends string>(values: Record<K, number>, [key, label, min, max, step, show]: Slider<K>, redraw: (() => void)[]): HTMLElement {
+  const out = h('b', {});
+  const inp = h('input', { type: 'range', min, max, step, 'aria-label': label }) as HTMLInputElement;
+  const draw = () => { inp.value = String(values[key]); out.textContent = show(values[key]); };
+  inp.addEventListener('input', () => { values[key] = Number(inp.value) as Record<K, number>[K]; draw(); });
+  inp.addEventListener('change', () => inp.blur()); // give the arrow keys back to the game
+  redraw.push(draw); draw();
+  return h('label', {}, h('span', {}, label), out, inp);
+}
+
+/** Copies what differs from the defaults, so it can be pasted into the settings file. */
+async function copyChanges(now: object, defaults: object): Promise<void> {
+  const changed = Object.entries(now).filter(([k, v]) => v !== (defaults as Record<string, unknown>)[k]);
+  const text = changed.length ? changed.map(([k, v]) => `${k}: ${v}`).join('\n') : 'no changes';
+  try { await navigator.clipboard.writeText(text); toast('Changed values copied', 'ok'); } catch { toast(text.replace(/\n/g, ', ')); }
+}
+
+export function barrelPanel(b: Battle, restart: () => void, leave: () => void): HTMLElement {
+  const rows: (() => void)[] = [];
+  const spar = h('input', { type: 'checkbox', onchange: (e: Event) => { b.sparring = (e.target as HTMLInputElement).checked; (e.target as HTMLElement).blur(); } });
+  return h('div', { class: 'rope-panel' },
+    h('details', {},
+      h('summary', {}, 'Tune the barrel'),
+      ...BARREL_SLIDERS.map((s) => slider(BARREL, s, rows)),
+      h('div', { class: 'btn-row' }, btn('Copy changes', () => void copyChanges(BARREL, BARREL_DEFAULTS)), btn('Defaults', () => { resetBarrel(); for (const r of rows) r(); }))),
+    h('label', { class: 'check' }, spar, 'Dummies fight back'),
+    h('div', { class: 'btn-row' }, btn('Restart level', restart), btn('Leave', leave, 'red')));
+}
+
 export function ropePanel(restart: () => void, leave: () => void): HTMLElement {
   const rows: (() => void)[] = [];
-  const btn = (label: string, fn: () => void, cls = '') => h('button', { class: `btn small ${cls}`, onclick: (e: Event) => { (e.currentTarget as HTMLElement).blur(); fn(); } }, label);
-  const slider = ([key, label, min, max, step, show]: (typeof SLIDERS)[number]) => {
-    const out = h('b', {});
-    const inp = h('input', { type: 'range', min, max, step, 'aria-label': label }) as HTMLInputElement;
-    const draw = () => { inp.value = String(ROPE[key]); out.textContent = show(ROPE[key]); };
-    inp.addEventListener('input', () => { ROPE[key] = Number(inp.value); draw(); });
-    inp.addEventListener('change', () => inp.blur()); // give the arrow keys back to the game
-    rows.push(draw); draw();
-    return h('label', {}, h('span', {}, label), out, inp);
-  };
   const mode = h('select', { 'aria-label': 'Attacking while hanging' }, h('option', { value: 'drop' }, 'Drop dynamite or a grenade'), h('option', { value: 'endsRope' }, 'Any weapon, lets go of the rope')) as HTMLSelectElement;
   const drawMode = () => { mode.value = ROPE.attackWhileHanging; };
   mode.addEventListener('change', () => { ROPE.attackWhileHanging = mode.value as RopeSettings['attackWhileHanging']; mode.blur(); });
   rows.push(drawMode); drawMode();
-  const copy = async () => {
-    const changed = Object.entries(ROPE).filter(([k, v]) => v !== ROPE_DEFAULTS[k as keyof RopeSettings]);
-    const text = changed.length ? changed.map(([k, v]) => `${k}: ${v}`).join('\n') : 'no changes';
-    try { await navigator.clipboard.writeText(text); toast('Changed values copied', 'ok'); } catch { toast(text.replace(/\n/g, ', ')); }
-  };
   return h('div', { class: 'rope-panel' },
     h('details', {},
       h('summary', {}, 'Tune the rope'),
-      ...SLIDERS.map(slider),
+      ...SLIDERS.map((s) => slider<Num>(ROPE, s, rows)),
       h('label', {}, h('span', {}, 'Attack while hanging'), mode),
-      h('div', { class: 'btn-row' }, btn('Copy changes', () => void copy()), btn('Defaults', () => { resetRope(); for (const r of rows) r(); }))),
+      h('div', { class: 'btn-row' }, btn('Copy changes', () => void copyChanges(ROPE, ROPE_DEFAULTS)), btn('Defaults', () => { resetRope(); for (const r of rows) r(); }))),
     h('div', { class: 'btn-row' }, btn('Restart level', restart), btn('Leave', leave, 'red')));
 }

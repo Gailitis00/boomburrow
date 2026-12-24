@@ -1,6 +1,7 @@
 /** Special weapons: round and playful. All coordinates: flat, pointing right, grip at (0,0), light from above. */
 import { INK, TILT } from './lib.mjs';
 import * as C from './colors.mjs';
+import { drawBarrel } from './oil_barrel.mjs';
 
 const rod = (a, d, color, width, ink = 12) => { a.line(d, INK, width + (a.match ? ink * 1.4 : ink)); a.line(d, color, width); };
 const round = (x, y, r) => `M${x - r} ${y}A${r} ${r} 0 1 1 ${x + r} ${y}A${r} ${r} 0 1 1 ${x - r} ${y}Z`;
@@ -51,6 +52,12 @@ export default {
         }, 'data-pivot="14,0"');
       });
     },
+  },
+
+  /** A dented steel drum with a flame label and oil running down it. */
+  oil_barrel: {
+    meta: { name: 'Oil Barrel', tier: 'standard', tip: '96,0', size: 0.42, thrown: true, level: true },
+    draw(a) { at(a, a.match ? 53 : 40, a.match ? -66 : -30, () => drawBarrel(a), a.match ? 0 : 27, a.match ? 0.8 : 1); },
   },
 
   /** Yellow workshop drill with an enormous steel spiral. */
