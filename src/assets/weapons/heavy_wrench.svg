@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" stroke-linejoin="round" stroke-linecap="round" data-weapon="heavy_wrench" data-tier="epic" data-pivot="76.7,189.9" data-angle="-35" data-tip="200,-20">
+<title>Knockout Wrench</title>
+<defs><radialGradient id="heavy_wrench-r0"><stop offset="0" stop-color="#ffd24a" stop-opacity="0.85"/><stop offset=".45" stop-color="#ffd24a" stop-opacity="0.38"/><stop offset="1" stop-color="#ffd24a" stop-opacity="0"/></radialGradient><linearGradient id="heavy_wrench-g1" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#8b8fae"/><stop offset="0.50" stop-color="#5a5a80"/><stop offset="1.00" stop-color="#3c3a60"/></linearGradient><clipPath id="heavy_wrench-c2"><path d="M-74 0C-74 -19 -60 -31 -43 -31C-26 -31 -14 -18 -14 0C-14 19 -27 31 -44 31C-61 31 -74 18 -74 0Z"/></clipPath><linearGradient id="heavy_wrench-g3" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#5fe0cf"/><stop offset="0.50" stop-color="#1fa39c"/><stop offset="1.00" stop-color="#11687c"/></linearGradient><clipPath id="heavy_wrench-c4"><path d="M-20 -14L96 -19L96 19L-20 14Z"/></clipPath><linearGradient id="heavy_wrench-g5" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#fffaf0"/><stop offset="0.50" stop-color="#f0dcc0"/><stop offset="1.00" stop-color="#c9a4a4"/></linearGradient><clipPath id="heavy_wrench-c6"><path d="M-14 -19C-2 -22 18 -22 30 -19C33 -7 33 8 30 19C18 22 -2 22 -14 19C-17 7 -17 -7 -14 -19Z"/></clipPath><linearGradient id="heavy_wrench-g7" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#5fe0cf"/><stop offset="0.50" stop-color="#1fa39c"/><stop offset="1.00" stop-color="#11687c"/></linearGradient><clipPath id="heavy_wrench-c8"><path d="M78 -24L90 -32L90 -76C90 -82 93 -85 99 -85L108 -85C113 -85 115 -82 115 -77L115 -26L186 -26C192 -26 195 -23 195 -17L195 18C195 25 191 29 184 29L92 29L78 22Z"/></clipPath><linearGradient id="heavy_wrench-g9" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#ffe27a"/><stop offset="0.50" stop-color="#f2a933"/><stop offset="1.00" stop-color="#c06a34"/></linearGradient><clipPath id="heavy_wrench-c10"><path d="M158 -20L158 -58L140 -68L140 -96C140 -103 144 -106 151 -106C180 -104 200 -90 200 -64L200 -20Z"/></clipPath><linearGradient id="heavy_wrench-g11" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#ffe27a"/><stop offset="0.50" stop-color="#f2a933"/><stop offset="1.00" stop-color="#c06a34"/></linearGradient><clipPath id="heavy_wrench-c12"><path d="M84 -88L121 -88L121 -66L84 -66Z"/></clipPath><linearGradient id="heavy_wrench-g13" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#4a2a63"/><stop offset="1.00" stop-color="#2c1845"/></linearGradient><radialGradient id="heavy_wrench-r14"><stop offset="0" stop-color="#ffd24a" stop-opacity="0.9"/><stop offset=".45" stop-color="#ffd24a" stop-opacity="0.41"/><stop offset="1" stop-color="#ffd24a" stop-opacity="0"/></radialGradient><linearGradient id="heavy_wrench-g15" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#fffbd0"/><stop offset="0.50" stop-color="#ffd83a"/><stop offset="1.00" stop-color="#ff9a2a"/></linearGradient><linearGradient id="heavy_wrench-g16" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#fffaf0"/><stop offset="1.00" stop-color="#dcbcae"/></linearGradient><linearGradient id="heavy_wrench-g17" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#ff6a52"/><stop offset="0.50" stop-color="#d2323c"/><stop offset="1.00" stop-color="#94204a"/></linearGradient><clipPath id="heavy_wrench-c18"><path d="M-11 34L12 34C22 40 25 51 21 60C17 70 5 73 -6 70C-15 67 -18 58 -16 48C-24 50 -29 44 -26 37C-23 31 -16 31 -11 34Z"/></clipPath></defs>
+<g transform="translate(76.7 189.9) scale(0.9675) rotate(-35)">
+<g id="heavy_wrench-glow" data-part="glow">
+<circle cx="134" cy="-56" r="62" fill="url(#heavy_wrench-r0)"/>
+</g>
+<path d="M-74 0C-74 -19 -60 -31 -43 -31C-26 -31 -14 -18 -14 0C-14 19 -27 31 -44 31C-61 31 -74 18 -74 0Z" fill="url(#heavy_wrench-g1)"/>
+<g clip-path="url(#heavy_wrench-c2)"><path d="M-80 12C-50 24 -28 14 -20 -20L0 -20L0 40L-80 40Z" fill="#322c52"/><path d="M-62 -8C-59 -16 -54 -20 -47 -21" fill="none" stroke="#fff" stroke-width="7" opacity=".9"/></g>
+<path d="M-74 0C-74 -19 -60 -31 -43 -31C-26 -31 -14 -18 -14 0C-14 19 -27 31 -44 31C-61 31 -74 18 -74 0Z" fill="none" stroke="#2a1a2e" stroke-width="6.0"/>
+<path d="M-20 -14L96 -19L96 19L-20 14Z" fill="url(#heavy_wrench-g3)"/>
+<g clip-path="url(#heavy_wrench-c4)"><path d="M-30 5L100 6L100 24L-30 24Z" fill="#1d4a72"/><path d="M38 -9L80 -11" fill="none" stroke="#fff" stroke-width="5" opacity=".9"/></g>
+<path d="M-20 -14L96 -19L96 19L-20 14Z" fill="none" stroke="#2a1a2e" stroke-width="6.0"/>
+<path d="M-14 -19C-2 -22 18 -22 30 -19C33 -7 33 8 30 19C18 22 -2 22 -14 19C-17 7 -17 -7 -14 -19Z" fill="url(#heavy_wrench-g5)"/>
+<g clip-path="url(#heavy_wrench-c6)"><path d="M-20 9C0 13 20 12 36 7L36 26L-20 26Z" fill="#b38a9c"/></g>
+<path d="M-14 -19C-2 -22 18 -22 30 -19C33 -7 33 8 30 19C18 22 -2 22 -14 19C-17 7 -17 -7 -14 -19Z" fill="none" stroke="#2a1a2e" stroke-width="6.0"/>
+<path d="M-1 -18L-8 17M15 -19L8 19" fill="none" stroke="#8d6478" stroke-width="4"/>
+<path d="M78 -24L90 -32L90 -76C90 -82 93 -85 99 -85L108 -85C113 -85 115 -82 115 -77L115 -26L186 -26C192 -26 195 -23 195 -17L195 18C195 25 191 29 184 29L92 29L78 22Z" fill="url(#heavy_wrench-g7)"/>
+<g clip-path="url(#heavy_wrench-c8)"><path d="M70 9L200 9L200 40L70 40Z" fill="#1d4a72"/><path d="M105 -90L122 -90L122 -20L105 -20Z" fill="#1d4a72"/><path d="M98 -62L98 -40" fill="none" stroke="#fff" stroke-width="5" opacity=".9"/><path d="M172 -16L184 -16" fill="none" stroke="#fff" stroke-width="5" opacity=".9"/></g>
+<path d="M78 -24L90 -32L90 -76C90 -82 93 -85 99 -85L108 -85C113 -85 115 -82 115 -77L115 -26L186 -26C192 -26 195 -23 195 -17L195 18C195 25 191 29 184 29L92 29L78 22Z" fill="none" stroke="#2a1a2e" stroke-width="6.0"/>
+<path d="M158 -20L158 -58L140 -68L140 -96C140 -103 144 -106 151 -106C180 -104 200 -90 200 -64L200 -20Z" fill="url(#heavy_wrench-g9)"/>
+<g clip-path="url(#heavy_wrench-c10)"><path d="M182 -112L210 -112L210 -10L182 -10L185 -62C185 -80 180 -90 170 -100Z" fill="#a04c3c"/><path d="M134 -76L164 -62L164 -10L150 -10Z" fill="#a04c3c"/><path d="M149 -96C160 -95 168 -91 173 -84" fill="none" stroke="#fff" stroke-width="6" opacity=".9"/></g>
+<path d="M158 -20L158 -58L140 -68L140 -96C140 -103 144 -106 151 -106C180 -104 200 -90 200 -64L200 -20Z" fill="none" stroke="#2a1a2e" stroke-width="6.0"/>
+<path d="M84 -88L121 -88L121 -66L84 -66Z" fill="url(#heavy_wrench-g11)"/>
+<g clip-path="url(#heavy_wrench-c12)"><path d="M106 -94L126 -94L126 -60L106 -60Z" fill="#a04c3c"/><path d="M92 -80L99 -80" fill="none" stroke="#fff" stroke-width="5" opacity=".9"/></g>
+<path d="M84 -88L121 -88L121 -66L84 -66Z" fill="none" stroke="#2a1a2e" stroke-width="6.0"/>
+<g id="heavy_wrench-core" data-part="core" data-pivot="140,1">
+<path d="M108 1L122 -21L158 -21L172 1L158 24L122 24Z" fill="url(#heavy_wrench-g13)"/>
+<path d="M108 1L122 -21L158 -21L172 1L158 24L122 24Z" fill="none" stroke="#2a1a2e" stroke-width="5.0"/>
+<circle cx="140" cy="1" r="30" fill="url(#heavy_wrench-r14)"/>
+<path d="M146 -20L122 6L137 6L132 24L158 -4L143 -4Z" fill="url(#heavy_wrench-g15)"/>
+<path d="M146 -20L122 6L137 6L132 24L158 -4L143 -4Z" fill="none" stroke="#2a1a2e" stroke-width="4.0"/>
+</g>
+<g id="heavy_wrench-charm" data-part="charm" data-pivot="64,14">
+<g transform="translate(64 14) rotate(35)">
+<path d="M0 0C3 8 1 14 0 22" fill="none" stroke="#2a1a2e" stroke-width="9"/>
+<path d="M0 0C3 8 1 14 0 22" fill="none" stroke="#fff1d8" stroke-width="3.5"/>
+<path d="M-9 22L11 22L11 34L-9 34Z" fill="url(#heavy_wrench-g16)"/>
+<path d="M-9 22L11 22L11 34L-9 34Z" fill="none" stroke="#2a1a2e" stroke-width="5.0"/>
+<path d="M-11 34L12 34C22 40 25 51 21 60C17 70 5 73 -6 70C-15 67 -18 58 -16 48C-24 50 -29 44 -26 37C-23 31 -16 31 -11 34Z" fill="url(#heavy_wrench-g17)"/>
+<g clip-path="url(#heavy_wrench-c18)"><path d="M-20 62C-4 66 12 60 13 36L30 36L30 80L-20 80Z" fill="#74184a"/><path d="M-6 44C-7 48 -7 51 -6 54" fill="none" stroke="#fff" stroke-width="5" opacity=".9"/></g>
+<path d="M-11 34L12 34C22 40 25 51 21 60C17 70 5 73 -6 70C-15 67 -18 58 -16 48C-24 50 -29 44 -26 37C-23 31 -16 31 -11 34Z" fill="none" stroke="#2a1a2e" stroke-width="5.0"/>
+</g>
+</g>
+</g>
+</svg>

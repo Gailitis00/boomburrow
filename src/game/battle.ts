@@ -59,6 +59,9 @@ export interface Bolt { x0: number; y0: number; x1: number; y1: number; t: numbe
 export type TerrainEvent = { type: 'carve' | 'add'; x: number; y: number; r: number; inner?: number; half?: 'top' | 'bottom' };
 export type SoundEvent = 'boom' | 'small_boom' | 'shoot' | 'gun' | 'swing' | 'hurt' | 'jump' | 'splash' | 'heal' | 'shield' | 'zap' | 'freeze' | 'turn' | 'win' | 'lose' | 'bounce' | 'click' | 'phase' | 'anvil' | 'rope_fire' | 'rope_thunk' | 'rope_creak' | 'rope_whoosh';
 
+/** What the renderer needs to show a weapon being used. Pictures only: nothing in the fight reads it. */
+export type WeaponEvent = { kind: 'swing' | 'shot'; charId: string; weaponId: string } | { kind: 'impact'; x: number; y: number; weaponId: string; melee?: boolean };
+
 export interface BossState { def: BossDef; charId: string; phase: number; cooldowns: Record<string, number>; minionCount: number }
 
 /** generated boss ground */
@@ -117,6 +120,7 @@ export class Battle {
   chars: Character[] = [];
   projectiles: Projectile[] = [];
   particles: Particle[] = [];
+  weaponEvents: WeaponEvent[] = [];
   floaters: Floater[] = [];
   clouds: Cloud[] = [];
   /** molotov flames on the ground */
@@ -533,11 +537,13 @@ export class Battle {
     switch (spec.kind) {
       case 'melee': {
         this.sounds.push('swing');
+        this.weaponEvents.push({ kind: 'swing', charId: c.id, weaponId });
         const cx = c.x + c.facing * (c.look.size + 10), cy = c.y - c.look.size;
         for (const o of this.alive()) {
           if (o.id === c.id) continue;
           if (Math.hypot(o.x - cx, o.y - o.look.size - cy) < o.look.size + 22) {
             const kb = launchVelocity(angle + (c.facing === 1 ? 0 : 0), 1, spec.knockback);
+            this.weaponEvents.push({ kind: 'impact', x: o.x - c.facing * o.look.size * 0.5, y: o.y - o.look.size, weaponId, melee: true });
             this.damage(c, o, spec.damage, spec);
             applyKnockback(o, kb.vx, Math.min(kb.vy, -spec.knockback * 0.45), passiveValue(o, 'knockback_resist'));
           }
@@ -547,6 +553,7 @@ export class Battle {
       }
       case 'pellets': {
         this.sounds.push('gun');
+        this.weaponEvents.push({ kind: 'shot', charId: c.id, weaponId });
         const n = spec.count ?? 5;
         for (let i = 0; i < n; i++) {
           const a = angle + deg((spec.spreadDeg ?? 10) * ((n === 1 ? 0 : i / (n - 1)) - 0.5) + (this.rng() - 0.5) * 2);
@@ -595,12 +602,14 @@ export class Battle {
         return this.useGrapple();
       case 'hammer': {
         this.sounds.push('swing');
+        this.weaponEvents.push({ kind: 'swing', charId: c.id, weaponId });
         const cx = c.x + c.facing * (c.look.size + 10), cy = c.y - c.look.size;
         let any = false;
         for (const o of this.alive()) {
           if (o.id === c.id) continue;
           if (Math.hypot(o.x - cx, o.y - o.look.size - cy) >= o.look.size + 24) continue;
           any = true;
+          this.weaponEvents.push({ kind: 'impact', x: o.x - c.facing * o.look.size * 0.5, y: o.y - o.look.size, weaponId, melee: true });
           this.damage(c, o, hammerDamage(o.hp), spec, { fixed: true });
           if (o.alive) this.bury(o);
         }
@@ -1159,6 +1168,7 @@ export class Battle {
       p.travelled = (p.travelled ?? 0) + Math.hypot(p.x - px0, p.y - py0);
       if (!hit) continue;
       p.dead = true;
+      if (hit.type === 'explode' && p.spec.kind === 'pellets') this.weaponEvents.push({ kind: 'impact', x: hit.x, y: hit.y, weaponId: p.weaponId });
       if (hit.type === 'explode') this.explode(this.char(p.ownerId), hit.x, hit.y, { damage: p.damage * this.rangeMult(p, hit.x, hit.y), radius: p.radius, spec: p.spec, isSub: p.isSub });
       else if (hit.type === 'water' && this.map?.waterLevel !== null) { this.sounds.push('splash'); this.particlesBurst(hit.x, hit.y, 8, '#cfefff', 150, 'bubble'); }
     }
@@ -1381,7 +1391,7 @@ export class Battle {
   }
 
   // ------------------------------------------------------------------ co-op lockstep
-  private static NOT_STATE = new Set(['setup', 'theme', 'terrain', 'rng', 'ai', 'particles', 'sounds', 'netOut', 'localHeroId', 'aiDebug', 'terrainEvents', 'terrainLog', 'width', 'height', 'boss', 'map', 'waterStart']);
+  private static NOT_STATE = new Set(['setup', 'theme', 'terrain', 'rng', 'ai', 'particles', 'weaponEvents', 'sounds', 'netOut', 'localHeroId', 'aiDebug', 'terrainEvents', 'terrainLog', 'width', 'height', 'boss', 'map', 'waterStart']);
 
   /** Everything the fight depends on, as plain JSON (co-op: the host sends it when the two games drift apart). */
   saveState(): Record<string, unknown> {

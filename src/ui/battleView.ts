@@ -7,6 +7,7 @@ import type { Profile } from '../data/types';
 import { h, clear, modal, toast } from './dom';
 import { damageText, statBlockEl } from './widgets';
 import { iconURL } from '../render/icons';
+import { weaponIcon } from './workbenchParts';
 import { synth } from '../audio/synth';
 import { settleBattle, type Payout } from '../rpg/rewards';
 import { xpToNext } from '../rpg/progression';
@@ -519,7 +520,7 @@ export class BattleView {
         title: `${it.name}: ${it.description}\nDamage: ${damageText(it)}`,
         disabled: !can || empty,
         onclick: (e: Event) => { (e.currentTarget as HTMLElement).blur(); this.cmd({ t: 'cmd', cmd: 'select', id }); },
-      }, h('img', { src: iconURL(it, 96), alt: '' }), h('span', { class: 'key' }, String(i + 1)), h('span', { class: 'ammo' }, ammo === -1 ? '∞' : String(ammo))));
+      }, h('img', { src: weaponIcon(it.id) ?? iconURL(it, 96), alt: '' }), h('span', { class: 'key' }, String(i + 1)), h('span', { class: 'ammo' }, ammo === -1 ? '∞' : String(ammo))));
     });
     this.dock.append(h('button', { class: 'slot arsenal-btn', title: 'Full arsenal (Q)', disabled: !can, onclick: (e: Event) => { (e.currentTarget as HTMLElement).blur(); this.arsenal(); } }, h('span', { class: 'grid-ico' }, '▦'), h('span', { class: 'key' }, 'Q')));
   }
@@ -540,7 +541,7 @@ export class BattleView {
           class: `acell ${has ? '' : 'locked'} ${c.weaponId === it.id ? 'sel' : ''}`,
           title: `${it.name}\n${it.description}\nDamage: ${damageText(it)}\nUses this battle: ${ammo === -1 ? 'unlimited' : ammo ?? 0}`, disabled: !has,
           onclick: () => { this.cmd({ t: 'cmd', cmd: 'select', id: it.id }); m.close(); },
-        }, h('img', { src: iconURL(it, 96), alt: '' }), h('span', { class: 'ammo' }, ammo === undefined ? '—' : ammo === -1 ? '∞' : `×${ammo}`), h('span', { class: 'nm' }, it.name)));
+        }, h('img', { src: weaponIcon(it.id) ?? iconURL(it, 96), alt: '' }), h('span', { class: 'ammo' }, ammo === undefined ? '—' : ammo === -1 ? '∞' : `×${ammo}`), h('span', { class: 'nm' }, it.name)));
       }
       col.append(grid);
       cols.append(col);

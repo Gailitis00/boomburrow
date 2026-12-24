@@ -9,6 +9,8 @@ import type { Character, CharacterLook } from '../data/types';
 import { getItem } from '../data/items';
 import { climbRotation } from '../physics/character';
 import { drawIcon } from './icons';
+import { drawHeldArt, pawOn, turnPoint } from './heldWeapons';
+import type { WeaponFx } from './weaponFx';
 import { FOOT, poseBones } from '../anim/characterAnim';
 import type { Pose } from '../anim/characterAnim';
 import { drawLook } from '../anim/characterRig';
@@ -732,10 +734,22 @@ export function drawCritterBody(g: CanvasRenderingContext2D, look: CharacterLook
 }
 
 /** Weapon held at the aim angle (critter-local, facing right). */
-export function drawHeldWeapon(g: CanvasRenderingContext2D, kind: string, color: string, s: number, aim: number, look?: CharacterLook): void {
+export function drawHeldWeapon(g: CanvasRenderingContext2D, kind: string, color: string, s: number, aim: number, look?: CharacterLook, use?: { itemId: string; charId: string; fx?: WeaponFx }): void {
   g.save();
   g.translate(s * 0.2, -s * 0.9);
+  if (use?.fx) use.fx.drawMove(g, use.charId, s);
+  if (use) { const at = turnPoint(use.itemId); g.translate(at.x * s, at.y * s); }
   g.rotate(-aim);
+  const move = use?.fx?.motion(use.charId, use.itemId);
+  if (move) { const p = pawOn(use!.itemId); g.translate(s * p.x, s * p.y); g.rotate(move.turn); g.translate(-s * (p.x + move.kick), -s * p.y); }
+  // the weapon's own picture, held at its grip point
+  if (use && drawHeldArt(g, use.itemId, s)) {
+    if (look && look.species !== 'mech' && look.species !== 'shadow') {
+      g.fillStyle = lit(g, 0, 0, s * 0.32, look.species === 'felid' ? look.body : pawColor(look)); g.strokeStyle = ink; g.lineWidth = s * 0.11;
+      g.beginPath(); g.ellipse(0, s * 0.04, s * 0.31, s * 0.27, 0, 0, Math.PI * 2); g.stroke(); g.fill();
+    }
+    g.restore(); return;
+  }
   g.strokeStyle = ink; g.lineWidth = 1.2;
   const metal = (y0: number, y1: number, base: string) => { const gr = g.createLinearGradient(0, y0, 0, y1); gr.addColorStop(0, shade(base, 60)); gr.addColorStop(0.4, base); gr.addColorStop(1, shade(base, -60)); return gr; };
   const wood = (y0: number, y1: number) => { const gr = g.createLinearGradient(0, y0, 0, y1); gr.addColorStop(0, '#a87a4a'); gr.addColorStop(1, '#4a2e18'); return gr; };
@@ -795,7 +809,7 @@ export function drawHeldWeapon(g: CanvasRenderingContext2D, kind: string, color:
   g.restore();
 }
 
-export function drawCharacter(g: CanvasRenderingContext2D, c: Character, t: number, active: boolean, anim?: Pose): void {
+export function drawCharacter(g: CanvasRenderingContext2D, c: Character, t: number, active: boolean, anim?: Pose, fx?: WeaponFx): void {
   const it = getItem(c.weaponId);
   const s = c.look.size;
   g.save();
@@ -815,7 +829,7 @@ export function drawCharacter(g: CanvasRenderingContext2D, c: Character, t: numb
       const m = poseBones(anim).body, k = s / SVG_R, hx = FOOT.x + 0.2 * SVG_R, hy = FOOT.y - 0.9 * SVG_R;
       g.translate((m[0] * hx + m[2] * hy + m[4] - hx) * k, (m[1] * hx + m[3] * hy + m[5] - hy) * k);
     }
-    drawHeldWeapon(g, it!.weapon!.kind, it!.color, s, c.aimAngle, look);
+    drawHeldWeapon(g, it!.weapon!.kind, it!.color, s, c.aimAngle, look, { itemId: it!.id, charId: c.id, fx });
   }
   g.restore();
 }

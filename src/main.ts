@@ -1,5 +1,6 @@
 /** App entry: owns the profile, switches between hub and battle, runs the fixed-step loop. */
 import { preloadSvgCritters } from './render/svgCritters';
+import { preloadHeldWeapons } from './render/heldWeapons';
 import './styles.css';
 import './workbench.css';
 import './inventory.css';
@@ -33,6 +34,7 @@ let battle: BattleView | null = null;
 let battleIsCoop = false;
 let hubDirty = true;
 preloadSvgCritters();
+preloadHeldWeapons();
 
 function resize() {
   const dpr = window.devicePixelRatio || 1;

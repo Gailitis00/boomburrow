@@ -18,6 +18,7 @@ import { BattleAnimator } from '../anim/battleAnim';
 import { drawDamageNumber } from '../anim/characterRig';
 import { passiveValue } from '../game/factory';
 import { PHYS } from '../physics/constants';
+import { WeaponFx, drawPellet, insideBarrel } from './weaponFx';
 
 export interface ViewState {
   debug: boolean;
@@ -49,6 +50,7 @@ export class BattleRenderer {
   private time = 0;
   private anim: BattleAnimator;
   private rope = new RopeView();
+  private weaponFx = new WeaponFx();
 
   constructor(private b: Battle) {
     this.cam = new Camera(b.width, b.height);
@@ -63,6 +65,7 @@ export class BattleRenderer {
     this.time += dt;
     this.anim.update(this.b.chars, dt);
     this.rope.update(this.b.chars, dt);
+    this.weaponFx.update(this.b.weaponEvents, this.b.chars, dt);
     for (const ev of this.b.terrainEvents) (this.ground ?? this.terrainView)!.apply(ev);
     this.b.terrainEvents.length = 0;
     // follow: projectile > current character
@@ -108,6 +111,7 @@ export class BattleRenderer {
     this.drawFires(g);
     this.drawProjectiles(g);
     this.drawParticles(g);
+    this.weaponFx.drawImpacts(g);
     this.drawBolts(g);
     if (this.scene) this.scene.drawLiquid(g, b.waterLevel, this.time); else this.drawWater(g);
     if (cur && cur.alive) this.drawAim(g, cur, view);
@@ -169,7 +173,7 @@ export class BattleRenderer {
       g.fillStyle = '#ffb030';
       g.beginPath(); g.moveTo(c.x - c.facing * 10 - 4, c.y - 8); g.lineTo(c.x - c.facing * 10, c.y + 10 + Math.random() * 8); g.lineTo(c.x - c.facing * 10 + 4, c.y - 8); g.fill();
     }
-    drawCharacter(g, c, this.time, active, this.rope.pose(c, this.anim.pose(c)));
+    drawCharacter(g, c, this.time, active, this.rope.pose(c, this.anim.pose(c)), this.weaponFx);
     const sh = c.statuses.find((s) => s.id === 'shield');
     if (sh) {
       g.strokeStyle = 'rgba(110,184,255,0.9)'; g.fillStyle = 'rgba(110,184,255,0.18)'; g.lineWidth = 2;
@@ -301,8 +305,14 @@ export class BattleRenderer {
     for (const p of this.b.projectiles) {
       const it = getItem(p.weaponId);
       const col = it?.color ?? '#333';
+      if (p.spec.kind === 'pellets') {
+        const size = this.b.char(p.ownerId)?.look.size ?? 15;
+        if (insideBarrel(p.weaponId, size, p.travelled ?? 0)) continue;
+        g.save(); g.translate(p.x, p.y); g.rotate(Math.atan2(p.vy, p.vx)); drawPellet(g, p.weaponId, (p.spec.count ?? 5) > 7); g.restore();
+        continue;
+      }
       if (p.trail.length > 1 && p.spec.kind !== 'grenade' && p.spec.kind !== 'dynamite') {
-        g.strokeStyle = p.spec.kind === 'bullet' || p.spec.kind === 'pellets' ? 'rgba(255,240,180,0.8)' : 'rgba(255,255,255,0.5)';
+        g.strokeStyle = p.spec.kind === 'bullet' ? 'rgba(255,240,180,0.8)' : 'rgba(255,255,255,0.5)';
         g.lineWidth = p.spec.kind === 'bullet' ? 2 : 4;
         g.beginPath(); g.moveTo(p.trail[0].x, p.trail[0].y);
         for (const t of p.trail) g.lineTo(t.x, t.y);
@@ -317,7 +327,7 @@ export class BattleRenderer {
           g.fillStyle = col; roundRect(g, -10, -4, 20, 8, 3); g.fill(); g.stroke();
           g.fillStyle = '#ffb030'; g.beginPath(); g.moveTo(-10, -3); g.lineTo(-18 - Math.random() * 6, 0); g.lineTo(-10, 3); g.fill();
           break;
-        case 'bullet': case 'pellets':
+        case 'bullet':
           g.fillStyle = '#ffe9a0'; g.fillRect(-4, -1.5, 8, 3);
           break;
         case 'dynamite': {
