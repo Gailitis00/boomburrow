@@ -1,0 +1,165 @@
+/** In-battle weapon picker: a small see-through grid that opens above the weapon bar. */
+import { getItem, ITEMS, isWeapon, SUBCATEGORY_LABEL } from '../data/items';
+import type { Item } from '../data/types';
+import { iconURL } from '../render/icons';
+import { h } from './dom';
+import '../arsenal.css';
+
+type Sub = 'close_range' | 'special' | 'long_range';
+
+/** Columns and the fixed weapon order of each category. Weapons added later go at the end. */
+const LAYOUT: { sub: Sub; cols: number; order: string[] }[] = [
+  { sub: 'close_range', cols: 2, order: ['wrench', 'shotgun', 'sawed_off', 'heavy_wrench', 'hammer', 'dragon_shotgun'] },
+  {
+    sub: 'special', cols: 4, order: ['grapple', 'grenade', 'bunker', 'drill', 'freeze_orb', 'dynamite', 'cluster_mortar', 'shock_orb',
+      'jetpack', 'bubble_shield', 'poison_grenade', 'toxic_cluster', 'frost_mortar', 'storm_orb', 'plague_mortar', 'medkit'],
+  },
+  { sub: 'long_range', cols: 2, order: ['bazooka', 'hunting_rifle', 'molotov', 'sniper', 'railgun', 'plasma_bazooka', 'homing_missile', 'airstrike'] },
+];
+
+export function arsenalWeapons(sub: Sub): Item[] {
+  const lay = LAYOUT.find((l) => l.sub === sub)!;
+  const listed = lay.order.map((id) => getItem(id)).filter((it): it is Item => isWeapon(it) && it.subCategory === sub);
+  const rest = ITEMS.filter((it) => isWeapon(it) && it.subCategory === sub && !lay.order.includes(it.id));
+  return [...listed, ...rest];
+}
+
+export interface ArsenalOpts {
+  /** uses left per weapon id: -1 unlimited, undefined not owned */
+  ammo: Record<string, number | undefined>;
+  selected: string | null;
+  /** the weapon bar: the panel opens just above it */
+  above?: HTMLElement;
+  /** keys that also close the panel (the arsenal hotkey) */
+  toggleKeys: string[];
+  onPick: (id: string) => void;
+  onClose: () => void;
+}
+
+interface Cell { it: Item; el: HTMLButtonElement; col: number; row: number; usable: boolean }
+
+const usesText = (ammo: number | undefined) => ammo === undefined ? '' : ammo === -1 ? '∞' : String(ammo);
+
+export function openArsenal(host: HTMLElement, o: ArsenalOpts): { close: () => void } {
+  const cells: Cell[] = [];
+  const info = h('div', { class: 'ars-info' });
+  const panel = h('div', { class: 'ars', role: 'dialog', 'aria-label': 'Weapons' });
+  const groups = h('div', { class: 'ars-groups' });
+  let colBase = 0;
+  for (const lay of LAYOUT) {
+    const grid = h('div', { class: 'ars-grid', style: `grid-template-columns: repeat(${lay.cols}, var(--ars-cell))` });
+    arsenalWeapons(lay.sub).forEach((it, i) => {
+      const ammo = o.ammo[it.id];
+      const usable = ammo === -1 || (ammo ?? 0) > 0;
+      const el = h('button', {
+        class: `ars-cell${usable ? '' : ' off'}${o.selected === it.id ? ' sel' : ''}`,
+        'aria-label': `${it.name}, ${describe(it, ammo)}`, tabindex: -1,
+      }, h('img', { src: iconURL(it, 96), alt: '', draggable: 'false' }), h('span', { class: 'ars-n' }, usesText(ammo))) as HTMLButtonElement;
+      const cell: Cell = { it, el, col: colBase + (i % lay.cols), row: Math.floor(i / lay.cols), usable };
+      el.addEventListener('mouseenter', () => focus(cell, false));
+      el.addEventListener('mouseleave', () => { if (cursor === cell && !keyed) show(null); });
+      el.addEventListener('click', () => pick(cell));
+      cells.push(cell);
+      grid.append(el);
+    });
+    groups.append(h('div', { class: 'ars-group' }, h('div', { class: 'ars-label' }, SUBCATEGORY_LABEL[lay.sub]), grid));
+    colBase += lay.cols;
+  }
+  panel.append(groups, info);
+
+  let cursor: Cell | null = null, keyed = false;
+  function describe(it: Item, ammo: number | undefined): string {
+    if (ammo === undefined) return 'not owned';
+    if (ammo === -1) return 'unlimited';
+    return ammo > 0 ? `${ammo} left` : 'no uses left';
+  }
+  function show(c: Cell | null) {
+    const it = c?.it ?? (o.selected ? getItem(o.selected) : undefined);
+    info.textContent = it ? `${it.name} · ${describe(it, o.ammo[it.id])}` : '';
+  }
+  function focus(c: Cell, byKey: boolean) {
+    cursor?.el.classList.remove('cur');
+    cursor = c; keyed = byKey;
+    if (byKey) c.el.classList.add('cur');
+    show(c);
+  }
+  function pick(c: Cell) {
+    if (!c.usable) return;
+    o.onPick(c.it.id);
+    close();
+  }
+  function move(dx: number, dy: number) {
+    const from = cursor ?? cells.find((c) => c.it.id === o.selected) ?? cells[0];
+    if (!cursor) { focus(from, true); return; }
+    let best: Cell | null = null, bestD = Infinity;
+    for (const c of cells) {
+      const ddx = c.col - from.col, ddy = c.row - from.row;
+      const along = dx ? ddx * dx : ddy * dy, across = dx ? Math.abs(ddy) : Math.abs(ddx);
+      if (along <= 0) continue;
+      const d = along * 10 + across * 11;
+      if (d < bestD) { bestD = d; best = c; }
+    }
+    if (best) focus(best, true);
+  }
+
+  const onKey = (e: KeyboardEvent) => {
+    const k = e.code || e.key;
+    const dirs: Record<string, [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
+    if (dirs[k]) move(...dirs[k]);
+    else if (k === 'Enter' || k === 'NumpadEnter' || k === 'Space') { if (cursor) pick(cursor); }
+    else if (k === 'Escape' || k === 'Tab' || o.toggleKeys.includes(k)) close();
+    else return;
+    e.preventDefault(); e.stopImmediatePropagation();
+  };
+  // a click outside closes the panel and goes no further, so it can't also fire a shot
+  const outside = (e: MouseEvent) => {
+    if (closed) { e.preventDefault(); e.stopImmediatePropagation(); return; }
+    if (panel.contains(e.target as Node) && e.button === 0) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    if (e.type === 'mousedown' || e.type === 'pointerdown') close();
+  };
+  const swallowUp = (e: MouseEvent) => { if (closed || !panel.contains(e.target as Node)) e.stopImmediatePropagation(); };
+  const noMenu = (e: MouseEvent) => { e.preventDefault(); e.stopImmediatePropagation(); close(); };
+
+  let closed = false;
+  function close() {
+    if (closed) return;
+    closed = true;
+    window.removeEventListener('keydown', onKey, true);
+    window.removeEventListener('resize', place);
+    // the rest of the closing click (mousedown, release, context menu) still goes unseen; stop listening after it
+    const done = () => {
+      for (const t of ['pointerdown', 'mousedown'] as const) window.removeEventListener(t, outside, true);
+      for (const t of ['pointerup', 'mouseup'] as const) window.removeEventListener(t, swallowUp, true);
+      window.removeEventListener('contextmenu', noMenu, true);
+      window.removeEventListener('mouseup', later, true);
+    };
+    const later = () => setTimeout(done, 0);
+    window.addEventListener('mouseup', later, true);
+    setTimeout(done, 800);
+    panel.classList.remove('in');
+    setTimeout(() => panel.remove(), 150);
+    o.onClose();
+  }
+
+  show(null);
+  // sit just above the weapon bar, with cells small enough that the grid fits under the top bar
+  const place = () => {
+    const top = o.above?.getBoundingClientRect().top ?? window.innerHeight - 12;
+    const room = top - 8 - 72; // 72: the turn timer at the top of the screen
+    const cell = Math.max(32, Math.min(56, Math.floor((room - 68) / 4)));
+    panel.style.setProperty('--ars-cell', `${cell}px`);
+    panel.style.bottom = `${Math.round(window.innerHeight - top + 8)}px`;
+  };
+  place();
+  window.addEventListener('resize', place);
+  host.append(panel);
+  requestAnimationFrame(() => panel.classList.add('in'));
+  window.addEventListener('keydown', onKey, true);
+  window.addEventListener('pointerdown', outside, true);
+  window.addEventListener('mousedown', outside, true);
+  window.addEventListener('mouseup', swallowUp, true);
+  window.addEventListener('pointerup', swallowUp, true);
+  window.addEventListener('contextmenu', noMenu, true);
+  return { close };
+}

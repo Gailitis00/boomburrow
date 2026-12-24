@@ -2,7 +2,7 @@
 import { Battle, type BattleSetup } from '../game/battle';
 import { BattleRenderer } from '../render/renderer';
 import { Input } from '../core/input';
-import { getItem, ITEMS, isWeapon, priceValue, SUBCATEGORY_LABEL } from '../data/items';
+import { getItem, ITEMS, isWeapon } from '../data/items';
 import type { Profile } from '../data/types';
 import { h, clear, modal, toast } from './dom';
 import { damageText, statBlockEl } from './widgets';
@@ -17,6 +17,7 @@ import type { Character } from '../data/types';
 import { PHYS } from '../physics/constants';
 import { ROPE, resetRope } from '../physics/ropeSettings';
 import { ropePanel } from './ropePractice';
+import { openArsenal } from './arsenal';
 
 /** What the control code reads: the keyboard, or the friend's controls arriving over the network. */
 interface ControlInput {
@@ -527,25 +528,13 @@ export class BattleView {
   private arsenal(): void {
     const b = this.battle, c = b.current();
     if (!c || !b.canAim() || !b.isLocalTurn() || this.openModal) return;
-    const m = modal('Arsenal', () => { this.openModal = null; }, 'arsenal');
-    this.openModal = m;
-    const cols = h('div', { class: 'arsenal-cols' });
-    for (const sub of ['close_range', 'special', 'long_range'] as const) {
-      const col = h('div', { class: 'arsenal-col' }, h('h3', {}, SUBCATEGORY_LABEL[sub]));
-      const grid = h('div', { class: 'arsenal-grid' });
-      for (const it of ITEMS.filter((i) => isWeapon(i) && i.subCategory === sub).sort((a, b2) => priceValue(a) - priceValue(b2))) {
-        const ammo = c.ammo[it.id];
-        const has = ammo === -1 || (ammo ?? 0) > 0;
-        grid.append(h('button', {
-          class: `acell ${has ? '' : 'locked'} ${c.weaponId === it.id ? 'sel' : ''}`,
-          title: `${it.name}\n${it.description}\nDamage: ${damageText(it)}\nUses this battle: ${ammo === -1 ? 'unlimited' : ammo ?? 0}`, disabled: !has,
-          onclick: () => { this.cmd({ t: 'cmd', cmd: 'select', id: it.id }); m.close(); },
-        }, h('img', { src: iconURL(it, 96), alt: '' }), h('span', { class: 'ammo' }, ammo === undefined ? '—' : ammo === -1 ? '∞' : `×${ammo}`), h('span', { class: 'nm' }, it.name)));
-      }
-      col.append(grid);
-      cols.append(col);
-    }
-    m.body.append(cols, h('p', { class: 'hint' }, 'Greyed weapons are not owned (buy them in the Shop) or have no uses left this battle.'));
+    const ammo: Record<string, number | undefined> = {};
+    for (const it of ITEMS) if (isWeapon(it)) ammo[it.id] = c.ammo[it.id];
+    this.openModal = openArsenal(this.ui, {
+      ammo, selected: c.weaponId, above: this.dock, toggleKeys: this.k('arsenal'),
+      onPick: (id) => this.cmd({ t: 'cmd', cmd: 'select', id }),
+      onClose: () => { this.openModal = null; },
+    });
   }
 
   private pauseMenu(): void {
