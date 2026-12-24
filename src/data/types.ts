@@ -263,6 +263,8 @@ export interface Character {
   abilities: RaceAbility[];
   /** backflip spin angle in radians while airborne (undefined = not flipping) */
   spin?: number;
+  /** path of a backflip until it lands: way (screen direction), seconds in the air, LEFT/RIGHT held this tick */
+  flip?: { dir: -1 | 1; t: number; steer: -1 | 0 | 1 };
   /** bogling water escape already used this battle */
   swimUsed?: boolean;
   /** clinging to a wall (felid), -1/1 = wall side */

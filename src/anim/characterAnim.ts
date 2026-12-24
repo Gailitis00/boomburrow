@@ -190,6 +190,11 @@ export function takeOff(c: AnimatedCharacter, how: 'jump' | 'backflip' | 'fall')
   const kind = how === 'backflip' ? how : 'jump', { launch, land } = ACTIONS[kind];
   c.action = { kind, live: true, fromSy: 1, t: how === 'fall' ? lerp(launch, land, 0.6) : launch - 0.04, mix: how === 'fall' ? 0 : 1 };
 }
+/** Follow a backflip that the physics turns: `done` is 0 at the launch and 1 when it is upright again, before the landing. */
+export function followFlip(c: AnimatedCharacter, done: number): void {
+  const { launch, land } = ACTIONS.backflip;
+  if (c.action?.live && c.action.kind === 'backflip') c.action.t = lerp(launch - 0.04, land - 0.05, clamp01(done));
+}
 /** Touched the ground after takeOff. `soft` leaves out the squash and the dust. */
 export function land(c: AnimatedCharacter, soft = false): void {
   const a = c.action;

@@ -14,13 +14,14 @@ import { getMap, mapForSeed, mapSpawns, mapTerrain, type GameMap } from '../maps
 import { PHYS } from '../physics/constants';
 import { launchVelocity } from '../physics/ballistics';
 import { stepProjectile, type Projectile, type ProjectileWorld } from '../physics/projectile';
-import { aimWorldAngle, applyKnockback, climbRotation, climbStep, jump, startClimb, stepCharacter, walk } from '../physics/character';
+import { aimWorldAngle, applyKnockback, climbRotation, climbStep, jump, startClimb, stepCharacter, stepSpin, walk } from '../physics/character';
 import { fireHook, releaseRope, stepRope, type RopeInput } from '../physics/rope';
 import { ROPE } from '../physics/ropeSettings';
 import { ROPE_START, ropeFlags, ropeLevel, type Flag } from '../terrain/ropeLevel';
 import { addBarrel, ageOil, barrelAt, barrelSpot, beingPlaced, blastBarrels, fireOnWater, groundChanged, knockBarrels, spill, updateBarrels, type Oil, type OilBarrel } from './oilBarrels';
 import { BARREL } from '../physics/barrelSettings';
 import { BARREL_LEVEL, BARREL_START, barrelLevel } from '../terrain/barrelLevel';
+import { BACKFLIP_SPOTS, backflipLevel } from '../terrain/backflipLevel';
 import { clamp, deg, normalize } from '../math/vec';
 import { resetCharIds, createBoss, createBot, createHero, createMinion, createTotem, passiveValue } from './factory';
 import type { Profile } from '../data/types';
@@ -39,8 +40,8 @@ export interface BattleSetup {
   mapId?: string;
   /** online co-op: the friend's profile (their hero joins the player team, turns go host, friend, boss) */
   coop?: { guest: Profile };
-  /** a practice level: no rewards, and a knock-out only puts you back at the start. true = rope practice, 'barrels' = the barrel test level */
-  practice?: boolean | 'barrels';
+  /** a practice level: no rewards, and a knock-out only puts you back at the start. true = rope practice, 'barrels' = the barrel test level, 'backflip' = the backflip test level */
+  practice?: boolean | 'barrels' | 'backflip';
 }
 
 /** The rope practice level (Settings > Rope practice). */
@@ -48,6 +49,9 @@ export const ROPE_PRACTICE: BattleSetup = { mode: 'arena', seed: 1, difficulty: 
 
 /** The barrel test level (Settings > Barrel test). */
 export const BARREL_TEST: BattleSetup = { mode: 'arena', seed: 1, difficulty: 'easy', practice: 'barrels' };
+
+/** The backflip test level (Settings > Backflip test). */
+export const BACKFLIP_TEST: BattleSetup = { mode: 'arena', seed: 1, difficulty: 'easy', practice: 'backflip' };
 
 /** Co-op bosses are tougher versions of the solo bosses. */
 export const COOP_BOSS = { hp: 1.8, armor: 6, damage: 1.15 };
@@ -258,6 +262,12 @@ export class Battle {
       return;
     }
     this.chars = [...heroes, ...enemies];
+    if (setup.practice === 'backflip') {
+      hero.facing = 1;
+      this.toSpot(0);
+      this.ai = new BotController(this);
+      return;
+    }
     if (setup.practice) {
       this.flags = ropeFlags();
       hero.quickBar = ['grapple', 'dynamite', 'grenade'];
@@ -279,6 +289,15 @@ export class Battle {
     for (const kind of ['barrel', 'mine'] as const) for (const p of this.map!.hazards[`${kind}s`]) this.hazards.push({ id: this.pid++, kind, x: p.x, y: p.y, vy: 0, fuse: 0 });
     this.ai = new BotController(this);
   }
+
+  /** Backflip test level: stand in front of ledge `i`, with the ledge behind. */
+  toSpot(i: number): void {
+    const c = this.hero()!;
+    this.spot = i;
+    c.vx = 0; c.vy = 0; c.rope = undefined; c.climb = undefined; c.flip = undefined; c.spin = undefined; c.facing = 1;
+    this.place(c, BACKFLIP_SPOTS[i]);
+  }
+  private spot = 0;
 
   private place(c: Character, p: { x: number; y: number }) {
     c.x = p.x; c.y = p.y - 1; c.grounded = false; c.fallStartY = c.y;
@@ -314,6 +333,7 @@ export class Battle {
       this.climbMoved = true;
       return;
     }
+    if (c.flip && !c.grounded) { c.flip.steer = dir; return; } // a little control over where the backflip lands
     if (!c.grounded || c.drill) return;
     const moved = walk(c, this.terrain, dir, dt);
     // Delver: tunnel through whatever blocks the way
@@ -532,7 +552,7 @@ export class Battle {
     if (ev === 'missed') this.sounds.push('click');
     else if (ev === 'loose') { c.releasedAt = this.clock; this.sounds.push('small_boom'); this.float(c.x, c.y - 50, 'The hook came loose!', '#ffb0b0'); }
     else if (ev === 'attached') {
-      c.spin = undefined; c.releasedAt = undefined;
+      c.spin = undefined; c.flip = undefined; c.releasedAt = undefined;
       this.sounds.push('rope_thunk');
       this.shake = Math.max(this.shake, 4);
       this.particlesBurst(r.anchors[0].x, r.anchors[0].y, 6, this.theme.dirt[0], 110, 'debris');
@@ -548,6 +568,7 @@ export class Battle {
     this.particlesBurst(c.x, Math.min(c.y, this.waterLevel), 14, '#bfe8ff', 200, 'bubble');
     this.sounds.push('splash');
     c.hp = c.stats.maxHp; c.vx = 0; c.vy = 0; c.rope = undefined; c.spin = undefined; c.releasedAt = undefined; c.burnT = undefined; c.statuses = [];
+    if (this.setup.practice === 'backflip') { this.toSpot(this.spot); return; }
     if (this.setup.practice !== 'barrels') { this.place(c, ROPE_START); return; }
     const dummy = this.chars.filter((o) => o.team === 'enemy').indexOf(c);
     this.place(c, BARREL_LEVEL.dummies[dummy] ?? BARREL_START);
@@ -1198,6 +1219,7 @@ export class Battle {
       // Corvid glide: slow, steerable descent
       if (c === cur && this.glide && !c.grounded && !c.rope && c.abilities.includes('glide') && c.vy > 0) {
         c.vy = Math.min(c.vy, 70);
+        c.flip = undefined;
         if (this.glide !== 2) { c.vx = clamp(c.vx + this.glide * 260 * dt, -170, 170); c.facing = this.glide; }
         c.fallStartY = c.y;
       }
@@ -1230,7 +1252,8 @@ export class Battle {
       if (c.grounded && !ev.ko) c.barrelBlown = undefined;
       if (this.flags.length && c === cur) this.checkFlags(c);
       // backflip spin animation
-      if (c.spin !== undefined) { c.spin += dt * (Math.PI * 2) / 0.62; if (c.spin >= Math.PI * 2 || c.grounded) c.spin = undefined; }
+      if (c.flip && (c.rope?.state === 'attached' || c.climb || c.drill)) c.flip = undefined;
+      stepSpin(c, this.terrain, this.waterLevel, dt);
       // no fall damage by design. Bogling: escape the water once per battle
       if (ev.ko === 'water' && c.abilities.includes('swim_escape') && !c.swimUsed && this.swimEscape(c)) ev.ko = undefined;
       if (ev.ko === 'water' && c.abilities.includes('no_drown') && this.swimEscape(c, 'TELEPORTED BACK UP!', true)) ev.ko = undefined;
@@ -1482,6 +1505,7 @@ export class Battle {
 
   private freshTerrain(): TerrainMask {
     if (this.setup.practice === 'barrels') return barrelLevel(W, H);
+    if (this.setup.practice === 'backflip') return backflipLevel(W, H);
     if (this.setup.practice) return ropeLevel(W, H);
     return mapTerrain(this.map!);
   }

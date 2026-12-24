@@ -29,7 +29,7 @@ Requires Node 18+. Testing aid: `?speed=4` in the URL runs 4 simulation steps pe
 | Airstrike selected | Double-click where it should land, or move the marker with A / D and call it with Space |
 | Grappling hook selected | Aim with the mouse or W / S, click or Space fires. While attached: A / D swing, W / S shorten or lengthen the rope, and click, Space or Jump lets go (keeps momentum, a fast release does a backflip). 6 hooks a turn, also in mid-air. Using it does **not** end your turn |
 | Hanging, with dynamite or a grenade selected | Fire drops it. That is your attack for the turn, and you can keep swinging until the fuse ends |
-| F / R | Jump / backflip (a real somersault that carries you further back). All keys are editable in Settings (gear icon) |
+| F / R | Jump / backflip (high and only a little back, to get onto a ledge behind you; hold A / D to adjust the landing). All keys are editable in Settings (gear icon) |
 | W / ↑ while the Jetpack is active | Fly (A/D to steer). Wyrmlings: jump, then hold W to fly. Corvids: hold W in the air to glide |
 | 1–8 | Quick-bar weapons |
 | Q or Tab | Full Arsenal Grid |
@@ -125,6 +125,8 @@ interface Profile { version; level; xp; statPoints; allocated; race; races; achi
 **Rope practice.** Settings > Rope practice opens a fixed level (`src/terrain/ropeLevel.ts`) with pillars, a ceiling, gaps, a tunnel and a high ledge, five flags to reach and sliders for the rope's numbers. It costs no token, gives no rewards, and slider changes last until you leave. `?rope` in the URL opens it directly, and `npm run build:rope-test` builds it as one file.
 
 **Oil barrels.** The Oil Barrel (Shop > Special) is a free action: pick it and press Space, and the character puts it down right where they carry it, in front of their feet. The ring on the ground is white where it may stand and red where not. It then stays a rolling body on the map (`src/physics/barrel.ts`): slopes, craters, explosions near it and melee hits move it. Fire (Molotov, burning ground, a burning character) makes it flash for half a second first; bullets and explosions set it off at once, so barrels chain. The burning oil it leaves gives Oiled and Burning (10 damage a turn, 2 turns; other fire hurts an Oiled character 50% more). A barrel that sinks lets its oil float up, and fire lights that too. Every number is in one object, `BARREL_DEFAULTS` in `src/physics/barrelSettings.ts`; the rules are in `src/game/oilBarrels.ts`. Bots shoot barrels that stand near you and step away from the ones beside them. These are not the fixed red barrels that belong to a map.
+
+**Backflip.** Its numbers are in `JUMP_DEFAULTS` in `src/physics/jumpSettings.ts` (`backflipUpSpeed`, `backflipBackSpeed`, `backflipAirControl`). A wall behind only holds the character until it is above the edge, then the drift carries it onto the ledge. The turn is timed to end right before the landing. Settings > Backflip test (or `?backflip` in the URL, or `npm run build:backflip-test` for one file) opens a level with ledges of 1, 1.5 and 2 character heights and a low ceiling, with sliders for the three numbers.
 
 **Barrel test.** Settings > Barrel test (or `?barrels` in the URL, or `npm run build:barrel-test` for one file) opens a level with a hill, three barrels in a row, floating oil and three dummies that come back when knocked out. It has sliders for the barrel's numbers and a switch that makes the dummies fight back.
 

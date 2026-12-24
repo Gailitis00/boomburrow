@@ -16,7 +16,8 @@ import { EMPTY_INPUT, LocalTicks, RemoteTicks, TickControl, type TickCmd, type T
 import type { Character } from '../data/types';
 import { PHYS } from '../physics/constants';
 import { ROPE, resetRope } from '../physics/ropeSettings';
-import { barrelPanel, ropePanel } from './ropePractice';
+import { resetJump } from '../physics/jumpSettings';
+import { backflipPanel, barrelPanel, ropePanel } from './ropePractice';
 import { resetBarrel } from '../physics/barrelSettings';
 import { barrelSpot } from '../game/oilBarrels';
 import { openArsenal } from './arsenal';
@@ -94,6 +95,7 @@ export class BattleView {
     this.dock = h('div', { class: 'dock' });
     this.ui.append(this.dock, this.sideControls());
     if (setup.practice === 'barrels') this.ui.append(barrelPanel(this.battle, () => this.onExit(null, true), () => this.onExit(null, false)));
+    else if (setup.practice === 'backflip') this.ui.append(backflipPanel(this.battle, () => this.onExit(null, true), () => this.onExit(null, false)));
     else if (setup.practice) this.ui.append(ropePanel(() => this.onExit(null, true), () => this.onExit(null, false)));
     // click a character to see its stats and item bonuses; any other click closes the card
     this.onCanvasClick = (e: MouseEvent) => this.inspectAt(e);
@@ -137,7 +139,7 @@ export class BattleView {
   private disposed = false;
   dispose(): void {
     this.disposed = true; this.input.dispose();
-    if (this.battle.setup.practice) { resetRope(); resetBarrel(); }
+    if (this.battle.setup.practice) { resetRope(); resetBarrel(); resetJump(); }
     this.closeCard(); this.canvas.removeEventListener('click', this.onCanvasClick);
     for (const f of this.netOff) f();
     this.net?.session.close();
@@ -617,7 +619,7 @@ export function controlsFor(keys: Partial<Record<Action, string>>): [string, str
     ['Oil barrel', `${k('fire')} puts it down right in front of you. Free: you can still move and attack. Shoot it, burn it, or knock it with a wrench or hammer`],
     ['Grappling hook', `Aim with the mouse or ${k('up')}/${k('down')}, click or ${k('fire')} to shoot. Hanging: ${k('left')}/${k('right')} swing, ${k('up')}/${k('down')} shorten or lengthen the rope, click, ${k('fire')} or ${k('jump')} lets go`],
     ['Bombs from the rope', 'Hang on the rope, pick dynamite or a grenade, then fire to drop it'],
-    [`${k('jump')} / ${k('backflip')}`, 'Jump / backflip (higher, further back, with a full spin)'],
+    [`${k('jump')} / ${k('backflip')}`, 'Jump forward / backflip (high, and a little back; hold left or right to adjust the landing)'],
     [`${k('jump')} ${k('jump')}`, 'Felids: double-tap to climb. Walk on walls and ceilings with left/right, tap Jump to let go'],
     [`${k('up')} with Jetpack`, 'Fly (steer left/right). Wyrmlings: jump, then hold to fly'],
     [`${k('up')} in the air`, 'Corvids glide'],
