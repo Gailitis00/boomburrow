@@ -121,8 +121,13 @@ describe('maps in battle', () => {
         if (d < 700) near++; if (d > 1000) far++;
       }
       expect(near, m.name).toBeGreaterThan(20); expect(far, m.name).toBeGreaterThan(20);
-      const four = mapSpawns(m, 2, 3, 7);
-      expect(new Set([...four.heroes, ...four.enemies]).size).toBe(5);
+      // teams are mixed: never one team on the left and the other on the right
+      for (const [heroes, enemies] of [[1, 2], [1, 3], [2, 1], [2, 3]]) for (let seed = 0; seed < 60; seed++) {
+        const s = mapSpawns(m, heroes, enemies, seed), half = (p: { x: number }) => p.x < m.width / 2;
+        expect(new Set([...s.heroes, ...s.enemies]).size).toBe(heroes + enemies);
+        for (const team of [s.heroes, s.enemies]) if (team.length > 1) expect(new Set(team.map(half)).size, m.name).toBe(2);
+        for (const h of s.heroes) for (const e of s.enemies) expect(Math.hypot(h.x - e.x, h.y - e.y), m.name).toBeGreaterThanOrEqual(START_GAP);
+      }
     }
   });
   it.each(Object.values(BOSSES).map((d) => [d.name, d] as const))('%s fights on a fitting map with room to stand', (_n, d) => {

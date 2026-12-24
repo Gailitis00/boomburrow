@@ -20,7 +20,6 @@ def book(x, y, w, h, c, dark, turn=False):
 book(-10, 882, 430, 58, '#4f7fd0', '#34549c'); book(-10, 826, 382, 54, '#d8434c', '#8e2444', True); book(-10, 774, 320, 52, '#46a07e', '#286558')
 d = poly([(-46, 6), (-52, -92), (52, -92), (46, 6)]); X = 622
 m.put(X, 880, d, shape(d, '#e8d8c4', P(rect(18, -100, 40, 120), '#b89a94', None) + P(rect(-60, -66, 120, 30), '#4f8fe0', INK, IN) + P(rect(-60, -100, 120, 12), '#fff3e4', INK, IN)))
-spool = lambda x, g, c: m.put(x, g, poly([(-36, 6), (-36, -8), (-26, -12), (-26, -44), (-36, -48), (-36, -60), (36, -60), (36, -48), (26, -44), (26, -12), (36, -8), (36, 6)]), shape(poly([(-36, 6), (-36, -8), (-26, -12), (-26, -44), (-36, -48), (-36, -60), (36, -60), (36, -48), (26, -44), (26, -12), (36, -8), (36, 6)]), WOOD_L, P(rect(-27, -46, 54, 36), c, INK, IN) + L('M-26 -38H26M-26 -29H26M-26 -20H26', 2.4) + P(rect(12, -64, 30, 74), '#4a2440', None, extra='fill-opacity=".25"')))
 
 d = rect(-150, -30, 230, 26, 8); m.put(930, 882, d, shape(d, '#d8743c', P(rect(-150, -30, 230, 9), '#ffb070', None) + P(rect(-150, -30, 86, 30), '#d8434c', INK, IN)))
 d = poly([(70, 6), (70, -58), (84, -70), (122, -70), (134, -58), (134, 6)]); m.put(930, 880, d, lit(d, MET, MET_L, MET_D, 70, 134, -72, 8, L('M70 -46H134', 3)), hard=True)
@@ -35,7 +34,7 @@ def gear(x, y, r, n=8):
     p = []
     for i in range(n * 4): a = 2 * math.pi * (i - .5) / (n * 4); k = r if i % 4 in (0, 1) else r * .78; p.append((k * math.cos(a), k * math.sin(a)))
     d = poly(p); m.put(x, y, d, shape(d, MET, P(ell(r * .4, r * .5, r, r * .8), MET_D, None) + P(ell(0, 0, r * .34), '#4a3350', INK, 3.4)), hard=True)
-gear(1680, 868, 40); spool(2380, 900, '#4f8fe0')
+gear(1680, 868, 40); boxes(m, 2356, 900, (50, 32))
 
 # ---- shelves on the wall ----
 def shelf(x0, x1, y, seed): d = rect(x0, y, x1 - x0, 34); m.add(d, shape(d, '#c98a52', planks(x0, y, x1 - x0, 34, 2, seed, '#c98a52')))

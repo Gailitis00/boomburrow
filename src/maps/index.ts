@@ -63,15 +63,18 @@ export function mapTerrain(m: GameMap): TerrainMask {
 export const START_GAP = 150;
 
 /**
- * Where everyone starts: any of the map's points, on either side, so opponents can begin far apart or near each other.
+ * Where everyone starts: any of the map's points, all mixed up, so opponents can begin far apart or near each other.
+ * A team of two or more is always spread over both halves of the map, so the teams never face each other from two sides.
  * The seed decides, and no two characters share a point.
  */
 export function mapSpawns(m: GameMap, heroes: number, enemies: number, seed: number): { heroes: MapSpot[]; enemies: MapSpot[] } {
-  const rng = makeRng(seed + 77), free: MapSpot[] = [...m.spawns];
-  for (let i = free.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [free[i], free[j]] = [free[j], free[i]]; }
-  const heroAt = free.splice(0, heroes);
-  const gap = (s: MapSpot) => Math.min(...heroAt.map((p) => Math.hypot(p.x - s.x, p.y - s.y)));
-  // points right next to a hero are only used when nothing else is left
-  const order = [...free.filter((s) => gap(s) >= START_GAP), ...free.filter((s) => gap(s) < START_GAP)];
-  return { heroes: heroAt, enemies: order.slice(0, enemies) };
+  const rng = makeRng(seed + 77), all = [...m.spawns];
+  const split = (team: GameMap['spawns']) => team.length < 2 || new Set(team.map((s) => s.side)).size === 2;
+  let at = { heroes: all.slice(0, heroes), enemies: all.slice(heroes, heroes + enemies) };
+  for (let go = 0; go < 200; go++) {
+    for (let i = all.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [all[i], all[j]] = [all[j], all[i]]; }
+    at = { heroes: all.slice(0, heroes), enemies: all.slice(heroes, heroes + enemies) };
+    if (split(at.heroes) && split(at.enemies) && at.heroes.every((h) => at.enemies.every((e) => Math.hypot(h.x - e.x, h.y - e.y) >= START_GAP))) break;
+  }
+  return at;
 }

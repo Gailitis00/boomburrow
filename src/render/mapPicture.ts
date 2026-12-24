@@ -1,4 +1,4 @@
-/** A whole hand-made map in one picture (map selection thumbnails, and plans with the spawn points marked). Used by scripts/map-shots.mjs. */
+/** A whole hand-made map in one picture (plans with the spawn points marked). Used by scripts/map-shots.mjs. */
 import { mapTerrain, type GameMap } from '../maps';
 import { THEMES } from '../terrain/themes';
 import { Camera } from './camera';
@@ -21,11 +21,12 @@ export async function drawWholeMap(m: GameMap, width: number, marks = false): Pr
   m.hazards.barrels.forEach((p, i) => drawHazard(g, { id: i, kind: 'barrel', vy: 0, fuse: 0, ...p }, 0));
   m.hazards.mines.forEach((p, i) => drawHazard(g, { id: i, kind: 'mine', vy: 0, fuse: 0, ...p }, 0));
   scene.drawLiquid(g, m.waterLevel ?? 0, 0);
-  if (marks) m.spawns.forEach((s, i) => {
-    const n = Math.floor(i / 2) + 1, col = s.side === 'left' ? '#3f8fe8' : '#e0403c', y = s.y - 74;
+  // one colour: any player or enemy can start on any point
+  if (marks) [...m.spawns].sort((a, b) => a.x - b.x).forEach((s, i) => {
+    const n = i + 1, y = s.y - 74;
     g.strokeStyle = '#2a1a2e'; g.lineWidth = 5; g.lineJoin = 'round';
     g.beginPath(); g.moveTo(s.x, s.y - 4); g.lineTo(s.x - 13, y + 18); g.arc(s.x, y, 23, 2.2, Math.PI + 4.08); g.closePath();
-    g.fillStyle = col; g.stroke(); g.fill();
+    g.fillStyle = '#f59a23'; g.stroke(); g.fill();
     g.fillStyle = '#ffffff'; g.font = "700 30px 'Lilita One', system-ui, sans-serif"; g.textAlign = 'center'; g.textBaseline = 'middle';
     g.strokeText(String(n), s.x, y + 2); g.fillText(String(n), s.x, y + 2);
   });
