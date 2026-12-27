@@ -208,6 +208,7 @@ export function showResults(o: ResultsOptions): ResultsView {
     bannerIn(0);
     main.cue(heroAt + 0.35, () => resultSound('dizzy', 0.6));
     placeMoney();
+    if (r.note) pop(put(h('div', { class: 'rs-note' }, r.note), 40, 268, 560, 34), 0.8);
     const t = countUp(0.95, [{ x: 320, y: 60 }]);
     buttonRow(o.rematch ? [['main revenge', 'REVENGE', true], ['side', 'BACK TO HUB', false]] : [['main', 'BACK TO HUB', false]], 326, 58, t);
   }

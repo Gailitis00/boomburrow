@@ -16,6 +16,7 @@ describe('round 4', () => {
     const b = new Battle({ mode: 'arena', seed: 9, difficulty: 'medium', bots: 2 }, p);
     b.loot = { scrap: 2 };
     b.result = 'lose';
+    b.clock = 300; b.turnNo = 12; b.turnsBy = { [b.localHero()!.id]: 4 }; b.stats.damageDealt = 100;
     const before = { coins: p.coins, xp: p.xp, gems: p.gems };
     const out = settleBattle(p, b);
     const full = arenaReward('medium', 2);

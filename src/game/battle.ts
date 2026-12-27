@@ -175,6 +175,10 @@ export class Battle {
   phaseT = 0;
   currentId = '';
   turnNo = 0;
+  /** turns each character has had, by id (rewards for a loss depend on how long the player lasted) */
+  turnsBy: Record<string, number> = {};
+  /** the player gave up (Forfeit in the pause menu) */
+  forfeited = false;
   result: 'win' | 'lose' | null = null;
   boss: BossState | null = null;
   rng: () => number;
@@ -1105,6 +1109,7 @@ export class Battle {
       if (this.boss.def.wardTotems && this.bossTurns % 2 === 0) this.spawnWardTotem();
     }
     this.turnNo++;
+    this.turnsBy[c.id] = (this.turnsBy[c.id] ?? 0) + 1;
     this.currentId = c.id;
     this.turnFired = false;
     this.shotsThisTurn = 0;

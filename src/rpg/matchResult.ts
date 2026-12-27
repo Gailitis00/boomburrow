@@ -13,6 +13,8 @@ export interface MatchResult {
   /** a mask lent for some hours, and one that is kept */
   mask: { id: string; hours: number } | null;
   exclusive: string | null;
+  /** a line under the rewards, such as why a loss paid nothing */
+  note?: string;
 }
 
 /** Second star: the team lost at most this share of its health. */
@@ -32,9 +34,18 @@ export function starGoals(b: Battle): StarGoal[] {
   ];
 }
 
+const REWARD_NOTES: Partial<Record<Payout['reason'], string>> = {
+  'too short': 'No reward: the match was too short',
+  'effort scaled': 'Smaller reward: last longer and land a hit for the full amount',
+  'forfeit 50%': 'Forfeit: half the usual reward',
+  'safety net': 'No reward: too many quick losses in a row. Win or play a longer match',
+  'daily cap': 'Daily limit of rewarded losses reached: XP only',
+};
+
 export function matchResult(b: Battle, pay: Payout): MatchResult {
   return {
     win: pay.win, coins: pay.coins, xp: pay.xp, stars: starGoals(b), gems: pay.gems, materials: pay.materials,
     mask: pay.mask ? { id: pay.mask, hours: pay.maskHours } : null, exclusive: pay.exclusive ?? null,
+    note: REWARD_NOTES[pay.reason],
   };
 }

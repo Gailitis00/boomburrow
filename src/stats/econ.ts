@@ -17,6 +17,10 @@ export type MatchMode = 'bots easy' | 'bots medium' | 'bots hard' | 'boss' | 'co
 
 export interface MatchRec {
   start: number; end: number; mode: MatchMode; map: string; race: string; win: boolean;
+  /** 'forfeit' when the player gave up; older records have none */
+  result?: 'win' | 'loss' | 'forfeit';
+  /** which reward rule decided the payout */
+  rewardReason?: string;
   coinsTotal: number; coinsBase: number; coinsPerformance: number; coinsStreakBonus: number; coinsOtherBonus: number;
   xp: number; rubies: number; materials: Record<string, number>;
   damageDealt: number; damageTaken: number; shots: number; knockouts: number; turns: number; winStreakBefore: number;

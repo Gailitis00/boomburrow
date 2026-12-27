@@ -142,6 +142,7 @@ export function sanitize(s: AnyObj, now = Date.now()): Profile {
       ? { battle: Math.max(0, Math.min(99, Math.floor(num(s.tokens.battle, 10)))), boss: Math.max(0, Math.min(9, Math.floor(num(s.tokens.boss, 1)))), battleAt: num(s.tokens.battleAt, Date.now()), day: typeof s.tokens.day === 'string' ? s.tokens.day : '', coop: Math.max(0, Math.min(9, Math.floor(num(s.tokens.coop, 1)))) }
       : d.tokens,
     streak: { wins: Math.max(0, Math.floor(num(s.streak?.wins, 0))), lastWin: typeof s.streak?.lastWin === 'string' ? s.streak.lastWin : '' },
+    lossGuard: { shortRun: Math.max(0, Math.floor(num(s.lossGuard?.shortRun, 0))), day: typeof s.lossGuard?.day === 'string' ? s.lossGuard.day : '', paid: Math.max(0, Math.floor(num(s.lossGuard?.paid, 0))) },
     ...(s.pendingLevelUp && typeof s.pendingLevelUp === 'object' ? { pendingLevelUp: {
       from: num(s.pendingLevelUp.from, 1), to: num(s.pendingLevelUp.to, 1), statPoints: num(s.pendingLevelUp.statPoints, 0),
       hp: num(s.pendingLevelUp.hp, 0), coins: num(s.pendingLevelUp.coins, 0), gems: num(s.pendingLevelUp.gems, 0) } } : {}),
