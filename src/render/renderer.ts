@@ -9,6 +9,12 @@ import { MapGround } from './mapGround';
 import { MapScene } from './mapScene';
 import { drawHazard } from './hazards';
 import { OilView, drawMark } from './oilBarrels';
+import { METEOR_LEVEL } from '../terrain/meteorLevel';
+import { drawMetal, MeteorSky } from './meteorShower';
+import { drawCalledMark, drawHitGround, drawTargetMark } from './targetMark';
+import { planeAt, planesClimb, PLANE_Y, type AirRaid } from '../game/airRaid';
+import { targetKind } from '../game/targeting';
+import type { TargetView } from '../ui/targeting';
 import type { BarrelSpot } from '../game/oilBarrels';
 import { drawCharacter, roundRect } from './critters';
 import { getItem } from '../data/items';
@@ -22,19 +28,22 @@ import { drawDamageNumber } from '../anim/characterRig';
 import { passiveValue } from '../game/factory';
 import { PHYS } from '../physics/constants';
 import type { Projectile } from '../physics/projectile';
-import { WeaponFx, drawBubble, drawFlying, drawGas, drawPellet, insideBarrel } from './weaponFx';
+import { WeaponFx, drawBubble, drawEmber, drawFlying, drawGas, drawPellet, drawPlanes, insideBarrel } from './weaponFx';
 
 export interface ViewState {
   debug: boolean;
   mouseWorld: { x: number; y: number } | null;
   fps: number;
-  /** keyboard-driven airstrike target x (null when not targeting) */
-  strikeX: number | null;
+  /** the marker of a weapon that is used by clicking a spot (null when there is none) */
+  target: TargetView | null;
   /** hanging on the rope with the mouse in use: where the next hook would go (screen angle, up is positive) */
   nextHook: number | null;
   /** where the oil barrel in hand would land */
   barrel: BarrelSpot | null;
 }
+
+/** seconds */
+const AFTER = 0.9;
 
 const SERIF = "'Cinzel', 'Trajan Pro', Georgia, serif";
 const SANS = "'Source Sans 3', 'Segoe UI', system-ui, sans-serif";
@@ -58,6 +67,9 @@ export class BattleRenderer {
   private rope = new RopeView();
   private weaponFx = new WeaponFx();
   private oil = new OilView();
+  /** a strike just ended here: the camera stays a moment before it goes back to the player */
+  private after = { x: 0, y: 0, t: 0 };
+  private meteorSky = new MeteorSky();
 
   constructor(private b: Battle) {
     this.cam = new Camera(b.width, b.height);
@@ -81,7 +93,19 @@ export class BattleRenderer {
     const cur = this.b.current();
     const crate = this.b.crates.find((c) => !c.landed);
     this.cam.autoZoom = 1;
-    if (p) this.cam.follow(p.x, Math.max(p.y, -100), false);
+    this.meteorSky.update(this.b.shower, dt);
+    this.after.t -= dt;
+    const raid = this.b.raids.at(-1), mark = this.b.mark;
+    if (raid && (raid.dropped < raid.count || p)) this.followRaid(raid, p);
+    else if (this.b.shower) {
+      // the whole area, with some sky to see them coming
+      this.cam.autoZoom = 0.82;
+      this.cam.follow(this.b.shower.x, this.b.shower.y - 130, false);
+      this.after = { x: this.b.shower.x, y: this.b.shower.y - 130, t: AFTER };
+    } else if (p) {
+      this.cam.follow(p.x, Math.max(p.y, -100), false);
+      if (mark || p.weaponId === 'airstrike') this.after = { x: mark?.x ?? p.x, y: mark?.y ?? p.y, t: AFTER };
+    } else if (this.after.t > 0) this.cam.follow(this.after.x, this.after.y, false);
     else if (crate && this.b.phase === 'start') this.cam.follow(crate.x, Math.max(crate.y, 100), false);
     else if (cur && cur.alive) {
       const hanging = cur.rope?.state === 'attached', roping = hanging || (cur.releasedAt !== undefined && !cur.grounded);
@@ -94,11 +118,24 @@ export class BattleRenderer {
     this.cam.update(dt);
   }
 
+  /** The marker, the planes coming in, then the bombs on their way down. */
+  private followRaid(r: AirRaid, bomb: Projectile | undefined): void {
+    const cam = this.cam, plane = planeAt(r);
+    cam.autoZoom = 0.76;
+    // as high as it can look with the target still in view, so the planes show too when the map is not too tall
+    const high = Math.max(r.y - cam.viewH * 0.3 / cam.zoom, PLANE_Y - 125 + (cam.viewH / 2) / cam.zoom), y = Math.min(r.y, high);
+    if (plane === null) cam.follow(r.x, y); // up already, so the planes are in view as they arrive
+    else if (!bomb) cam.follow(r.x + Math.max(-1, Math.min(1, (plane - r.x) / 900)) * 260, Math.min(y, PLANE_Y - 125 + (cam.viewH / 2) / cam.zoom));
+    else cam.follow(bomb.x, Math.max(y, Math.min(r.y - 40, bomb.y)));
+    this.after = { x: r.x, y: r.y - 40, t: AFTER };
+  }
+
   draw(g: CanvasRenderingContext2D, view: ViewState): void {
     const b = this.b, cam = this.cam;
     // the caller scales to the screen's pixel density (2-3x on phones): build on that instead of resetting it
     const screen = g.getTransform();
     if (this.scene) this.scene.drawBehind(g, cam); else this.parallax!.draw(g, cam, this.time);
+    this.meteorSky.drawSky(g, cam);
     const sx = b.shake ? (Math.random() - 0.5) * b.shake : 0;
     const sy = b.shake ? (Math.random() - 0.5) * b.shake : 0;
     cam.apply(g, sx, sy);
@@ -106,6 +143,7 @@ export class BattleRenderer {
     this.drawClouds(g);
     if (this.ground) this.ground.draw(g);
     else { g.drawImage(this.terrainView!.backdrop, 0, 0); g.drawImage(this.terrainView!.canvas, 0, 0); }
+    if (b.setup.practice === 'meteors') drawMetal(g, METEOR_LEVEL.metal);
     this.drawTelegraphs(g);
     for (const gr of b.graves) this.drawGrave(g, gr.x, gr.y);
     for (const h of b.hazards) drawHazard(g, h, this.time);
@@ -123,7 +161,9 @@ export class BattleRenderer {
     this.rope.drawFront(g);
     this.oil.drawLand(g, b, this.time);
     this.drawFires(g);
+    for (const e of b.embers) drawEmber(g, e.x, e.y, this.time, e.turns <= 0);
     this.weaponFx.drawTrails(g);
+    for (const r of b.raids) { const x = planeAt(r); if (x !== null) drawPlanes(g, x, PLANE_Y, r.dir, planesClimb(r), this.time); }
     this.drawProjectiles(g);
     this.drawParticles(g);
     this.weaponFx.drawImpacts(g);
@@ -131,11 +171,14 @@ export class BattleRenderer {
     if (this.scene) this.scene.drawLiquid(g, b.waterLevel, this.time); else this.drawWater(g);
     this.oil.drawFloating(g, b, this.time);
     if (cur && cur.alive) this.drawAim(g, cur, view);
+    if (view.target) drawHitGround(g, view.target.ground, cam.zoom, this.time);
+    if (b.mark) drawCalledMark(g, b.mark, cam.zoom, b.strikeDir());
     for (const c of b.chars) if (c.alive) this.drawBars(g, c, c === cur);
     this.drawFloaters(g);
     if (view.debug) this.drawDebug(g, view);
 
     g.setTransform(screen);
+    if (view.target) { const s = cam.worldToScreen(view.target.x, view.target.y); drawTargetMark(g, s.x, s.y, view.target.dir, view.target.ok, this.time); }
     this.drawHud(g, view);
   }
 
@@ -406,17 +449,7 @@ export class BattleRenderer {
     if (b.phase !== 'aim') return;
     if (spec.kind === 'barrel') { if (view.barrel) drawMark(g, view.barrel, this.time); return; }
     const cy = c.y - c.look.size;
-    if (spec.targeted) {
-      if (view.strikeX !== null) {
-        const m = { x: view.strikeX, y: 120 };
-        g.strokeStyle = '#ff4a4a'; g.lineWidth = 2;
-        g.beginPath(); g.arc(m.x, m.y, 18, 0, Math.PI * 2); g.moveTo(m.x - 26, m.y); g.lineTo(m.x + 26, m.y); g.moveTo(m.x, m.y - 26); g.lineTo(m.x, m.y + 26); g.stroke();
-        g.fillStyle = 'rgba(255,60,60,0.12)'; g.fillRect(m.x - 75, -400, 150, this.b.waterLevel + 400);
-        g.fillStyle = '#ffd0c0'; g.font = `600 13px ${SANS}`; g.textAlign = 'center';
-        g.fillText('A/D or ←/→ to move target · Space to call the strike', m.x, m.y - 30);
-      }
-      return;
-    }
+    if (targetKind(spec)) return; // a marker at the mouse instead
     // no crosshair for weapons that aren't aimed
     if (['jetpack', 'heal', 'shield', 'bunker', 'dynamite', 'hammer'].includes(spec.kind)) return;
     const a = aimWorldAngle(c);

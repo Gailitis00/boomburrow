@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-90 -92 184 183" stroke-linejoin="round" stroke-linecap="round" data-weapon="meteor_shower-shot" data-tier="epic" data-pivot="0,0" data-angle="0" data-length="46">
+<title>Meteor Shower: projectile</title>
+<defs><linearGradient id="meteor_shower-shot-g0" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#8d7490"/><stop offset="0.50" stop-color="#5b4666"/><stop offset="1.00" stop-color="#3a2c4c"/></linearGradient><clipPath id="meteor_shower-shot-c1"><path d="M-82 -10L-60 -56L-20 -62L8 -84L58 -62L66 -24L86 4L68 48L28 60L4 82L-46 66L-60 28Z"/></clipPath></defs>
+<path d="M-82 -10L-60 -56L-20 -62L8 -84L58 -62L66 -24L86 4L68 48L28 60L4 82L-46 66L-60 28Z" fill="url(#meteor_shower-shot-g0)"/>
+<g clip-path="url(#meteor_shower-shot-c1)"><path d="M-90 20L-50 34L-18 22L20 36L46 6L58 -60L100 -60L100 100L-90 100Z" fill="#2f2342"/><path d="M-68 -12L-51 -45L-17 -50L10 -70L40 -57" fill="none" stroke="#d9c2d6" stroke-width="9" opacity=".9"/></g>
+<path d="M-82 -10L-60 -56L-20 -62L8 -84L58 -62L66 -24L86 4L68 48L28 60L4 82L-46 66L-60 28Z" fill="none" stroke="#2a1a2e" stroke-width="9.3"/>
+<path d="M-46 -22C-42 -36 -22 -38 -16 -26C-14 -14 -36 -6 -46 -22Z" fill="#2f2342"/><path d="M-42 -18C-34 -10 -20 -12 -16 -22" fill="none" stroke="#a88fae" stroke-width="5"/>
+<path d="M76 4L48 -10L28 8L2 2L-14 26L-52 28M28 8L38 32L26 50M2 2L4 -26L24 -42L20 -72M-14 26L-24 46L-14 68" fill="none" stroke="#ff5a1e" stroke-width="15"/>
+<path d="M76 4L48 -10L28 8L2 2L-14 26L-52 28M28 8L38 32L26 50M2 2L4 -26L24 -42L20 -72M-14 26L-24 46L-14 68" fill="none" stroke="#ffae2e" stroke-width="8.5"/>
+<path d="M76 4L48 -10L28 8L2 2L-14 26L-52 28M28 8L38 32L26 50M2 2L4 -26L24 -42L20 -72M-14 26L-24 46L-14 68" fill="none" stroke="#fff3b0" stroke-width="3.5"/>
+<path d="M-82 -10L-60 -56L-20 -62L8 -84L58 -62L66 -24L86 4L68 48L28 60L4 82L-46 66L-60 28Z" fill="none"/>
+<path d="M-82 -10L-60 -56L-20 -62L8 -84L58 -62L66 -24L86 4L68 48L28 60L4 82L-46 66L-60 28Z" fill="none" stroke="#2a1a2e" stroke-width="9.3"/>
+</svg>

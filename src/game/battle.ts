@@ -19,6 +19,11 @@ import { fireHook, releaseRope, stepRope, type RopeInput } from '../physics/rope
 import { ROPE } from '../physics/ropeSettings';
 import { ROPE_START, ropeFlags, ropeLevel, type Flag } from '../terrain/ropeLevel';
 import { addBarrel, ageOil, barrelAt, barrelSpot, beingPlaced, blastBarrels, fireOnWater, groundChanged, knockBarrels, spill, updateBarrels, type Oil, type OilBarrel } from './oilBarrels';
+import { MISSILE_POWER, targetKind, targetSpot, type Dir, type Spot, type Target } from './targeting';
+import { RAID_DELAY, raidDropping, updateRaids, type AirRaid } from './airRaid';
+import { ageEmbers, meteorLanded, METEOR_ID, startShower, updateEmbers, updateShower, type Ember, type MeteorShower } from './meteorShower';
+import { METEOR } from '../physics/meteorSettings';
+import { METEOR_LEVEL, METEOR_START, meteorLevel } from '../terrain/meteorLevel';
 import { BARREL } from '../physics/barrelSettings';
 import { BARREL_LEVEL, BARREL_START, barrelLevel } from '../terrain/barrelLevel';
 import { BACKFLIP_SPOTS, backflipLevel } from '../terrain/backflipLevel';
@@ -40,8 +45,8 @@ export interface BattleSetup {
   mapId?: string;
   /** online co-op: the friend's profile (their hero joins the player team, turns go host, friend, boss) */
   coop?: { guest: Profile };
-  /** a practice level: no rewards, and a knock-out only puts you back at the start. true = rope practice, 'barrels' = the barrel test level, 'backflip' = the backflip test level */
-  practice?: boolean | 'barrels' | 'backflip';
+  /** a practice level: no rewards, and a knock-out only puts you back at the start. true = rope practice, 'barrels' = the barrel test level, 'backflip' = the backflip test level, 'meteors' = the meteor test level */
+  practice?: boolean | 'barrels' | 'backflip' | 'meteors';
 }
 
 /** The rope practice level (Settings > Rope practice). */
@@ -52,6 +57,9 @@ export const BARREL_TEST: BattleSetup = { mode: 'arena', seed: 1, difficulty: 'e
 
 /** The backflip test level (Settings > Backflip test). */
 export const BACKFLIP_TEST: BattleSetup = { mode: 'arena', seed: 1, difficulty: 'easy', practice: 'backflip' };
+
+/** The meteor test level (Settings > Meteor test). */
+export const METEOR_TEST: BattleSetup = { mode: 'arena', seed: 1, difficulty: 'easy', practice: 'meteors' };
 
 /** Co-op bosses are tougher versions of the solo bosses. */
 export const COOP_BOSS = { hp: 1.8, armor: 6, damage: 1.15 };
@@ -68,12 +76,12 @@ export interface Hazard { id: number; kind: 'barrel' | 'mine'; x: number; y: num
 export interface Bolt { x0: number; y0: number; x1: number; y1: number; t: number }
 export type TerrainEvent = { type: 'carve' | 'add'; x: number; y: number; r: number; inner?: number; half?: 'top' | 'bottom' };
 export type SoundEvent = 'boom' | 'small_boom' | 'shoot' | 'gun' | 'swing' | 'hurt' | 'jump' | 'splash' | 'heal' | 'shield' | 'zap' | 'freeze' | 'turn' | 'win' | 'lose' | 'bounce' | 'click' | 'phase' | 'anvil' | 'rope_fire' | 'rope_thunk' | 'rope_creak' | 'rope_whoosh'
-  | 'barrel_place' | 'barrel_ping' | 'barrel_clang' | 'barrel_whoosh' | 'barrel_boom' | 'tick';
+  | 'barrel_place' | 'barrel_ping' | 'barrel_clang' | 'barrel_whoosh' | 'barrel_boom' | 'tick'
+  | 'meteor_rumble' | 'meteor_whistle' | 'meteor_boom' | 'fire_crackle' | 'radio' | 'planes';
 
 /** What the renderer needs to show a weapon being used. Pictures only: nothing in the fight reads it. */
 export type WeaponEvent = { kind: 'swing' | 'shot' | 'throw' | 'use'; charId: string; weaponId: string }
-  | { kind: 'impact'; x: number; y: number; weaponId: string; melee?: boolean; /** size of the explosion */ blast?: number }
-  | { kind: 'flyover'; x: number };
+  | { kind: 'impact'; x: number; y: number; weaponId: string; melee?: boolean; /** size of the explosion */ blast?: number };
 /** Shots that show their own impact. */
 const SHOWS_IMPACT = new Set<WeaponSpec['kind']>(['pellets', 'bullet', 'rocket', 'homing', 'molotov', 'grenade', 'mortar', 'dynamite']);
 
@@ -155,11 +163,22 @@ export class Battle {
   barrels: OilBarrel[] = [];
   oils: Oil[] = [];
   placedThisTurn = 0;
+  /** the Meteor Shower going on, and the embers on the ground (meteorShower.ts) */
+  shower: MeteorShower | null = null;
+  /** airstrikes on their way (airRaid.ts) */
+  raids: AirRaid[] = [];
+  /** the spot a player clicked for a strike; it blinks until the strike arrives. `top` = height of the click */
+  mark: { x: number; y: number; t: number } | null = null;
+  embers: Ember[] = [];
+  /** how often each character used each weapon, by id (stats logger) */
+  weaponUses: Record<string, Record<string, number>> = {};
+  /** test levels: the wind never changes */
+  steadyWind: number | null = null;
   /** the weapon to go back to after placing a barrel */
   private beforeBarrel = '';
   /** a player's oil barrel is dealing the damage right now */
   byBarrel = false;
-  /** barrel test level: the dummies take turns and fight back */
+  /** test levels: the dummies take turns and fight back */
   sparring = false;
   /** materials the player picked up from supply crates this battle */
   loot: Record<string, number> = {};
@@ -270,6 +289,19 @@ export class Battle {
       this.ai = new BotController(this);
       return;
     }
+    if (setup.practice === 'meteors') {
+      METEOR_LEVEL.dummies.forEach((p, i) => { const d = createBot('easy', i, 1); d.name = `Dummy ${i + 1}`; this.place(d, p); d.facing = -1; enemies.push(d); });
+      this.chars = [hero, ...enemies];
+      hero.quickBar = [METEOR_ID, 'airstrike', 'bazooka', 'oil_barrel', 'molotov', 'bunker'];
+      for (const id of hero.quickBar) hero.ammo[id] = -1;
+      hero.weaponId = METEOR_ID;
+      this.place(hero, METEOR_START);
+      for (const p of METEOR_LEVEL.barrels) addBarrel(this, this.pid++, '', p.x, p.y);
+      spill(this, METEOR_LEVEL.slick.x, METEOR_LEVEL.slick.y, BARREL.slick, false, true)!.turns = 99;
+      this.steadyWind = 0;
+      this.ai = new BotController(this);
+      return;
+    }
     this.chars = [...heroes, ...enemies];
     if (setup.practice === 'backflip') {
       hero.facing = 1;
@@ -321,6 +353,17 @@ export class Battle {
   localHero(): Character | undefined { return this.char(this.localHeroId) ?? this.hero(); }
   isLocalTurn(): boolean { return this.isPlayerTurn() && this.currentId === this.localHero()?.id; }
   isPlayerTurn(): boolean { const c = this.current(); return !!c && c.team === 'player' && !c.ai; }
+  /** The side a player's called strike comes from, while it can still be changed: until the planes or the first meteor set off. */
+  strikeDir(): Dir | null {
+    if (this.phase !== 'flight' || !this.mark || !this.isPlayerTurn()) return null;
+    const r = this.raids.at(-1), s = this.shower;
+    if (r) return r.exact && r.t < r.delay ? r.dir : null;
+    return s && s.landed === 0 && s.drops.length === s.total ? s.dir : null;
+  }
+  turnStrike(dir: Dir): void {
+    if (this.strikeDir() === null) return;
+    (this.raids.at(-1) ?? this.shower!).dir = dir;
+  }
   canAim(): boolean { return this.phase === 'aim' && this.isPlayerTurn() && !this.turnFired && !this.placing(); }
   canMove(): boolean { return (this.phase === 'aim' || this.phase === 'retreat') && !!this.current() && !this.placing(); }
   /** Busy putting an oil barrel down: no walking or shooting until it stands. */
@@ -424,8 +467,8 @@ export class Battle {
     return true;
   }
 
-  /** Fire the current weapon. `target` is used by targeted weapons (airstrike). */
-  fire(power: number, target?: { x: number; y: number }): boolean {
+  /** Fire the current weapon. `target` is for weapons that are used by clicking a spot (targeting.ts); a bad spot costs nothing. */
+  fire(power: number, target?: Target): boolean {
     const c = this.current();
     if (!c) return false;
     const it = getItem(c.weaponId);
@@ -443,6 +486,15 @@ export class Battle {
     const ammo = c.ammo[c.weaponId] ?? 0;
     if (ammo !== -1 && ammo <= 0) return false;
     if (spec.targeted && !target) return false;
+    if (target && targetKind(spec) && !c.ai) {
+      const dir: Dir = target.dir ?? (target.x >= c.x ? 1 : -1), spot = targetSpot(this, c, spec, target.x, target.y, dir);
+      if (!spot.ok) return false;
+      // it stays exactly where the player put it; what falls from the sky hits the ground below it
+      this.mark = { x: spot.x, y: targetKind(spec) === 'sky' ? target.y : spot.y, t: 0 };
+      this.sounds.push('radio');
+      target = { ...spot, dir };
+    }
+    this.countUse(c, c.weaponId);
     if (ammo !== -1) c.ammo[c.weaponId] = ammo - 1;
     const hanging = !!c.rope;
     this.charging = false;
@@ -478,6 +530,8 @@ export class Battle {
     return res;
   }
 
+  private countUse(c: Character, weaponId: string): void { const u = (this.weaponUses[c.id] ??= {}); u[weaponId] = (u[weaponId] ?? 0) + 1; }
+
   /** A new id for something on the map. */
   nextId(): number { return this.pid++; }
 
@@ -489,6 +543,7 @@ export class Battle {
     if (!spot.ok) { this.float(c.x, c.y - c.look.size * 2 - 30, spot.why, '#ffb0b0'); this.sounds.push('click'); return false; }
     addBarrel(this, this.pid++, c.id, spot.x, spot.y).down = BARREL.placeTime;
     this.placedThisTurn++;
+    this.countUse(c, c.weaponId);
     if (ammo > 0) c.ammo[c.weaponId] = ammo - 1;
     const usable = (id: string) => id !== c.weaponId && (c.ammo[id] === -1 || (c.ammo[id] ?? 0) > 0);
     c.weaponId = usable(this.beforeBarrel) ? this.beforeBarrel : c.quickBar.find(usable) ?? 'bazooka';
@@ -581,9 +636,10 @@ export class Battle {
     this.sounds.push('splash');
     c.hp = c.stats.maxHp; c.vx = 0; c.vy = 0; c.rope = undefined; c.spin = undefined; c.releasedAt = undefined; c.burnT = undefined; c.statuses = [];
     if (this.setup.practice === 'backflip') { this.toSpot(this.spot); return; }
-    if (this.setup.practice !== 'barrels') { this.place(c, ROPE_START); return; }
+    if (this.setup.practice !== 'barrels' && this.setup.practice !== 'meteors') { this.place(c, ROPE_START); return; }
+    const [dummies, start] = this.setup.practice === 'barrels' ? [BARREL_LEVEL.dummies, BARREL_START] : [METEOR_LEVEL.dummies, METEOR_START];
     const dummy = this.chars.filter((o) => o.team === 'enemy').indexOf(c);
-    this.place(c, BARREL_LEVEL.dummies[dummy] ?? BARREL_START);
+    this.place(c, dummies[dummy] ?? start);
     c.y -= 60; // drops in, so a hole there does not matter
   }
 
@@ -610,18 +666,28 @@ export class Battle {
   }
 
   private spawn(c: Character, weaponId: string, spec: WeaponSpec, x: number, y: number, vx: number, vy: number, opts: Partial<Projectile> = {}): Projectile {
-    const p: Projectile = {
-      id: this.pid++, weaponId, spec, ownerId: c.id, x, y, vx, vy, age: 0, fuse: spec.fuseSec ?? 0,
+    const p = this.shot(this.pid++, c, weaponId, spec, x, y, vx, vy, opts);
+    this.projectiles.push(p);
+    return p;
+  }
+
+  private shot(id: number, c: Character, weaponId: string, spec: WeaponSpec, x: number, y: number, vx: number, vy: number, opts: Partial<Projectile>): Projectile {
+    return {
+      id, weaponId, spec, ownerId: c.id, x, y, vx, vy, age: 0, fuse: spec.fuseSec ?? 0,
       env: { wind: this.wind, windFactor: spec.windFactor, gravityFactor: spec.gravityFactor },
       damage: spec.damage, radius: spec.radius, isSub: false, resting: false, trail: [], dead: false, ox: x, oy: y,
       maxAge: spec.kind === 'pellets' ? 0.5 : spec.kind === 'bullet' ? 3 : spec.kind === 'grenade' ? (spec.fuseSec ?? 3) + 1 : PHYS.MAX_FLIGHT,
       ...opts,
     };
-    this.projectiles.push(p);
-    return p;
   }
 
-  private useWeapon(c: Character, weaponId: string, spec: WeaponSpec, power: number, target?: { x: number; y: number }): boolean {
+  /** A homing missile leaving `c`'s hand for a clicked spot. Not in the fight yet: targeting tries several. */
+  missile(c: Character, angle: number, homeTo: { x: number; y: number }, via?: { x: number; y: number }): Projectile {
+    const spec = getItem('homing_missile')!.weapon!, m = this.muzzle(c, angle), v = launchVelocity(angle, MISSILE_POWER, spec.speed);
+    return this.shot(0, c, 'homing_missile', spec, m.x, m.y, v.vx, v.vy, { homeTo, via });
+  }
+
+  private useWeapon(c: Character, weaponId: string, spec: WeaponSpec, power: number, target?: Target & Partial<Spot>): boolean {
     const angle = aimWorldAngle(c);
     const m = this.muzzle(c, angle);
     switch (spec.kind) {
@@ -665,6 +731,12 @@ export class Battle {
       case 'grenade': case 'mortar': case 'rocket': case 'homing': {
         this.sounds.push('shoot');
         this.weaponEvents.push({ kind: spec.kind === 'rocket' ? 'shot' : 'throw', charId: c.id, weaponId });
+        if (target?.angle !== undefined) { // a clicked spot
+          c.facing = target.dir!;
+          c.aimAngle = target.dir === 1 ? target.angle : Math.PI - target.angle;
+          this.projectiles.push({ ...this.missile(c, target.angle, { x: target.x, y: target.y }, target.via), id: this.pid++ });
+          return true;
+        }
         const v = launchVelocity(angle, power, spec.speed);
         const p = this.spawn(c, weaponId, spec, m.x, m.y, v.vx, v.vy);
         if (spec.kind === 'homing') p.homingTargetId = this.nearestEnemy(c, target)?.id;
@@ -673,9 +745,15 @@ export class Battle {
       case 'airstrike': {
         if (!target) return false;
         this.weaponEvents.push({ kind: 'throw', charId: c.id, weaponId });
-        this.airstrike(c, weaponId, spec, target.x, spec.count ?? 5, spec.damage);
+        if (c.ai) this.mark = { x: target.x, y: target.y, t: 0 };
+        this.airstrike(c, weaponId, spec, target, spec.count ?? 5, spec.damage, RAID_DELAY);
         return true;
       }
+      case 'meteors':
+        if (!target) return false;
+        this.weaponEvents.push({ kind: 'throw', charId: c.id, weaponId });
+        startShower(this, c, target, target.dir ?? (target.x >= c.x ? 1 : -1));
+        return true;
       case 'jetpack':
         c.jetFuel += spec.amount ?? 3;
         c.jetItem = true;
@@ -755,13 +833,11 @@ export class Battle {
     }
   }
 
-  airstrike(owner: Character, weaponId: string, spec: WeaponSpec, x: number, count: number, damage: number): void {
-    this.sounds.push('shoot');
-    this.weaponEvents.push({ kind: 'flyover', x });
-    for (let i = 0; i < count; i++) {
-      const bx = x + (i - (count - 1) / 2) * 30;
-      this.spawn(owner, weaponId, { ...spec, kind: 'mortar' }, bx, -60 - i * 45, this.wind * 30, 260, { isSub: true, damage, radius: spec.radius || 30 });
-    }
+  airstrike(owner: Character, weaponId: string, spec: WeaponSpec, at: Target, count: number, damage: number, delay: number): void {
+    this.raids.push({
+      ownerId: owner.id, weaponId, x: at.x, y: at.y, dir: at.dir ?? (at.x >= owner.x ? 1 : -1), t: 0, delay, count, dropped: 0,
+      damage, radius: spec.radius || 30, windFactor: spec.windFactor, exact: !owner.ai,
+    });
     this.banner = { text: 'Incoming airstrike!', t: 1.6, color: '#ffd24a' };
   }
 
@@ -778,6 +854,11 @@ export class Battle {
     if (burnResist(c) >= 1) return;
     this.addStatus(c, { id: 'burning', turns: 1, value: BARREL.burnDamage }, true);
     c.oilBurn = credit ? 'player' : 'other';
+  }
+
+  /** Standing in a meteor's embers. */
+  burnFromEmber(c: Character): void {
+    if (burnResist(c) < 1) this.addStatus(c, { id: 'burning', turns: 1, value: METEOR.burnDamage });
   }
 
   addStatus(c: Character, s: StatusEffect, fromOil = false): void {
@@ -1065,7 +1146,7 @@ export class Battle {
 
   // ------------------------------------------------------------------ turn flow
   private nextCharacter(): Character | undefined {
-    if (this.setup.practice === 'barrels' && !this.sparring) { this.lastTeam = 'player'; return this.hero(); }
+    if ((this.setup.practice === 'barrels' || this.setup.practice === 'meteors') && !this.sparring) { this.lastTeam = 'player'; return this.hero(); }
     if (this.setup.coop) {
       // co-op round: every living hero in order (host, friend), then one enemy (the boss and its minions take turns)
       if (!this.roundQueue.length) {
@@ -1122,6 +1203,7 @@ export class Battle {
     // hand-made maps set their own weakest and strongest wind
     this.wind = Math.round((span ? Math.sign(gust) * (span[0] + (span[1] - span[0]) * Math.abs(gust)) : gust * windScale) * 10) / 10;
     if (this.galeTurns > 0) { this.galeTurns--; this.wind = (this.wind >= 0 ? 1 : -1) * Math.round((2 + this.rng() * 0.6) * 10) / 10; }
+    if (this.steadyWind !== null) this.wind = this.steadyWind;
     c.jetFuel = c.abilities.includes('flight') ? 2.5 : 0;
     c.jetItem = false;
     if (!this.setup.practice && this.rng() < 0.14 && this.crates.length < 2) this.spawnCrate();
@@ -1143,6 +1225,7 @@ export class Battle {
       this.clouds = this.clouds.filter((cl) => cl.turns > 0);
     }
 
+    ageEmbers(this);
     // burning oil ages once a round, on the first living player's turn
     if (c === this.alive('player')[0]) ageOil(this);
 
@@ -1164,7 +1247,7 @@ export class Battle {
     const tgs = this.telegraphs.filter((t) => t.ownerId === c.id);
     if (tgs.length && c.alive) {
       this.telegraphs = this.telegraphs.filter((t) => t.ownerId !== c.id);
-      for (const t of tgs) this.airstrike(c, 'airstrike', { ...getItem('airstrike')!.weapon!, radius: 34 }, t.x, t.count, t.damage);
+      for (const t of tgs) this.airstrike(c, 'airstrike', { ...getItem('airstrike')!.weapon!, radius: 34 }, { x: t.x, y: c.y }, t.count, t.damage, 0);
       this.phase = 'flight'; this.turnFired = true; this.phaseT = 0;
       this.banner = { text: 'The barrage lands!', t: 1.5, color: '#ff7a3a' };
       return;
@@ -1207,7 +1290,7 @@ export class Battle {
     return false;
   }
 
-  private world(): ProjectileWorld {
+  world(): ProjectileWorld {
     return {
       terrain: this.terrain,
       waterLevel: this.waterLevel,
@@ -1296,6 +1379,12 @@ export class Battle {
     this.updateCrates(dt);
     this.updateHazards(dt);
     updateBarrels(this, dt);
+    updateEmbers(this, dt);
+    updateRaids(this, dt, (r, x, y, vx, vy) => {
+      const o = this.char(r.ownerId), spec = getItem('airstrike')!.weapon!;
+      if (o) this.spawn(o, r.weaponId, { ...spec, kind: 'mortar' }, x, y, vx, vy, { isSub: true, damage: r.damage, radius: r.radius });
+    });
+    if (this.shower) { const o = this.char(this.shower.ownerId)!; updateShower(this, dt, getItem(METEOR_ID)!.weapon!, (id, spec, x, y, vx, vy) => this.spawn(o, id, spec, x, y, vx, vy, { isSub: true })); }
 
     // projectiles
     const w = this.world();
@@ -1308,11 +1397,13 @@ export class Battle {
       if (!hit) continue;
       p.dead = true;
       if (hit.type === 'explode' && SHOWS_IMPACT.has(p.spec.kind)) this.weaponEvents.push({ kind: 'impact', x: hit.x, y: hit.y, weaponId: p.weaponId || p.art || '', blast: p.spec.gasOnly ? 60 : p.radius > 20 ? p.radius : undefined });
-      if (hit.type === 'explode') this.explode(this.char(p.ownerId), hit.x, hit.y, { damage: p.damage * this.rangeMult(p, hit.x, hit.y), radius: p.radius, spec: p.spec, isSub: p.isSub, weaponId: p.weaponId });
+      if (hit.type === 'explode') this.explode(this.char(p.ownerId), hit.x, hit.y, { damage: p.damage * this.rangeMult(p, hit.x, hit.y), radius: p.radius, spec: p.spec, isSub: p.isSub, weaponId: p.weaponId, ...(p.weaponId === METEOR_ID ? { crater: METEOR.crater, sound: 'meteor_boom' as const } : {}) });
       else if (hit.type === 'water' && (p.spec.fire || p.spec.status?.id === 'burning')) fireOnWater(this, hit.x);
+      if (p.weaponId === METEOR_ID) meteorLanded(this, p, hit.type === 'explode' ? hit : null);
       if (hit.type === 'water' && this.map?.waterLevel !== null) { this.sounds.push('splash'); this.particlesBurst(hit.x, hit.y, 8, '#cfefff', 150, 'bubble'); }
     }
     this.projectiles = this.projectiles.filter((p) => !p.dead);
+    if (this.mark && (this.mark.t += dt) > 0.3 && !this.raids.some((r) => !r.dropped) && this.shower?.landed !== 0 && !this.projectiles.some((p) => p.homeTo)) this.mark = null;
 
     this.updateFx(dt);
 
@@ -1327,7 +1418,7 @@ export class Battle {
         if (cur && !cur.alive) this.endTurn();
         break;
       case 'flight':
-        if (!this.projectiles.length && this.phaseT > 0.3) {
+        if (!this.projectiles.length && !this.shower && !this.raids.some(raidDropping) && this.phaseT > 0.3) {
           if (this.checkOver()) break;
           this.phase = 'retreat';
           this.timer = cur && !cur.ai && cur.alive ? PHYS.RETREAT_TIME : 0.4;
@@ -1351,7 +1442,7 @@ export class Battle {
   }
 
   allSettled(): boolean {
-    return !this.projectiles.length && this.alive().every((c) => c.grounded && !c.rope && !c.drill) && this.crates.every((c) => c.landed) && this.hazards.every((h) => !h.fuse && !h.vy) && this.barrels.every((o) => o.rest && !o.fuse);
+    return !this.projectiles.length && !this.shower && !this.raids.some(raidDropping) && this.alive().every((c) => c.grounded && !c.rope && !c.drill) && this.crates.every((c) => c.landed) && this.hazards.every((h) => !h.fuse && !h.vy) && this.barrels.every((o) => o.rest && !o.fuse);
   }
 
   /** Damage is still landing (someone is burning or was just hit): the next turn waits for it. */
@@ -1529,6 +1620,7 @@ export class Battle {
   private freshTerrain(): TerrainMask {
     if (this.setup.practice === 'barrels') return barrelLevel(W, H);
     if (this.setup.practice === 'backflip') return backflipLevel(W, H);
+    if (this.setup.practice === 'meteors') return meteorLevel(W, H);
     if (this.setup.practice) return ropeLevel(W, H);
     return mapTerrain(this.map!);
   }
@@ -1571,6 +1663,9 @@ export class Battle {
     for (const h of this.hazards) parts.push(r(h.x), r(h.y), r(h.fuse));
     for (const o of this.barrels) parts.push(r(o.x), r(o.y), r(o.fuse), r(o.down));
     for (const o of this.oils) parts.push(o.pts.length, o.turns, o.lit ? 1 : 0);
+    for (const e of this.embers) parts.push(r(e.x), r(e.y), e.turns);
+    for (const q of this.raids) parts.push(r(q.x), q.dir, r(q.t), q.dropped);
+    if (this.shower) parts.push(r(this.shower.x), this.shower.dir, r(this.shower.t), this.shower.landed);
     let h = 0x811c9dc5;
     for (const v of parts) { h ^= v | 0; h = Math.imul(h, 16777619) >>> 0; }
     return h >>> 0;
