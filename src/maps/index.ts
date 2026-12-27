@@ -10,6 +10,10 @@ export type CapStyle = 'snow' | 'grass' | 'sand' | 'stone' | 'none';
 export interface MapSpot { x: number; y: number }
 /** Shallow water you can stand in (see game/puddles.ts): from x0 to x1 with its surface at y; drops fall into it from `drip`. */
 export interface Puddle { x0: number; x1: number; y: number; drip: [number, number] }
+/** A desk lamp: base, elbow and joint of its arm. An explosion next to it knocks it over (see game/lamp.ts): the joint drops to `end` and the ground from fire[0] to fire[1] burns. */
+export interface Lamp { base: [number, number]; elbow: [number, number]; joint: [number, number]; end: [number, number]; fire: [number, number]; /** degrees the shade is turned */ tilt: number; /** x, y, w, h of lamp.svg around the joint */ head: [number, number, number, number] }
+/** A ribbon that hangs down from (x, y): jump at it to hold on, then it works like the grappling rope (see game/ribbon.ts). */
+export interface Ribbon { x: number; y: number; length: number }
 export interface GameMap {
   id: string;
   name: string;
@@ -31,6 +35,10 @@ export interface GameMap {
   /** parts of the map whose top edge differs from the theme's (x, y, w, h) */
   caps: { x: number; y: number; w: number; h: number; style: CapStyle }[];
   puddles?: Puddle[];
+  /** spilled ink on the ground at height y: slippery (see game/slippery.ts) */
+  inkFloor?: { x0: number; x1: number; y: number };
+  ribbon?: Ribbon;
+  lamp?: Lamp;
   /** not in the game yet: only on the map test page (?maps) */
   preview?: boolean;
   /** colour of the outline around the ground (default: the dark plum of the older maps) */
@@ -56,7 +64,7 @@ export const getMap = (id: string | undefined): GameMap | undefined => MAPS.find
 /** The map a battle is played on: nobody chooses it, the battle's random seed does. */
 export const mapForSeed = (seed: number): GameMap => IN_GAME[Math.abs(seed) % IN_GAME.length];
 
-export type LayerName = 'sky' | 'far' | 'near' | 'back' | 'terrain' | 'solid' | 'decor';
+export type LayerName = 'sky' | 'far' | 'near' | 'back' | 'terrain' | 'solid' | 'decor' | 'lamp';
 export const layerUrl = (id: string, layer: LayerName): string | undefined => LAYERS[`./${id}/${layer}.svg`];
 
 /** A fresh, undamaged copy of the map's ground. */

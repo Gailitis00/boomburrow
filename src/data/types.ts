@@ -211,6 +211,8 @@ export interface Rope {
   length: number;
   /** seconds until the rope may creak again */
   creakT?: number;
+  /** it is a ribbon that hangs on the map, not the hook */
+  ribbon?: boolean;
 }
 
 export interface CharacterLook {
@@ -281,6 +283,8 @@ export interface Character {
   drill?: { t: number; angle: number; carveT: number; vy?: number };
   /** seconds of burning left (molotov fire) and the per-second tick accumulator */
   burnT?: number;
+  /** px/s: gliding over spilled ink */
+  slide?: number;
   burnAcc?: number;
   /** who lit the fire (credited with the burn damage) */
   burnBy?: string;

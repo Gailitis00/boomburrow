@@ -129,6 +129,14 @@ interface Profile { version; level; xp; statPoints; allocated; race; races; achi
 
 `preview: true` in `map.json` keeps a map out of the random pick, so it is only on that test page. In Garden Shed the watering can and the rake are in `solid.png`, so nothing breaks them. `puddles` in `map.json` is shallow water (`src/game/puddles.ts`): whoever stands in it gets the Wet status for two turns, which puts out fire and keeps new fire from catching. A crater under a puddle lets the water out.
 
+**The Library** (still `preview`) has three moving parts of its own, each switched on by a field in `map.json` and drawn by `src/render/library.ts`:
+
+* `lamp` (`src/game/lamp.ts`): the arm and shade are ordinary ground until something explodes next to them. Then the lamp falls over (`battle.lampT`) and the desk between `fire[0]` and `fire[1]` burns
+* `inkFloor` (`src/game/slippery.ts`): slippery ground, you speed up slowly and glide on after you stop
+* `ribbon` (`src/game/ribbon.ts`): touch it in mid-air and you hang on it, with the same controls as the grappling rope. It is gone when the ground it hangs from is blown away
+
+The desk and the foot of the lamp are in `solid.png`.
+
 `tools/maps/<name>.py` draws a map; `python3 tools/maps/build.py [id]` writes its files and `node scripts/map-shots.mjs <folder> [id]` takes a picture of the whole map (needs `npm run dev`). `tests/maps.test.ts` checks with the real physics that the starts are fair, that the land is thick, that the two sides differ, that every spot can be reached and that there is no pit you can't leave. Barrels do 45 damage and set each other off, mines do 35 when you step close.
 
 **Grappling hook.** Free and in every loadout. All its numbers are in one object, `ROPE_DEFAULTS` in `src/physics/ropeSettings.ts` (rope length, swing force, hooks per turn, bounce, no-fall-damage time, attacking while hanging). The hook flies straight up to 30% of the map width and sticks to any terrain; the dotted line shows where it lands (red = out of range) and near misses snap to the closest edge. Attached, you are a real pendulum: a free swing keeps its height, and pulling the rope in speeds it up. The rope bends around corners and straightens when you swing back, walls bounce you off with 35% of the speed, and the hook comes loose if its ground is destroyed. The look is in `src/render/ropeView.ts`. Falls never hurt in this game; if fall damage is ever added, use the fall distance from `stepCharacter`'s `landed` event, which leaves out the first second after a release.

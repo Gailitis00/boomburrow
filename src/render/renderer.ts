@@ -1,5 +1,6 @@
 /** Draws a Battle: parallax, terrain, water, entities, fx, preview, debug and canvas HUD. */
 import { drawPuddles } from './puddles';
+import { drawLamp, drawRibbon } from './library';
 import { BACKFLIP_SPOTS, FLOOR } from '../terrain/backflipLevel';
 import type { Battle } from '../game/battle';
 import type { Character } from '../data/types';
@@ -145,6 +146,8 @@ export class BattleRenderer {
     if (this.ground) this.ground.draw(g);
     else { g.drawImage(this.terrainView!.backdrop, 0, 0); g.drawImage(this.terrainView!.canvas, 0, 0); }
     if (b.setup.practice === 'meteors') drawMetal(g, METEOR_LEVEL.metal);
+    drawLamp(g, b);
+    if (b.map?.ribbon) drawRibbon(g, b.map, this.time, b);
     this.drawTelegraphs(g);
     for (const gr of b.graves) this.drawGrave(g, gr.x, gr.y);
     for (const h of b.hazards) drawHazard(g, h, this.time);

@@ -10,6 +10,7 @@ import { drawHazard } from './hazards';
 import { MapGround, preloadMap } from './mapGround';
 import { MapScene } from './mapScene';
 import { drawPuddles } from './puddles';
+import { drawLampLight, drawRibbon } from './library';
 
 export async function drawWholeMap(m: GameMap, width: number, marks = false, people: number[] = []): Promise<HTMLCanvasElement> {
   const c = document.createElement('canvas');
@@ -23,6 +24,8 @@ export async function drawWholeMap(m: GameMap, width: number, marks = false, peo
   g.scale(k, k);
   scene.drawBehind(g, cam);
   ground.draw(g);
+  drawLampLight(g, m, -1);
+  drawRibbon(g, m, 0.4);
   m.hazards.barrels.forEach((p, i) => drawHazard(g, { id: i, kind: 'barrel', vy: 0, fuse: 0, ...p }, 0));
   m.hazards.mines.forEach((p, i) => drawHazard(g, { id: i, kind: 'mine', vy: 0, fuse: 0, ...p }, 0));
   // characters at the size they have in a battle, standing on some of the starting points
