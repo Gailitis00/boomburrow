@@ -1,8 +1,8 @@
 """
 The Chest Island of the main menu: src/assets/chests/island.svg, in the menu's own 1920x1080 units.
 Run: python3 tools/chests/island.py
-src/ui/chestIsland.ts puts the parts into the menu scene and moves them: #ci-island (behind the other islands), #ci-bridge
-(the deck swings around DECK_HINGE), and inside the island #ci-lit (everything that glows), .ci-chain and #ci-padlock.
+src/ui/chestIsland.ts puts the parts into the menu scene and moves them: #ci-lit and
+#ci-shine (everything that glows), .ci-chain and #ci-padlock.
 """
 import os
 from lib3d import *
@@ -35,23 +35,7 @@ def platform(cx,ty,rx,ry,H,seed,cols=9,taper=.55):
     t=smooth(e,True); o+=P(t,grad('#ffffff','#c3daf9',0,0,1,1),None)+clip(t,P(ell(cx+rx*.25,ty+ry*.55,rx*.95,ry*.7),'#b2cbf4',None,extra='fill-opacity=".45"')+P(ell(cx-rx*.35,ty-ry*.35,rx*.5,ry*.3),'#ffffff',None))
     back=[p for p in e if p[1]<=ty+2]; back.sort(); o+=P(smooth(back),'none',w=W_OUT)
     return o
-def post(x,y,h=74):
-    return Cam(x,y).box(0,0,0,15,h,15,*WOOD,sw=4.5)+P(ell(x+11,y-h-2,14,8),grad(*SNOW),w=4)
-def bridge(a,b,sag,n=10):
-    """Rope bridge between two points of the front edge; its width follows the depth axis. Returns (posts behind, deck with ropes, posts in front)."""
-    D=(112*AZ[0],112*AZ[1]); f=lambda t,s=1:(a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t+s*sag*4*t*(1-t)); o=''
-    rail=lambda off,h:[(f(t/12,.9)[0]+off[0],f(t/12,.9)[1]+off[1]-h*(1-.3*math.sin(math.pi*t/12))) for t in range(13)]
-    rope=lambda pts:P(smooth(pts),'none',INK,12)+P(smooth(pts),'none','#e2b274',6)
-    def hang(off):
-        q=rail(off,58); L=''.join(poly([(f(t/12)[0]+off[0],f(t/12)[1]+off[1]),q[t]],False) for t in (3,6,9)); return P(L,'none',INK,9)+P(L,'none','#e2b274',4)
-    back=post(a[0]+D[0]-6,a[1]+D[1]+4)+post(b[0]+D[0]-6,b[1]+D[1]+4); o+=hang(D)+rope(rail(D,58))
-    for i in range(n):
-        t0,t1=i/n,(i+1)/n; p,q=f(t0),f(t1); r=(q[0]+D[0],q[1]+D[1]); s=(p[0]+D[0],p[1]+D[1]); k=(i%3)*.12
-        o+=P(poly([p,q,(q[0],q[1]+13),(p[0],p[1]+13)]),grad('#8a5038','#5a3034'),w=3.5)+P(poly([p,q,r,s]),grad(mix('#e3ab6c','#b0703f',k),mix('#b5733f','#8a5038',k),0,0,1,1),w=3)
-        if i%3==1: o+=P(poly([((p[0]*.55+s[0]*.45),(p[1]*.55+s[1]*.45)),((q[0]*.7+r[0]*.3),(q[1]*.7+r[1]*.3)),r,s]),'#f4f9ff',None)+P(poly([p,q,r,s]),'none',w=3)
-    return back,o+hang((0,0))+rope(rail((0,0),58)),post(a[0]-6,a[1]+8)+post(b[0]-6,b[1]+8)
 CX,CY,RX,RY=268,418,178,52
-A,B=(434,436),(650,551)          # the bridge: from this island to the Arena's
 ROCK=('#8f88b4','#4d4672'); DARK='#2f2a52'
 def rock(pts,snow=0,light=ROCK[0],dark=ROCK[1],side=.62,seed=0):
     """A chunky boulder: soft gradient, a hard dark side on the right, a light edge on the left, maybe snow on top."""
@@ -136,21 +120,13 @@ def island():
     o+=dark+'<!--lit-->'+stones
     o+=P(smooth([(236,342),(250,326),(270,316),(292,315),(314,322),(330,338),(318,340),(306,334),(290,336),(272,333),(256,341)],True),grad(*SNOW),w=4.5)
     o+=skull(389,436,.74)+skull(322,466,.5)
-    o+=signpost(84,458,'CHESTS',21)
     o+=''.join(shroom(x,y,s,c,0) for x,y,s,c in SHROOMS)
     return o
-def signpost(x,y,txt,h):
-    """Old and crooked, with a crack and a missing corner of paint."""
-    c=Cam(x,y); W=wordw(txt,h)+24; o=c.box(W*.14,0,0,12,52,12,*WOOD,sw=5)+c.box(W*.76,0,0,12,52,12,*WOOD,sw=5)+sign(c,txt,W/2,30,0,h,12,6,-5)
-    return o+P(smooth([c.p(W*.03,-5,0),c.p(W*.18,8,0),c.p(W*.4,-2,0),c.p(W*.2,-9,0)],True),grad(*SNOW),w=4)+P(smooth([c.p(W*.64,-5,0),c.p(W*.8,8,0),c.p(W,-2,0),c.p(W*.8,-9,0)],True),grad(*SNOW),w=4)
 def main():
     lit=light(); shine=''.join(shroom(x,y,s,c,1) for x,y,s,c in SHROOMS)
     body=island().replace('<!--lit-->',f'<g id="ci-lit" class="ci-light">{lit}</g>')
     chains=''.join(f'<g class="ci-chain">{c}</g>' for c in (chain((217,346),(350,438),7),chain((350,340),(222,436),7),chain((212,392),(356,388),12)))
-    back,deck,front=bridge(A,B,20)
-    hinge=(A[0]+31,A[1]-11)
-    parts=(f'<g id="ci-island"><g id="ci-body">{body}</g><g class="ci-light" id="ci-shine">{shine}</g><g id="ci-chains">{chains}<g id="ci-padlock">{padlock(284,398,.92)}</g></g></g>'
-           f'<g id="ci-bridge">{back}<g id="ci-deck" data-hinge="{hinge[0]:.0f},{hinge[1]:.0f}">{deck}</g>{front}</g>')
+    parts=(f'<g id="ci-island"><g id="ci-body">{body}</g><g class="ci-light" id="ci-shine">{shine}</g><g id="ci-chains">{chains}<g id="ci-padlock">{padlock(284,398,.92)}</g></g></g>')
     svg=f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080" stroke-linejoin="round" stroke-linecap="round">\n<title>Chest Island</title>\n{defs()}\n{parts}\n</svg>\n'
     out=os.path.join(os.path.dirname(os.path.abspath(__file__)),'../../src/assets/chests/island.svg')
     open(out,'w').write(svg); print(os.path.normpath(out),len(svg)//1024,'KB')

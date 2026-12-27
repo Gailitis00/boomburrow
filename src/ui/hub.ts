@@ -176,7 +176,7 @@ export function renderHub(root: HTMLElement, ctx: AppCtx): () => void {
     home.append(dot);
   }
 
-  const fx = fxLayer(svg), island = mountIsland(svg, fx, ctx);
+  const fx = fxLayer(svg), island = mountIsland(fx, ctx);
   root.append(svg, island.layer, fx);
   const fit = () => fitters.forEach((f) => f());
   fit();

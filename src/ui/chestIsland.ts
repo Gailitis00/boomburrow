@@ -1,20 +1,19 @@
 /**
- * The Chest Island on the main menu, in one of three states: locked (dark, chained, its bridge raised), unlocking (played once,
+ * The Chest Island on the main menu, in one of three states: locked (dark and chained), unlocking (played once,
  * the first time the menu opens at CHESTS.unlockLevel) and unlocked (opens the Chest Cave; a badge counts the unopened keys).
  * The drawing is src/assets/chests/island.svg, in the menu's own 1920x1080 units. The island has a layer of its own, so it can
- * move without repainting the village; its bridge stays in the scene, behind the Arena's things.
+ * move without repainting the village.
  */
 import { CHESTS } from '../data/chestSettings';
 import { chestsUnlocked, keyCount } from '../rpg/chests';
 import { keyArt } from '../render/chestKey';
 import { synth } from '../audio/synth';
-import { Timeline, inOutSine, inQuad, linear, outBack, outCubic } from '../anim/timeline';
+import { Timeline, inOutSine, linear, outBack, outCubic } from '../anim/timeline';
 import { openChestCave } from './chestCave';
 import type { AppCtx } from './context';
 import islandSvg from '../assets/chests/island.svg?raw';
 
 const LOCKED_TEXT = `Unlocks at level ${CHESTS.unlockLevel}`;
-const HINGE = '465px 425px', RAISED = -100;
 const LOCK = { x: 291, y: 400 }, CAVE = { x: 291, y: 400 };
 
 export const ISLAND_CSS = `
@@ -46,17 +45,14 @@ const group = (svg: string): SVGGElement => {
 
 export interface Island { /** the island's own layer, to go between the scene and the moving bits */ layer: SVGSVGElement; /** plays the unlocking if it is due; call it when nothing covers the menu */ ready: () => void }
 
-/** Builds the island for `scene` (the menu's SVG) and puts texts that belong on top into `fx`. */
-export function mountIsland(scene: SVGSVGElement, fx: SVGSVGElement, ctx: AppCtx): Island {
+/** Builds the island and puts texts that belong on top into `fx`. */
+export function mountIsland(fx: SVGSVGElement, ctx: AppCtx): Island {
   const layer = document.importNode(new DOMParser().parseFromString(islandSvg, 'image/svg+xml').documentElement, true) as unknown as SVGSVGElement;
   layer.setAttribute('class', 'hub-island');
   layer.querySelector('title')?.remove();
   layer.prepend(group(`<style>${ISLAND_CSS}</style>`));
   const $ = <T extends SVGElement>(sel: string) => layer.querySelector<T>(sel)!;
-  const island = $<SVGGElement>('#ci-island'), bridge = $<SVGGElement>('#ci-bridge'), deck = $<SVGGElement>('#ci-deck'), chains = $<SVGGElement>('#ci-chains');
-  scene.getElementById('props_back')?.before(bridge);
-  deck.style.transformOrigin = HINGE;
-  const tilt = (deg: number) => { deck.style.transform = deg ? `rotate(${deg}deg)` : ''; };
+  const island = $<SVGGElement>('#ci-island'), chains = $<SVGGElement>('#ci-chains');
 
   const bubble = group(`<path d="M129 232H453Q469 232 469 248V292Q469 308 453 308H309L291 330L273 308H129Q113 308 113 292V248Q113 232 129 232Z" fill="#fbf0d6" stroke="#2a1a2e" stroke-width="7" stroke-linejoin="round"/><path d="M121 298Q123 303 130 303H453Q462 303 464 294" fill="none" stroke="#e3cc9c" stroke-width="5"/><text x="291" y="271" ${TEXT} stroke-width="0" font-size="37" fill="#6b3f3a">${LOCKED_TEXT}</text>`);
   bubble.setAttribute('class', 'ci-bubble');
@@ -74,7 +70,7 @@ export function mountIsland(scene: SVGSVGElement, fx: SVGSVGElement, ctx: AppCtx
     island.setAttribute('aria-label', !chestsUnlocked(ctx.profile) ? `Chest Island. ${LOCKED_TEXT}` : `Chest Island${n ? `: ${n} key${n > 1 ? 's' : ''} to use` : ''}`);
   };
 
-  const showLocked = (locked: boolean) => { island.classList.toggle('locked', locked); chains.style.display = locked ? '' : 'none'; tilt(locked ? RAISED : 0); };
+  const showLocked = (locked: boolean) => { island.classList.toggle('locked', locked); chains.style.display = locked ? '' : 'none'; };
   showLocked(!chestsUnlocked(ctx.profile) || !ctx.profile.chestIslandSeen);
   island.setAttribute('role', 'button');
   island.setAttribute('tabindex', '0');
@@ -103,13 +99,13 @@ export function mountIsland(scene: SVGSVGElement, fx: SVGSVGElement, ctx: AppCtx
       if (!chestsUnlocked(ctx.profile) || ctx.profile.chestIslandSeen) return;
       ctx.profile.chestIslandSeen = true; // only ever once, even if the game is closed halfway
       ctx.save();
-      unlock(layer, fx, island, tilt, () => { showLocked(false); drawKeys(); });
+      unlock(layer, fx, island, () => { showLocked(false); drawKeys(); });
     },
   };
 }
 
-/** Padlock shakes and breaks, chains fall, the bridge comes down, the cave lights up, the banner. */
-function unlock(layer: SVGSVGElement, fx: SVGSVGElement, island: SVGGElement, tilt: (deg: number) => void, done: () => void): void {
+/** Padlock shakes and breaks, chains fall, the cave lights up, the banner. */
+function unlock(layer: SVGSVGElement, fx: SVGSVGElement, island: SVGGElement, done: () => void): void {
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) { done(); synth.play('win'); const b = banner(); fx.append(b); window.setTimeout(() => b.remove(), 3200); return; }
   const tl = new Timeline(), padlock = layer.querySelector<SVGGElement>('#ci-padlock')!, shackle = layer.querySelector<SVGGElement>('#ci-shackle')!;
   const chains = [...layer.querySelectorAll<SVGGElement>('.ci-chain')], lights = [...layer.querySelectorAll<SVGGElement>('.ci-light')];
@@ -130,14 +126,8 @@ function unlock(layer: SVGSVGElement, fx: SVGSVGElement, island: SVGGElement, ti
     tl.cue(at + 0.1, () => synth.play('rope_creak'));
     tl.add(at, 0.8, linear, (u) => { if (u) { c.style.transform = `translate(${(i - 1) * 34 * u}px, ${210 * u * u}px) rotate(${(i % 2 ? -1 : 1) * 38 * u}deg)`; c.style.opacity = String(Math.min(1, (1 - u) * 3)); } });
   });
-  // the bridge comes down and bounces once
-  const down = breakAt + 1.05, land = down + 0.75;
-  tl.cue(down, () => synth.play('rope_creak'));
-  tl.add(down, 0.75, inQuad, (u) => tilt(RAISED * (1 - u)));
-  tl.cue(land, () => { synth.play('rope_thunk'); synth.play('barrel_place'); });
-  tl.add(land, 0.45, linear, (u) => { if (u) tilt(-9 * Math.sin(u * Math.PI) * (1 - u)); });
   // light
-  const lit = land + 0.2;
+  const lit = breakAt + 1.25;
   tl.cue(lit, () => { synth.play('shield'); island.style.transition = 'none'; });
   tl.add(lit, 0.9, inOutSine, (u) => { for (const l of lights) l.style.opacity = String(u); if (u) island.style.filter = `brightness(${0.8 + 0.2 * u + 0.45 * Math.sin(u * Math.PI)}) saturate(${0.85 + 0.15 * u})`; });
   const flash = group(`<defs><radialGradient id="ci-flash"><stop offset="0" stop-color="#e9ffe8"/><stop offset=".35" stop-color="#9dffb0" stop-opacity=".7"/><stop offset="1" stop-color="#b06bff" stop-opacity="0"/></radialGradient></defs><circle cx="${CAVE.x}" cy="${CAVE.y}" r="260" fill="url(#ci-flash)"/>`);
