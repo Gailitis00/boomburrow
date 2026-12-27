@@ -66,7 +66,7 @@ export type WeaponKind =
   | 'barrel' // placed on the ground near you: rolls, burns and explodes (game/oilBarrels.ts)
   | 'drill'; // tunnels forward for a few seconds, steer up/down
 
-export type StatusId = 'poison' | 'frozen' | 'shield' | 'armored' | 'burning' | 'oiled';
+export type StatusId = 'poison' | 'frozen' | 'shield' | 'armored' | 'burning' | 'oiled' | 'wet';
 
 export interface WeaponSpec {
   kind: WeaponKind;
@@ -294,6 +294,9 @@ export interface Character {
 // ---------- Terrain ----------
 
 export interface TerrainTheme {
+  /** colours of the clouds at the bottom of a map without water, back to front (default: white) */
+  mist?: [string, string, string];
+ 
   id: string;
   name: string;
   sky: [string, string];

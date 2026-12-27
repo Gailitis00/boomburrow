@@ -15,13 +15,14 @@ import './arena.css';
 import './results.css';
 import './turnPhone.css';
 import { loadProfile, purgeExpired, saveProfile } from './rpg/profile';
-import { spendBattleToken } from './rpg/tokens';
+import { freshTokens, spendBattleToken } from './rpg/tokens';
 import { showLevelUp } from './ui/levelUp';
 import type { Profile } from './data/types';
 import { BACKFLIP_TEST, BARREL_TEST, METEOR_TEST, ROPE_PRACTICE, type BattleSetup } from './game/battle';
 import { startLoop } from './core/loop';
 import { BattleView, type CoopLink } from './ui/battleView';
 import { renderHub } from './ui/hub';
+import { showMapTest } from './ui/mapTest';
 import { clear, toast } from './ui/dom';
 import { synth } from './audio/synth';
 import { heldUpright, mountTurnPhone } from './ui/turnPhone';
@@ -59,7 +60,11 @@ const ctx: AppCtx = {
   replaceProfile: (p) => { profile = p; synth.enabled = p.settings.sound; saveProfile(p); showHub(); },
 };
 
+// `npm run build:maps-test` (or ?maps in the address): pick one of the "giant object" maps and play it
+const MAP_TEST = import.meta.env.MODE === 'maps-test' || new URLSearchParams(location.search).has('maps');
+
 function showHub() {
+  if (MAP_TEST) { ui.className = 'hub'; showMapTest(ui, (mapId) => { profile.tokens = freshTokens(Date.now()); startBattle({ mode: 'arena', difficulty: 'easy', seed: (Math.random() * 1e9) | 0, bots: 1, mapId }); }); return; }
   if (purgeExpired(profile)) { saveProfile(profile); toast('A boss trophy mask has expired.', 'info'); }
   clear(ui);
   hubDirty = true;

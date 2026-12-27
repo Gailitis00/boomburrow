@@ -30,7 +30,7 @@ interface Scene {
   /** health the last enemy has left */
   enemyHp?: number; loot?: Record<string, number>; noRematch?: boolean;
 }
-const arena = (difficulty: 'easy' | 'medium' | 'hard', bots: number): BattleSetup => ({ mode: 'arena', difficulty, bots, seed: 5, mapId: 'skull-island' });
+const arena = (difficulty: 'easy' | 'medium' | 'hard', bots: number): BattleSetup => ({ mode: 'arena', difficulty, bots, seed: 5, mapId: 'shipwreck-cove' });
 
 export const SCENES: Record<string, Scene> = {
   victory: { name: 'Victory', win: true, race: 'felid', weapon: 'shotgun', setup: arena('hard', 3), level: 7, filled: 0.94, streak: 2,

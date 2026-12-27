@@ -19,6 +19,7 @@ import { fireHook, releaseRope, stepRope, type RopeInput } from '../physics/rope
 import { ROPE } from '../physics/ropeSettings';
 import { ROPE_START, ropeFlags, ropeLevel, type Flag } from '../terrain/ropeLevel';
 import { addBarrel, ageOil, barrelAt, barrelSpot, beingPlaced, blastBarrels, fireOnWater, groundChanged, knockBarrels, spill, updateBarrels, type Oil, type OilBarrel } from './oilBarrels';
+import { isWet, updatePuddles } from './puddles';
 import { MISSILE_POWER, targetKind, targetSpot, type Dir, type Spot, type Target } from './targeting';
 import { RAID_DELAY, raidDropping, updateRaids, type AirRaid } from './airRaid';
 import { ageEmbers, meteorLanded, METEOR_ID, startShower, updateEmbers, updateShower, type Ember, type MeteorShower } from './meteorShower';
@@ -862,6 +863,8 @@ export class Battle {
   }
 
   addStatus(c: Character, s: StatusEffect, fromOil = false): void {
+    if (s.id === 'burning' && isWet(c)) return;
+    if (s.id === 'wet') { c.statuses = c.statuses.filter((o) => o.id !== 'burning'); c.burnT = undefined; c.oilBurn = undefined; }
     if (s.id === 'burning' && !fromOil && c.statuses.some((o) => o.id === 'oiled')) s = { ...s, value: Math.round(s.value * (1 + BARREL.oiledFire)) };
     if (s.id === 'poison' || s.id === 'burning') {
       const res = s.id === 'poison' ? poisonResist(c) : burnResist(c);
@@ -1021,7 +1024,7 @@ export class Battle {
       f.t -= dt;
       if (this.rng() < dt * 10) this.particlesBurst(f.x + (this.rng() - 0.5) * f.r, f.y - 4, 1, this.rng() < 0.5 ? '#ffb02a' : '#ff5a1a', 50, 'spark');
       for (const c of this.alive()) {
-        if (Math.abs(c.x - f.x) < f.r + c.look.size * 0.6 && c.y > f.y - c.look.size * 2 && c.y < f.y + 12 && burnResist(c) < 1) {
+        if (Math.abs(c.x - f.x) < f.r + c.look.size * 0.6 && c.y > f.y - c.look.size * 2 && c.y < f.y + 12 && burnResist(c) < 1 && !isWet(c)) {
           if (!c.burnT) c.burnAcc = 0;
           c.burnT = f.secs;
           c.burnBy = f.ownerId;
@@ -1379,6 +1382,7 @@ export class Battle {
     this.updateCrates(dt);
     this.updateHazards(dt);
     updateBarrels(this, dt);
+    updatePuddles(this);
     updateEmbers(this, dt);
     updateRaids(this, dt, (r, x, y, vx, vy) => {
       const o = this.char(r.ownerId), spec = getItem('airstrike')!.weapon!;

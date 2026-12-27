@@ -10,8 +10,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).parent))
 import kit
 from kit import P, W, H, SKY_TOP, SKY_H, svg
 ROOT = pathlib.Path(__file__).resolve().parents[2]
-IDS = ['snowy-village', 'frozen-lake', 'pirate-beach', 'market-square', 'castle-arena', 'pirate-ship-battle', 'the-workshop', 'mountain-pass',
-       'ice-caves', 'floating-islands', 'giant-treehouse', 'skull-island', 'old-mine']
+IDS = ['shipwreck-cove', 'yeti-woods', 'giant-drill-mine', 'garden-shed']
 
 def raster(jobs):
     """[(svg text, w, h)] -> RGBA arrays, drawn by Chrome."""
@@ -29,17 +28,19 @@ def save_png(path, rgb, mask):
 
 def build(id):
     m = importlib.import_module(id.replace('-', '_')).m; out = ROOT / 'src/maps' / id; out.mkdir(parents=True, exist_ok=True)
-    holes = ''.join(P(d, '#000', None) for d in m.holes)
+    holes = ''.join(d if d[0] == '<' else P(d, '#000', None) for d in m.holes); ink = getattr(m, 'ink', kit.INK)
     white = lambda d: d if d[0] == '<' else P(d, '#fff', None)      # put() hands over finished markup
     page = lambda body: svg(P(f'M0 0H{W}V{H}H0Z', '#000', None) + body)
     # ink under the picture, so nothing pale shows at the edges
-    art = svg(P(f'M0 0H{W}V{H}H0Z', kit.INK, None) + ''.join(a for _, a in m.terrain)); hard = svg(''.join(a for _, a in m.solid))
+    art = svg(P(f'M0 0H{W}V{H}H0Z', ink, None) + ''.join(a for _, a in m.terrain)); hard = svg(''.join(a for _, a in m.solid))
     ground, solid, pic, hpic = raster([(page(''.join(white(d) for d, _ in m.terrain) + holes), W, H), (page(''.join(white(d) for d, _ in m.solid)), W, H), (art, W, H), (hard, W, H)])
     solid = solid[..., 0] > 127; ground = (ground[..., 0] > 127) & ~solid
     save_png(out / 'terrain.png', pic[..., :3], ground); (out / 'terrain.svg').write_text(art)
     if m.solid: save_png(out / 'solid.png', hpic[..., :3], solid); (out / 'solid.svg').write_text(hard)
+    else: [(out / f'solid.{e}').unlink(missing_ok=True) for e in ('png', 'svg')]
     layer = (0, SKY_TOP, W, SKY_H)
-    for n in ('sky', 'far', 'near'): (out / f'{n}.svg').write_text(svg(getattr(m, n), layer))
+    for n in ('sky', 'far', 'near'):
+        if getattr(m, n): (out / f'{n}.svg').write_text(svg(getattr(m, n), layer))
     if m.back: (out / 'back.svg').write_text(svg(m.back))
     # decorations: one picture, cropped to the band it uses; the game removes an item when the ground at its foot is gone
     y0 = int(min(y + b[1] for _, y, _, b in m.decor)) - 4; y1 = int(max(y + b[3] for _, y, _, b in m.decor)) + 4
@@ -57,6 +58,10 @@ def build(id):
              crateZones=[[int(a), int(b)] for a, b in m.crates], hazards=dict(barrels=[dict(x=int(x), y=on_ground(x, y)) for x, y in m.barrels], mines=[dict(x=int(x), y=on_ground(x, y)) for x, y in m.mines]),
              caps=[dict(x=int(x), y=int(y), w=int(w), h=int(h), style=s) for x, y, w, h, s in m.bare + m.caps], decor=dict(y=y0, h=y1 - y0, items=[dict(x=int(x), y=on_ground(x, y), box=[int(v + (x, y)[i % 2]) for i, v in enumerate(b)]) for x, y, _, b in m.decor]))
     assert not bad, f'{id}: nothing to stand on at ' + '; '.join(bad)
+    if hasattr(m, 'ink'): j['ink'] = m.ink
+    if getattr(m, 'front', False): j['decor']['front'] = True
+    if hasattr(m, 'puddle'): j['puddles'] = [m.puddle]
+    if getattr(m, 'preview', False): j['preview'] = True
     txt = json.dumps(j, indent=2); import re
     txt = re.sub(r'\[\s+(-?[\d.]+(?:,\s+-?[\d.]+)*)\s+\]', lambda k: '[' + re.sub(r'\s+', ' ', k[1]) + ']', txt); txt = re.sub(r'\{\s+([^{}\[\]]*(?:\[[^\[\]]*\][^{}\[\]]*)?)\s+\}', lambda k: '{ ' + re.sub(r'\s+', ' ', k[1]).strip() + ' }', txt)
     (out / 'map.json').write_text(txt + '\n')

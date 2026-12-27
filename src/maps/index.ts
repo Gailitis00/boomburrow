@@ -8,6 +8,8 @@ import { TerrainMask, GROUND, HARD } from '../terrain/mask';
 export type Side = 'left' | 'right';
 export type CapStyle = 'snow' | 'grass' | 'sand' | 'stone' | 'none';
 export interface MapSpot { x: number; y: number }
+/** Shallow water you can stand in (see game/puddles.ts): from x0 to x1 with its surface at y; drops fall into it from `drip`. */
+export interface Puddle { x0: number; x1: number; y: number; drip: [number, number] }
 export interface GameMap {
   id: string;
   name: string;
@@ -28,8 +30,13 @@ export interface GameMap {
   hazards: { barrels: MapSpot[]; mines: MapSpot[] };
   /** parts of the map whose top edge differs from the theme's (x, y, w, h) */
   caps: { x: number; y: number; w: number; h: number; style: CapStyle }[];
+  puddles?: Puddle[];
+  /** not in the game yet: only on the map test page (?maps) */
+  preview?: boolean;
+  /** colour of the outline around the ground (default: the dark plum of the older maps) */
+  ink?: string;
   /** the band of the map the decorations are drawn in; an item disappears when the ground at (x, y) is gone */
-  decor: { y: number; h: number; items: (MapSpot & { box: [number, number, number, number] })[] };
+  decor: { y: number; h: number; /** drawn in front of the characters */ front?: boolean; items: (MapSpot & { box: [number, number, number, number] })[] };
 }
 
 type Glob<T> = Record<string, T>;
@@ -43,9 +50,11 @@ export const MAPS: GameMap[] = Object.entries(DATA)
   .map(([path, m]) => ({ ...m, id: path.split('/')[1] }))
   .sort((a, b) => a.difficulty - b.difficulty || a.name.localeCompare(b.name));
 
+const IN_GAME = MAPS.filter((m) => !m.preview);
+
 export const getMap = (id: string | undefined): GameMap | undefined => MAPS.find((m) => m.id === id);
 /** The map a battle is played on: nobody chooses it, the battle's random seed does. */
-export const mapForSeed = (seed: number): GameMap => MAPS[Math.abs(seed) % MAPS.length];
+export const mapForSeed = (seed: number): GameMap => IN_GAME[Math.abs(seed) % IN_GAME.length];
 
 export type LayerName = 'sky' | 'far' | 'near' | 'back' | 'terrain' | 'solid' | 'decor';
 export const layerUrl = (id: string, layer: LayerName): string | undefined => LAYERS[`./${id}/${layer}.svg`];

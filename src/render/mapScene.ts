@@ -53,7 +53,7 @@ export class MapScene {
     g.globalAlpha = 0.93;
     wave(-5, 9, 46, 0.5); g.fillStyle = this.theme.water; g.fill();
     g.globalAlpha = 1;
-    g.strokeStyle = '#2a1a2e'; g.lineWidth = 4; g.stroke();
+    g.strokeStyle = this.map.ink ?? '#2a1a2e'; g.lineWidth = 4; g.stroke();
     g.globalAlpha = 0.6;
     wave(0, 9, 46, 0.5); g.save(); g.clip(); g.fillStyle = '#ffffff'; g.fillRect(x0, level - 6, x1 - x0, 7); g.restore();
     g.globalAlpha = 0.3; g.fillStyle = '#1f2a63';
@@ -63,8 +63,8 @@ export class MapScene {
   }
 
   private drawCloudSea(g: CanvasRenderingContext2D, time: number, x0: number, x1: number, bottom: number): void {
-    const H = this.map.height;
-    for (const [y, r, gap, speed, fill, a] of [[H - 52, 66, 96, 7, '#c9dcf8', 0.75], [H - 4, 78, 116, -10, '#e6f0ff', 0.9], [H + 58, 92, 130, 14, '#ffffff', 1]] as const) {
+    const H = this.map.height, [far, mid, near] = this.theme.mist ?? ['#c9dcf8', '#e6f0ff', '#ffffff'];
+    for (const [y, r, gap, speed, fill, a] of [[H - 52, 66, 96, 7, far, 0.75], [H - 4, 78, 116, -10, mid, 0.9], [H + 58, 92, 130, 14, near, 1]] as const) {
       g.globalAlpha = a; g.fillStyle = fill;
       g.beginPath();
       g.rect(x0, y + r * 0.35, x1 - x0, bottom);

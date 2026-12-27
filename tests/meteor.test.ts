@@ -157,10 +157,10 @@ describe('meteor shower: ceilings', () => {
     const b = level();
     for (const [x, y] of [[HILL, 700], [HILL, 1000], [1600, 950], [CAVE, 650]]) expect(meteorSpot(b, x, y).ok, `${x},${y}`).toBe(true);
   });
-  it('is refused inside Ice Caves, but not on top of them', () => {
-    const b = new Battle({ mode: 'arena', seed: 1, difficulty: 'easy', mapId: 'ice-caves' }, newProfile());
+  it('is refused in the mouth of the yeti, but not on top of his head', () => {
+    const b = new Battle({ mode: 'arena', seed: 1, difficulty: 'easy', mapId: 'yeti-woods' }, newProfile());
     const inside = b.map!.spawns.filter((p) => !meteorSpot(b, p.x, p.y - 10).ok);
-    expect(inside.length).toBeGreaterThanOrEqual(5);
+    expect(inside.length).toBeGreaterThanOrEqual(2);
     for (const p of inside) expect(meteorSpot(b, p.x, 5).ok).toBe(true);
   });
 });

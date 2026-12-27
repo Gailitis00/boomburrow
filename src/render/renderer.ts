@@ -1,4 +1,5 @@
 /** Draws a Battle: parallax, terrain, water, entities, fx, preview, debug and canvas HUD. */
+import { drawPuddles } from './puddles';
 import { BACKFLIP_SPOTS, FLOOR } from '../terrain/backflipLevel';
 import type { Battle } from '../game/battle';
 import type { Character } from '../data/types';
@@ -156,6 +157,8 @@ export class BattleRenderer {
     // whose turn it is goes on top, so a weapon in use never hides behind someone standing close
     for (const c of b.chars) if (c.alive && c !== cur) this.drawChar(g, c, false);
     if (cur?.alive) this.drawChar(g, cur, true);
+    if (b.map?.puddles) drawPuddles(g, b.map, b.terrain, b.theme.water, this.time);
+    this.ground?.drawFront(g);
     this.oil.drawInHands(g, b);
     this.anim.drawEffects(g);
     this.rope.drawFront(g);
@@ -300,7 +303,7 @@ export class BattleRenderer {
     g.strokeText(String(Math.max(0, Math.ceil(c.hp))), c.x, y + 12); g.fillStyle = '#f2ead8'; g.fillText(String(Math.max(0, Math.ceil(c.hp))), c.x, y + 12);
     let px = c.x - (c.statuses.length - 1) * 7;
     for (const s of c.statuses) {
-      g.fillStyle = { poison: '#8fd13a', frozen: '#aae6ff', shield: '#6fb0ff', armored: '#c0c8d0', burning: '#ff8a3a', oiled: '#4a3a5e' }[s.id];
+      g.fillStyle = { poison: '#8fd13a', frozen: '#aae6ff', shield: '#6fb0ff', armored: '#c0c8d0', burning: '#ff8a3a', oiled: '#4a3a5e', wet: '#bdebf5' }[s.id];
       g.beginPath(); g.arc(px, y + 20, 4, 0, Math.PI * 2); g.fill(); g.strokeStyle = '#111'; g.lineWidth = 1; g.stroke();
       px += 14;
     }
