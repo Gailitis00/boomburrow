@@ -20,8 +20,6 @@ import { ROPE } from '../physics/ropeSettings';
 import { ROPE_START, ropeFlags, ropeLevel, type Flag } from '../terrain/ropeLevel';
 import { addBarrel, ageOil, barrelAt, barrelSpot, beingPlaced, blastBarrels, fireOnWater, groundChanged, knockBarrels, spill, updateBarrels, type Oil, type OilBarrel } from './oilBarrels';
 import { isWet, updatePuddles } from './puddles';
-import { knockLamp, lampFalling, updateLamp } from './lamp';
-import { grabRibbon } from './ribbon';
 import { landOnInk, onInk, stepSlide } from './slippery';
 import { MISSILE_POWER, targetKind, targetSpot, type Dir, type Spot, type Target } from './targeting';
 import { RAID_DELAY, raidDropping, updateRaids, type AirRaid } from './airRaid';
@@ -174,9 +172,6 @@ export class Battle {
   /** the spot a player clicked for a strike; it blinks until the strike arrives. `top` = height of the click */
   mark: { x: number; y: number; t: number } | null = null;
   embers: Ember[] = [];
-  /** the map's desk lamp: -1 while it stands, then seconds since it was knocked over, and by whom (lamp.ts) */
-  lampT = -1;
-  lampBy = '';
   /** the direction walked on spilled ink this tick */
   private slideDir: -1 | 0 | 1 = 0;
   /** how often each character used each weapon, by id (stats logger) */
@@ -1344,7 +1339,6 @@ export class Battle {
       let ev: ReturnType<typeof stepCharacter>;
       if (this.map?.inkFloor) stepSlide(this, c, c === cur ? this.slideDir : 0, dt);
       const flying = c.grounded ? 0 : c.vx;
-      if (c === cur && this.canMove()) grabRibbon(this, c);
       if (c.climb) {
         // Felid climbing: stuck to the surface, no gravity. Falls off if the ground is blown away.
         if (!climbStep(c, this.terrain, 1, 0)) this.leaveClimb(c);
@@ -1397,7 +1391,6 @@ export class Battle {
     this.updateHazards(dt);
     updateBarrels(this, dt);
     updatePuddles(this);
-    updateLamp(this, dt);
     updateEmbers(this, dt);
     updateRaids(this, dt, (r, x, y, vx, vy) => {
       const o = this.char(r.ownerId), spec = getItem('airstrike')!.weapon!;
@@ -1461,7 +1454,7 @@ export class Battle {
   }
 
   allSettled(): boolean {
-    return !this.projectiles.length && !this.shower && !this.raids.some(raidDropping) && this.alive().every((c) => c.grounded && !c.rope && !c.drill && !c.slide) && !lampFalling(this) && this.crates.every((c) => c.landed) && this.hazards.every((h) => !h.fuse && !h.vy) && this.barrels.every((o) => o.rest && !o.fuse);
+    return !this.projectiles.length && !this.shower && !this.raids.some(raidDropping) && this.alive().every((c) => c.grounded && !c.rope && !c.drill && !c.slide) && this.crates.every((c) => c.landed) && this.hazards.every((h) => !h.fuse && !h.vy) && this.barrels.every((o) => o.rest && !o.fuse);
   }
 
   /** Damage is still landing (someone is burning or was just hit): the next turn waits for it. */
@@ -1620,7 +1613,6 @@ export class Battle {
     this.terrainLog.push(ev);
     groundChanged(this, ev);
     this.netOut?.terrain.push(ev);
-    for (const hole of knockLamp(this, ev)) { this.terrain.carveCircle(hole.x, hole.y, hole.r); this.pushTerrain(hole); }
   }
 
   /** Co-op resync: replay a terrain edit (same shapes as carve/bunker/bury). */
@@ -1683,7 +1675,6 @@ export class Battle {
     for (const h of this.hazards) parts.push(r(h.x), r(h.y), r(h.fuse));
     for (const o of this.barrels) parts.push(r(o.x), r(o.y), r(o.fuse), r(o.down));
     for (const o of this.oils) parts.push(o.pts.length, o.turns, o.lit ? 1 : 0);
-    parts.push(r(this.lampT));
     for (const e of this.embers) parts.push(r(e.x), r(e.y), e.turns);
     for (const q of this.raids) parts.push(r(q.x), q.dir, r(q.t), q.dropped);
     if (this.shower) parts.push(r(this.shower.x), this.shower.dir, r(this.shower.t), this.shower.landed);

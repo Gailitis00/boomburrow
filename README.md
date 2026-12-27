@@ -129,13 +129,7 @@ interface Profile { version; level; xp; statPoints; allocated; race; races; achi
 
 `preview: true` in `map.json` keeps a map out of the random pick, so it is only on that test page. In Garden Shed the watering can and the rake are in `solid.png`, so nothing breaks them. `puddles` in `map.json` is shallow water (`src/game/puddles.ts`): whoever stands in it gets the Wet status for two turns, which puts out fire and keeps new fire from catching. A crater under a puddle lets the water out.
 
-**The Library** (still `preview`) has three moving parts of its own, each switched on by a field in `map.json` and drawn by `src/render/library.ts`:
-
-* `lamp` (`src/game/lamp.ts`): the arm and shade are ordinary ground until something explodes next to them. Then the lamp falls over (`battle.lampT`) and the desk between `fire[0]` and `fire[1]` burns
-* `inkFloor` (`src/game/slippery.ts`): slippery ground, you speed up slowly and glide on after you stop
-* `ribbon` (`src/game/ribbon.ts`): touch it in mid-air and you hang on it, with the same controls as the grappling rope. It is gone when the ground it hangs from is blown away
-
-The desk and the foot of the lamp are in `solid.png`.
+**The Library** (still `preview`) has `inkFloor`, slippery ground (`src/game/slippery.ts`): you speed up slowly and glide on after you stop. Its `lampLight` is only a picture, and goes out when the shade is gone (`src/render/lampLight.ts`).
 
 `tools/maps/<name>.py` draws a map; `python3 tools/maps/build.py [id]` writes its files and `node scripts/map-shots.mjs <folder> [id]` takes a picture of the whole map (needs `npm run dev`). `tests/maps.test.ts` checks with the real physics that the starts are fair, that the land is thick, that the two sides differ, that every spot can be reached and that there is no pit you can't leave. Barrels do 45 damage and set each other off, mines do 35 when you step close.
 

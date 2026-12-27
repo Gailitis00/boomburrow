@@ -211,8 +211,6 @@ export interface Rope {
   length: number;
   /** seconds until the rope may creak again */
   creakT?: number;
-  /** it is a ribbon that hangs on the map, not the hook */
-  ribbon?: boolean;
 }
 
 export interface CharacterLook {

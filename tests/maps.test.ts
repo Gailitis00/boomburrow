@@ -9,7 +9,6 @@ import { PHYS } from '../src/physics/constants';
 import { newProfile } from '../src/rpg/profile';
 import { waterSheets } from '../src/game/puddles';
 import { reachReport } from './mapReach';
-import type { Character } from '../src/data/types';
 
 const fight = (m: GameMap, seed = 1, bots = 1) => new Battle({ mode: 'arena', difficulty: 'easy', seed, bots, mapId: m.id }, newProfile());
 const run = (b: Battle, secs: number) => { for (let i = 0; i < secs / PHYS.DT; i++) b.update(PHYS.DT); };
@@ -71,8 +70,8 @@ describe.each(MAPS.map((m) => [m.name, m] as const))('%s', (_n, m) => {
 });
 
 describe('maps in battle', () => {
-  it('lets you destroy everything, except the watering can and the rake in Garden Shed and the desk in The Library', () => {
-    for (const m of MAPS.filter((x) => x.id !== 'garden-shed' && x.id !== 'the-library')) expect(mapTerrain(m).data.includes(HARD), m.name).toBe(false);
+  it('lets you destroy everything, except the watering can and the rake in Garden Shed', () => {
+    for (const m of MAPS.filter((x) => x.id !== 'garden-shed')) expect(mapTerrain(m).data.includes(HARD), m.name).toBe(false);
   });
   const cove = getMap('shipwreck-cove')!, drill = getMap('giant-drill-mine')!;
   it('keeps hard ground (solid.png) when something explodes', () => {
@@ -84,28 +83,6 @@ describe('maps in battle', () => {
   const library = getMap('the-library')!;
   /** a fight in the hero's turn */
   const heroTurn = (m: GameMap) => { const b = fight(m), c = b.hero()!; for (let i = 0; i < 3000 && !(b.canMove() && b.current() === c); i++) b.update(PHYS.DT); expect(b.current()).toBe(c); return { b, c }; };
-  const bang = (b: Battle, c: Character, x: number, y: number) => b.explode(c, x, y, { damage: 0, radius: 46, spec: b.weaponSpec(c)!, isSub: true });
-  it('The Library: the desk survives, and an explosion knocks the lamp over and burns whoever is under it', () => {
-    const { b, c } = heroTurn(library), l = library.lamp!, x = (l.fire[0] + l.fire[1]) / 2;
-    bang(b, c, 1131, 700);
-    run(b, 1);
-    expect(b.lampT).toBe(-1);
-    expect(b.isSolid(l.elbow[0], l.elbow[1])).toBe(true);
-    Object.assign(c, { x, y: library.inkFloor!.y, vx: 0, vy: 0, grounded: true });
-    bang(b, c, l.joint[0], l.joint[1] - 40);
-    expect(b.lampT).toBeGreaterThanOrEqual(0);
-    expect(b.allSettled()).toBe(false);
-    run(b, 1);
-    expect(b.embers.length).toBeGreaterThan(4);
-    expect(b.isSolid(l.elbow[0], l.elbow[1])).toBe(false);
-    expect(b.isSolid(l.base[0], l.base[1] + 20)).toBe(true);
-    expect(b.isSolid(x, library.inkFloor!.y + 4)).toBe(true);
-    expect(c.statuses.map((s) => s.id)).toContain('burning');
-    // the same fight, sent to a friend's game
-    const copy = fight(library);
-    copy.loadState(structuredClone(b.saveState()));
-    expect(copy.lampT).toBe(b.lampT);
-  });
   it('The Library: you glide on the ink after you stop walking, and stay put next to it', () => {
     const glide = (x: number) => {
       const { b, c } = heroTurn(library);
@@ -118,17 +95,6 @@ describe('maps in battle', () => {
     };
     expect(glide(library.inkFloor!.x0 + 30)).toBeGreaterThan(25);
     expect(glide(720)).toBeLessThan(2);
-  });
-  it('The Library: the ribbon is a rope, and it is gone with the page it hangs from', () => {
-    const r = library.ribbon!, { b, c } = heroTurn(library);
-    const jumpAt = () => { Object.assign(c, { x: r.x, y: r.y + 200, vx: 0, vy: 0, grounded: false, rope: undefined, releasedAt: undefined }); b.update(PHYS.DT); };
-    jumpAt();
-    expect(c.rope?.ribbon).toBe(true);
-    b.jump();
-    expect(c.rope).toBeFalsy();
-    b.terrain.carveCircle(r.x, r.y, 40);
-    jumpAt();
-    expect(c.rope).toBeFalsy();
   });
   it('Garden Shed: the can and the rake survive anything, and the puddle makes you wet and puts out fire', () => {
     const m = getMap('garden-shed')!, b = fight(m), p = m.puddles![0], x = Math.round((p.x0 + p.x1) / 2), hard = (t: TerrainMask) => t.data.reduce((n, v) => n + (v === HARD ? 1 : 0), 0);

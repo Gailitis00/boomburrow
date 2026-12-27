@@ -1,5 +1,5 @@
 """The Library (medium): a desk at night. An open book is the hill in the middle, fallen books are the stairs on the left,
-the edge of a bookshelf stands on the right behind a gap. The desk and the foot of the lamp can't be destroyed."""
+the edge of a bookshelf stands on the right behind a gap."""
 from big import *
 m = Big('the-library', 'The Library', 2, 'library', 'Shhh. Explosions only.', ink='#2a1a2e')
 m.water, m.wind = None, (0, .2)
@@ -35,10 +35,10 @@ def upright(x, w, y0, y1, col, bands=2):
     b, dk, l = col; d = rect(x, y0, w, y1 - y0, 6); h = y1 - y0
     return cel(d, b, (rect(x + w * .62, y0, w, h), dk), (rect(x + 6, y0 + 12, 5, h - 30, 2), l), *(P(rect(x - 5, y0 + h * t, w + 10, 9), GOLD, INK[0], 3) for t in (.16, .78)[:bands]), w=3.5)
 
-# ---- the desk: nothing breaks it ----
+# ---- the desk ----
 desk = 'M52 1000H2004Q2020 1000 2020 1014V1034Q2020 1046 2004 1050L1990 1096H66L52 1050Q36 1046 36 1034V1014Q36 1000 52 1000Z'
 ink_ = 'M1604 998H1806Q1828 1002 1818 1014Q1806 1022 1800 1016Q1792 1014 1790 1034Q1786 1062 1774 1062Q1762 1062 1762 1036Q1760 1018 1746 1020Q1732 1022 1730 1040Q1726 1050 1718 1042Q1714 1020 1696 1020Q1660 1024 1604 1016Z'
-m.hard(desk, cel(desk, WOOD, ('M30 1046H2030V1110H30Z', WOOD_D), ('M30 996H2030V1011H30Z', WOOD_L), ln('M36 1048H2020', 4), ln('M180 1030q120 -12 250 0M700 1032q90 10 210 -2M1180 1028q140 12 260 2M1880 1030q40 -8 90 0', 3.5, WOOD_D),
+m.add(desk, cel(desk, WOOD, ('M30 1046H2030V1110H30Z', WOOD_D), ('M30 996H2030V1011H30Z', WOOD_L), ln('M36 1048H2020', 4), ln('M180 1030q120 -12 250 0M700 1032q90 10 210 -2M1180 1028q140 12 260 2M1880 1030q40 -8 90 0', 3.5, WOOD_D),
     P(ink_, INKC, INK[0], 4) + flat('M1690 1003H1784V1008H1690Z', INKC_L) + flat(ell(1775, 1046, 4, 8), INKC_L)))
 # drawers under the desk top, in the dark
 for x in (190, 850, 1510): m.back += cel(rect(x, 1080, 420, 190), '#5c3a3e', (rect(x, 1080, 420, 34), '#452b36'), P(rect(x + 34, 1126, 352, 110, 8), '#6d4644', INK[0], 4) + P(ell(x + 210, 1160, 17, 14), GOLD_D, INK[0], 4))
@@ -90,7 +90,8 @@ rtext = ln(tline(1186, 1410, 848, 4) + tline(1186, 1398, 878, 4) + tline(1186, 1
 def lens(x, y, c): d = ell(x, y, 44, 40); return clip(d, flat(d, '#dfeee2') + letter(c, x - 21, y - 30, 2, '#8a5a50', 6) + flat(poly([(x - 44, y - 10), (x - 8, y - 46), (x + 6, y - 46), (x - 44, y + 6)]), '#ffffff', .7)) + ln(d, 12) + ln(d, 5.5, GOLD)
 glasses = ln('M1362 870Q1424 850 1444 890', 11) + ln('M1362 870Q1424 850 1444 890', 5, GOLD) + ln('M1290 892Q1302 878 1314 892', 11) + ln('M1290 892Q1302 878 1314 892', 5, GOLD) + lens(1246, 896, 'Q') + lens(1358, 896, 'R')
 m.add(right, cel(right, PAGE, ('M1110 600H1154Q1142 800 1158 1000H1110Z', PAGE_DD), (smooth([(1400, 560), (1420, 700), (1410, 1000), (1480, 1000), (1480, 560)], True), PAGE_D), (smooth([(1196, 630), (1236, 588), (1296, 568), (1336, 574), (1260, 594), (1216, 634)], True), PAGE_L), sheets(1458, -1), rtext, pic, glasses))
-RIB = (1495, 656)
+rib = 'M1487 644Q1500 740 1492 800T1494 900L1493 930L1502 918L1512 929Q1520 860 1510 800T1502 644Z'   # hangs behind everything, nobody bumps into it
+m.back += cel(rib, GREEN[0], ('M1502 640Q1516 740 1504 800T1506 940H1530V640Z', GREEN[1]), ('M1490 660Q1502 740 1495 800T1497 900H1500Q1504 850 1499 800T1494 660Z', GREEN[2]))
 d, a = tube([(1420, 640, 9), (1450, 634, 10), (1482, 636, 10), (1500, 648, 9)], *GREEN, side=1, w=4); m.add(d, a)
 
 # ---- inkwell and quill ----
@@ -103,8 +104,8 @@ well = 'M1602 894H1678V912Q1706 924 1708 956V990Q1708 1002 1694 1002H1586Q1572 1
 m.add(well, cel(well, INKC, ('M1662 880Q1650 940 1664 1010H1720V880Z', '#2b2344'), (smooth([(1590, 950), (1604, 928), (1612, 930), (1600, 952), (1596, 984), (1588, 984)], True), INKC_L), P('M1604 944H1668V978H1604Z', PAGE, INK[0], 4) + ln('M1614 956H1658M1614 966H1644', 3.5, '#9c7f6c')))
 lip = rect(1592, 880, 96, 22, 8); m.add(lip, cel(lip, '#5a4c80', (rect(1650, 876, 50, 30), '#40355f'), (rect(1600, 885, 40, 5, 2), INKC_L)))
 
-# ---- the desk lamp: the foot is indestructible, the rest falls over when something explodes next to it ----
-LAMP = dict(base=(1930, 962), elbow=(1968, 772), joint=(1832, 640), end=(1806, 902), fire=(1690, 1866))
+# ---- the desk lamp ----
+LAMP = dict(base=(1930, 962), elbow=(1968, 772), joint=(1832, 640))
 def rod(a, b, r=9): d, art = tube([(*a, r), ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, r), (*b, r)], GOLD, GOLD_D, GOLD_L, side=1, lo=.1); return d, art
 for a, b in ((LAMP['base'], LAMP['elbow']), (LAMP['elbow'], LAMP['joint'])): m.add(*rod(a, b))
 for p in (LAMP['elbow'],): m.add(ell(*p, 17), cel(ell(*p, 17), GOLD, (ell(p[0] + 7, p[1] + 8, 15), GOLD_D), (ell(p[0] - 6, p[1] - 7, 5, 4), GOLD_L)))
@@ -113,9 +114,9 @@ shade = 'M-22 -26Q0 -40 22 -26L34 18Q80 46 92 104Q0 128 -92 104Q-80 46 -34 18Z'
 shade_art = P(ell(0, 112, 36, 30), '#fff3b8', INK[0], 4.5) + cel(shade, GREEN[0], ('M14 -50Q30 40 40 130H110V-50Z', GREEN[1]), ('M-24 26Q-66 50 -78 96L-62 99Q-50 56 -14 28Z', GREEN[2]), P('M-100 92Q0 120 100 92V112Q0 138 -100 112Z', GOLD, INK[0], 4) + flat('M30 104Q70 100 100 92V112Q70 122 30 126Z', GOLD_D)) + P(ell(0, 0, 13), GOLD, INK[0], 4) + flat(ell(-4, -4, 4, 3), GOLD_L)
 TILT = 16
 m.put(*LAMP['joint'], shade, shade_art, rot=TILT)
-m.lamp = dict(**{k: list(v) for k, v in LAMP.items()}, tilt=TILT, head=[-108, -48, 216, 196]); m.lamp_art = shade_art
+m.lamp_light = dict(x=LAMP['joint'][0], y=LAMP['joint'][1], tilt=TILT, floor=1000)
 foot = 'M1858 1002Q1858 978 1890 974L1912 970V950Q1930 938 1948 950V970L1972 974Q2002 978 2002 1002Z'
-m.hard(foot, cel(foot, GREEN[0], ('M1944 930H2010V1010H1956Z', GREEN[1]), ('M1870 990Q1876 982 1906 979V984Q1884 986 1880 992Z', GREEN[2]), P(rect(1850, 990, 160, 20), GOLD, INK[0], 4) + P(ell(1930, 960, 10), GOLD, INK[0], 4)))
+m.add(foot, cel(foot, GREEN[0], ('M1944 930H2010V1010H1956Z', GREEN[1]), ('M1870 990Q1876 982 1906 979V984Q1884 986 1880 992Z', GREEN[2]), P(rect(1850, 990, 160, 20), GOLD, INK[0], 4) + P(ell(1930, 960, 10), GOLD, INK[0], 4)))
 
 # ---- the bookshelf on the right ----
 S0 = 2190
@@ -155,7 +156,6 @@ for f in (-1, 1):   # curtains
 m.sky += P(rect(wx - 170, -84, ww + 340, 24, 12), '#a9803f', '#2f2440', 6)
 
 m.ink_floor = dict(x0=1700, x1=1826, y=1000)
-m.ribbon = dict(x=RIB[0], y=RIB[1], length=270)
 m.spawns = []
 def pair(a, b): m.spawns += [dict(x=int(a[0]), y=int(a[1]), side='left'), dict(x=int(b[0]), y=int(b[1]), side='right')]
 pair((160, 490), (2136, 480)); pair((960, 556), (2112, 608)); pair((260, 862), (2300, 830)); pair((736, 1000), (1524, 1000))

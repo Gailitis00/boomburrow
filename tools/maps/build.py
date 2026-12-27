@@ -62,8 +62,7 @@ def build(id):
     if getattr(m, 'front', False): j['decor']['front'] = True
     if hasattr(m, 'puddle'): j['puddles'] = [m.puddle]
     if hasattr(m, 'ink_floor'): j['inkFloor'] = m.ink_floor
-    if hasattr(m, 'ribbon'): j['ribbon'] = m.ribbon
-    if hasattr(m, 'lamp'): j['lamp'] = m.lamp; (out / 'lamp.svg').write_text(svg(m.lamp_art, tuple(m.lamp['head'])))
+    if hasattr(m, 'lamp_light'): j['lampLight'] = m.lamp_light
     if getattr(m, 'preview', False): j['preview'] = True
     txt = json.dumps(j, indent=2); import re
     txt = re.sub(r'\[\s+(-?[\d.]+(?:,\s+-?[\d.]+)*)\s+\]', lambda k: '[' + re.sub(r'\s+', ' ', k[1]) + ']', txt); txt = re.sub(r'\{\s+([^{}\[\]]*(?:\[[^\[\]]*\][^{}\[\]]*)?)\s+\}', lambda k: '{ ' + re.sub(r'\s+', ' ', k[1]).strip() + ' }', txt)

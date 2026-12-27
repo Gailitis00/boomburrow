@@ -21,8 +21,6 @@ interface Seen {
   /** how far the legs trail behind the swing, -1 to 1 */
   legs: number; legsV: number;
   hang: number; streakT: number;
-  /** holding a ribbon of the map, which is drawn by library.ts */
-  ribbon?: boolean;
   hook: Pt; back?: Pt & { t: number };
 }
 const STREAK_LIFE = 0.28, REEL_BACK = 0.18;
@@ -46,8 +44,7 @@ export class RopeView {
       s.since += dt;
       if (attached && !s.attached) { s.since = 0; this.dust(c.rope!.anchors[0]); s.turn = clampTurn(this.pull(c)) * 0.4; s.turnV = 0; }
       if (s.back && (s.back.t += dt) > REEL_BACK) s.back = undefined;
-      if (!c.rope && (s.attached || s.flying) && c.alive && !s.ribbon) s.back = { ...s.hook, t: 0 };
-      if (c.rope) s.ribbon = !!c.rope.ribbon;
+      if (!c.rope && (s.attached || s.flying) && c.alive) s.back = { ...s.hook, t: 0 };
       if (c.rope) s.hook = { x: c.rope.hx, y: c.rope.hy };
       s.attached = attached; s.flying = flying;
 
@@ -130,7 +127,6 @@ export class RopeView {
     for (const c of chars) {
       if (!c.alive) continue;
       const s = this.seen.get(c.id);
-      if (c.rope?.ribbon) continue;
       if (c.rope) this.drawRope(g, c, s);
       else if (s?.back) {
         // the loose end whips back to the character
