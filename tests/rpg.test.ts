@@ -54,8 +54,8 @@ describe('shop rules', () => {
     expect(buyState(p, getItem('drill')!)).toBe('owned');
     expect('sell' in shop).toBe(false);
   });
-  it('has no rarity, materials and boss masks are not for sale', () => {
-    for (const it of ITEMS) expect('rarity' in it).toBe(false);
+  it('has no rarity except the legendary Plague Visage, materials and boss masks are not for sale', () => {
+    for (const it of ITEMS) expect(it.rarity).toBe(it.id === 'plague_visage' ? 'legendary' : undefined);
     const p = newProfile(); p.coins = 1e6; p.gems = 1e4; p.level = 20;
     expect(buy(p, 'scrap').ok).toBe(false);
     expect(buy(p, 'mask_nyx').ok).toBe(false);

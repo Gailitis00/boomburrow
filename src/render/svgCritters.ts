@@ -19,6 +19,7 @@ import shamanSvg from '../assets/mask-shaman.svg?raw';
 import robotSvg from '../assets/mask-robot.svg?raw';
 import gasSvg from '../assets/mask-gas.svg?raw';
 import umbralSvg from '../assets/mask-umbral.svg?raw';
+import plagueSvg from '../assets/mask-plague.svg?raw';
 import steelShieldSvg from '../assets/steel-shield.svg?raw';
 import titanShieldSvg from '../assets/titan-shield.svg?raw';
 import fangSvg from '../assets/artifacts/vampire_fang.svg?raw';
@@ -73,7 +74,7 @@ export const FROG_BODY = ART.bogling!.body, FROG_BELLY = ART.bogling!.belly;
  * Masks drawn on the same template (by item id). Their costume_back and costume_front groups go into the
  * wearer's groups of the same name, and the wearer's groups listed in data-hides are left out.
  */
-const SVG_MASKS: Record<string, string> = { mask_skarn: samuraiSvg, panama: panamaSvg, medic_cap: surgeonSvg, mask_fizzwick: scientistSvg, mask_moss: shamanSvg, mask_grind: robotSvg, gas_mask: gasSvg, mask_nyx: umbralSvg };
+const SVG_MASKS: Record<string, string> = { mask_skarn: samuraiSvg, panama: panamaSvg, medic_cap: surgeonSvg, mask_fizzwick: scientistSvg, mask_moss: shamanSvg, mask_grind: robotSvg, gas_mask: gasSvg, mask_nyx: umbralSvg, plague_visage: plagueSvg };
 export const hasSvgMask = (id?: string): boolean => !!id && id in SVG_MASKS;
 
 type Layer = 'tail' | 'hand_back' | 'base' | 'hand_front';

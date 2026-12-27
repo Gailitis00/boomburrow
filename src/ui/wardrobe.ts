@@ -98,7 +98,7 @@ export function openWardrobe(ctx: AppCtx, onClose: (to?: HomeTab) => void): void
     const p = ctx.profile, on = p.loadout[side] === it.id, at = spot(side, i);
     const until = p.inventory[it.id]?.expiresAt, tier = tierOf(p, it.id);
     const el = h('button', {
-      class: `wr-item ${side} ${on ? 'on' : ''}`, 'data-item': it.id, 'aria-pressed': String(on), 'aria-label': forgedName(p, it.id),
+      class: `wr-item ${side} ${it.rarity ?? ''} ${on ? 'on' : ''}`, 'data-item': it.id, 'aria-pressed': String(on), 'aria-label': forgedName(p, it.id),
       style: `left:${at.x}px;top:${at.y}px;--s:${at.s}`, onclick: act(() => (on ? unequip(p, it.id) : equip(p, it.id))),
     },
     h('span', { class: 'wr-pic' }, ...(side === 'mask' ? [art('', mannequinUrl), art('', maskURL(it, 280))] : [art('', iconURL(it, 280))])),

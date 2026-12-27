@@ -99,7 +99,7 @@ export function showResults(o: ResultsOptions): ResultsView {
     tiles.push({ el, wish });
     return el;
   };
-  const itemTile = (id: string, value: string, wish = 104) => { const it = getItem(id)!; return tile(it.category, img('', iconURL(it, 128)), value, it.name, wish); };
+  const itemTile = (id: string, value: string, wish = 104) => { const it = getItem(id)!; return tile(`${it.category} ${it.rarity ?? ''}`, img('', iconURL(it, 128)), value, it.name, wish); };
   const placeTiles = () => {
     const gap = 9, wish = tiles.reduce((n, t) => n + t.wish, 0), k = Math.min(1, (552 - gap * (tiles.length - 1)) / wish);
     let x = 320 - (wish * k + gap * (tiles.length - 1)) / 2;

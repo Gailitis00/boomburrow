@@ -18,7 +18,9 @@ const RES = 3;
 /** the same picture at full size, half, quarter...: drawing a big one very small makes its lines flicker */
 interface Picture { sizes: HTMLCanvasElement[]; x: number; y: number; w: number; h: number }
 /** `when` limits a layer to some faces */
-interface Layer { bone: Bone; pic?: Picture; when?: (f: Face) => boolean }
+interface Layer { bone: Bone; pic?: Picture; when?: (f: Face) => boolean; move?: (time: number) => Moving }
+/** a part of a mask that moves by itself: how much of it shows, and how far it has drifted (template units) */
+export interface Moving { alpha: number; x: number; y: number }
 interface Rig { layers: Layer[]; ready: boolean }
 
 const FACES: Face[] = ['normal', 'blink', 'hurt', 'tired', 'tiredBlink'];
@@ -49,6 +51,14 @@ function crop(draw: (g: CanvasRenderingContext2D) => void): Picture | null {
   }
   return { sizes, x, y, w, h };
 }
+
+/** Glowing eyes: they breathe between half and full strength. */
+export const glowAt = (time: number): Moving => ({ alpha: 0.75 + 0.25 * Math.sin(time * 2.6), x: 0, y: 0 });
+/** Ember `i` floats up, swaying, fades out, and starts again. Each one keeps its own time. */
+export const emberAt = (i: number, time: number): Moving => {
+  const u = (time / (3.2 + (i % 3) * 0.7) + i * 0.37) % 1;
+  return { alpha: Math.min(1, u / 0.15, (1 - u) / 0.4), x: Math.sin(u * 5 + i * 2) * 4, y: 12 - u * 40 };
+};
 
 const isShield = (id: string) => hasSvgGear(id);
 
@@ -111,12 +121,18 @@ function buildRig(look: CharacterLook, faces: Face[]): Rig | null {
   for (const f of faces) groups('body', ['eyes'], putFace(f), (now) => now === f);
   groups('body', ['snout']);
   if (root.querySelector('#costume_front')?.childElementCount) {
-    groups('body', ['costume_front'], (copy) => copy.querySelector('#mask_brows')?.remove());
+    // a full mask covers the eyes, so its brows stay whatever the face under it does
+    const fixedBrows = !!root.querySelector('#mask_brows[data-fixed]');
+    groups('body', ['costume_front'], (copy) => copy.querySelectorAll(fixedBrows ? '#mask_glow, #mask_embers' : '#mask_brows, #mask_glow, #mask_embers').forEach((e) => e.remove()));
+    /** one part of the mask on a layer of its own */
+    const part = (sel: string) => (copy: Element) => { const one = copy.querySelector(sel)!; copy.querySelector('#costume_front')!.replaceChildren(one); };
     // a mask's own angry brows give way to the worried ones
-    if (root.querySelector('#mask_brows')) groups('body', ['costume_front'], (copy) => {
-      const front = copy.querySelector('#costume_front')!, brows = front.querySelector('#mask_brows')!;
-      front.replaceChildren(brows);
-    }, keepsOwnBrows);
+    if (root.querySelector('#mask_brows') && !fixedBrows) groups('body', ['costume_front'], part('#mask_brows'), keepsOwnBrows);
+    if (root.querySelector('#mask_glow')) { groups('body', ['costume_front'], part('#mask_glow')); rig.layers[rig.layers.length - 1].move = glowAt; }
+    for (let i = 0; i < (root.querySelector('#mask_embers')?.childElementCount ?? 0); i++) {
+      groups('body', ['costume_front'], part(`#mask_embers > :nth-child(${i + 1})`));
+      rig.layers[rig.layers.length - 1].move = (time) => emberAt(i, time);
+    }
   }
   // masks that are not drawn on the template yet
   if (look.mask && !hasSvgMask(look.mask)) painted('body', (g) => {
@@ -189,6 +205,7 @@ function drawLayers(g: CanvasRenderingContext2D, rig: Rig, pose: Pose, handsBusy
     if (l.bone === 'handFront' && held) { g.save(); g.transform(...bones.weapon); held(); g.restore(); }
     if (!l.pic || (l.when && !l.when(pose.face))) continue;
     g.save(); g.transform(...bones[l.bone]);
+    if (l.move) { const m = l.move(pose.time); g.globalAlpha *= m.alpha; g.translate(m.x, m.y); }
     g.drawImage(l.pic.sizes[Math.min(size, l.pic.sizes.length - 1)], l.pic.x, l.pic.y, l.pic.w, l.pic.h);
     g.restore();
   }
