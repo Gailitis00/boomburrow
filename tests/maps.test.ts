@@ -80,6 +80,22 @@ describe('maps in battle', () => {
     expect(t.carveCircle(100, 120, 40)).toBeGreaterThan(0);
     expect(t.isSolid(100, 110)).toBe(true); expect(t.isSolid(100, 130)).toBe(false);
   });
+  const library = getMap('the-library')!;
+  /** a fight in the hero's turn */
+  const heroTurn = (m: GameMap) => { const b = fight(m), c = b.hero()!; for (let i = 0; i < 3000 && !(b.canMove() && b.current() === c); i++) b.update(PHYS.DT); expect(b.current()).toBe(c); return { b, c }; };
+  it('The Library: you glide on the ink after you stop walking, and stay put next to it', () => {
+    const glide = (x: number) => {
+      const { b, c } = heroTurn(library);
+      Object.assign(c, { x, y: 1000, vx: 0, vy: 0, grounded: true });
+      for (let i = 0; i < 30; i++) { b.move(1, PHYS.DT); b.update(PHYS.DT); }
+      const at = c.x;
+      run(b, 3);
+      expect(c.slide).toBeUndefined();
+      return c.x - at;
+    };
+    expect(glide(library.inkFloor!.x0 + 30)).toBeGreaterThan(25);
+    expect(glide(720)).toBeLessThan(2);
+  });
   it('Garden Shed: the can and the rake survive anything, and the puddle makes you wet and puts out fire', () => {
     const m = getMap('garden-shed')!, b = fight(m), p = m.puddles![0], x = Math.round((p.x0 + p.x1) / 2), hard = (t: TerrainMask) => t.data.reduce((n, v) => n + (v === HARD ? 1 : 0), 0);
     const blown = mapTerrain(m), before = hard(blown);

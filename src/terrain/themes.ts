@@ -43,6 +43,8 @@ export const THEMES: Record<string, TerrainTheme> = {
     dirt: ['#4b4658', '#2c2838'], rim: '#241d2c', grass: '#8a8496', water: '#3b2f45', stone: '#6a6478', mist: ['#6d5488', '#543f6c', '#3a2b4c'] },
   garden: { id: 'garden', name: 'Garden Shed', sky: ['#7cc6ea', '#d6eff0'], far: '#a5daf0', mid: '#c4e4d0',
     dirt: ['#9a6a4a', '#7a4f42'], rim: '#2a1a2e', grass: '#86b84e', water: '#5fae94', stone: '#c99a72' },
+  library: { id: 'library', name: 'The Library', sky: ['#3b3050', '#5a4258'], far: '#4b3a58', mid: '#5a4258',
+    dirt: ['#f4e6c4', '#b07a4c'], rim: '#2a1a2e', grass: '#8a3b50', water: '#3d3158', stone: '#b07a4c', mist: ['#4a3550', '#3a2942', '#2c1f34'] },
   dusk: { id: 'dusk', name: 'Umbral Spires', sky: ['#161230', '#5a3a7a'], far: '#3a2f5e', mid: '#251d3f',
     dirt: ['#5a4a72', '#241d36'], rim: '#0c0818', grass: '#9a6ad8', water: '#3a2a78', stone: '#7a6e96' },
 };

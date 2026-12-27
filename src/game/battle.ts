@@ -20,6 +20,7 @@ import { ROPE } from '../physics/ropeSettings';
 import { ROPE_START, ropeFlags, ropeLevel, type Flag } from '../terrain/ropeLevel';
 import { addBarrel, ageOil, barrelAt, barrelSpot, beingPlaced, blastBarrels, fireOnWater, groundChanged, knockBarrels, spill, updateBarrels, type Oil, type OilBarrel } from './oilBarrels';
 import { isWet, updatePuddles } from './puddles';
+import { landOnInk, onInk, stepSlide } from './slippery';
 import { MISSILE_POWER, targetKind, targetSpot, type Dir, type Spot, type Target } from './targeting';
 import { RAID_DELAY, raidDropping, updateRaids, type AirRaid } from './airRaid';
 import { ageEmbers, meteorLanded, METEOR_ID, startShower, updateEmbers, updateShower, type Ember, type MeteorShower } from './meteorShower';
@@ -171,6 +172,8 @@ export class Battle {
   /** the spot a player clicked for a strike; it blinks until the strike arrives. `top` = height of the click */
   mark: { x: number; y: number; t: number } | null = null;
   embers: Ember[] = [];
+  /** the direction walked on spilled ink this tick */
+  private slideDir: -1 | 0 | 1 = 0;
   /** how often each character used each weapon, by id (stats logger) */
   weaponUses: Record<string, Record<string, number>> = {};
   /** test levels: the wind never changes */
@@ -388,6 +391,7 @@ export class Battle {
     }
     if (c.flip && !c.grounded) { c.flip.steer = dir; return; } // a little control over where the backflip lands
     if (!c.grounded || c.drill) return;
+    if (onInk(this, c)) { this.slideDir = dir; return; }
     const moved = walk(c, this.terrain, dir, dt);
     // Delver: tunnel through whatever blocks the way
     if (!moved && c.abilities.includes('dig')) {
@@ -1333,6 +1337,8 @@ export class Battle {
         c.fallStartY = c.y;
       }
       let ev: ReturnType<typeof stepCharacter>;
+      if (this.map?.inkFloor) stepSlide(this, c, c === cur ? this.slideDir : 0, dt);
+      const flying = c.grounded ? 0 : c.vx;
       if (c.climb) {
         // Felid climbing: stuck to the surface, no gravity. Falls off if the ground is blown away.
         if (!climbStep(c, this.terrain, 1, 0)) this.leaveClimb(c);
@@ -1351,6 +1357,7 @@ export class Battle {
         if (ev.ko) { /* already out */ } else if (c.y - c.look.size * 0.5 > this.waterLevel) ev.ko = 'water';
         else if (c.x < -PHYS.OUT_OF_BOUNDS_MARGIN || c.x > this.width + PHYS.OUT_OF_BOUNDS_MARGIN) ev.ko = 'out';
       } else ev = stepCharacter(c, this.terrain, dt, this.waterLevel, thrust);
+      if (flying && c.grounded) landOnInk(this, c, flying);
       // no water below: falling off the map is what kills
       if (this.map?.waterLevel === null && !ev.ko && c.y > this.height + 50) ev.ko = 'out';
       // the first moments after a rope release don't count as a fall
@@ -1373,6 +1380,7 @@ export class Battle {
         if (wasCurrent && (this.phase === 'aim' || this.phase === 'retreat')) this.endTurn();
       }
     }
+    this.slideDir = 0;
     this.thrust = 0;
     this.glide = 0;
     this.drillSteer = 0;
@@ -1446,7 +1454,7 @@ export class Battle {
   }
 
   allSettled(): boolean {
-    return !this.projectiles.length && !this.shower && !this.raids.some(raidDropping) && this.alive().every((c) => c.grounded && !c.rope && !c.drill) && this.crates.every((c) => c.landed) && this.hazards.every((h) => !h.fuse && !h.vy) && this.barrels.every((o) => o.rest && !o.fuse);
+    return !this.projectiles.length && !this.shower && !this.raids.some(raidDropping) && this.alive().every((c) => c.grounded && !c.rope && !c.drill && !c.slide) && this.crates.every((c) => c.landed) && this.hazards.every((h) => !h.fuse && !h.vy) && this.barrels.every((o) => o.rest && !o.fuse);
   }
 
   /** Damage is still landing (someone is burning or was just hit): the next turn waits for it. */

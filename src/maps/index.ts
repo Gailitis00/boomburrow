@@ -31,6 +31,10 @@ export interface GameMap {
   /** parts of the map whose top edge differs from the theme's (x, y, w, h) */
   caps: { x: number; y: number; w: number; h: number; style: CapStyle }[];
   puddles?: Puddle[];
+  /** spilled ink on the ground at height y: slippery (see game/slippery.ts) */
+  inkFloor?: { x0: number; x1: number; y: number };
+  /** warm light under a lamp shade: where the shade hangs from, degrees it is turned, and the height of the floor. Only a picture (see render/lampLight.ts) */
+  lampLight?: { x: number; y: number; tilt: number; floor: number };
   /** not in the game yet: only on the map test page (?maps) */
   preview?: boolean;
   /** colour of the outline around the ground (default: the dark plum of the older maps) */
