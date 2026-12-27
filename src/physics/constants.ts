@@ -17,6 +17,8 @@ export const PHYS = {
   SWEEP_STEP: 2,
   /** projectile lifetime cap (s) */
   MAX_FLIGHT: 14,
+  /** what guns and launchers fire flies this much faster along the same path. Thrown weapons, airstrikes and meteors don't */
+  SHOT_PACE: 1.2,
   /** minimum launch power, guards zero-velocity shots */
   MIN_POWER: 0.06,
   // Characters

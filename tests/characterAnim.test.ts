@@ -24,13 +24,13 @@ describe('character animations', () => {
     }
   });
 
-  it('a backflip turns once and lands upright, one step back, on the ground', () => {
+  it('a backflip turns twice and lands upright, one step back, on the ground', () => {
     const c = make();
     expect(playBackflip(c)).toBe(true);
     expect(playJump(c)).toBe(false); // no second jump in the air
     let least = 0;
     run(c, ACTIONS.backflip.land - 0.02, () => { least = Math.min(least, poseOf(c).spin); });
-    expect(least).toBeCloseTo(-Math.PI * 2, 5);
+    expect(least).toBeCloseTo(-Math.PI * 4, 5);
     expect(inAir(c)).toBe(true);
     run(c, 2);
     expect(c.action).toBeUndefined();
@@ -77,6 +77,6 @@ describe('character animations', () => {
       last = now;
     }
     // the fastest honest motion is the outside of the backflip
-    expect(worst, what).toBeLessThan(25);
+    expect(worst, what).toBeLessThan(55);
   });
 });

@@ -3,7 +3,7 @@
  * how much HP they have) and never changes them, so the fight itself, the AI and online co-op are not affected.
  */
 import type { Character } from '../data/types';
-import { LOW_HP, cancelAction, createCharacter, followFlip, inAir, land, playHit, playIdle, playWalk, poseOf, setLowHp, takeOff, updateCharacter } from './characterAnim';
+import { LOW_HP, cancelAction, createCharacter, crouch, followFlip, inAir, land, playHit, playIdle, playWalk, poseOf, setLowHp, takeOff, updateCharacter } from './characterAnim';
 import type { AnimatedCharacter, Pose } from './characterAnim';
 import { drawCharacterEffects, rigReady } from './characterRig';
 import { SVG_R } from '../render/svgCritters';
@@ -15,7 +15,7 @@ const BUMP = 0.1;
 /** No movement for this long means standing still (some frames have no physics step in them), seconds. */
 const STILL = 0.07;
 
-interface Seen { anim: AnimatedCharacter; x: number; y: number; hp: number; grounded: boolean; air: number; still: number; flipping: boolean }
+interface Seen { anim: AnimatedCharacter; x: number; y: number; hp: number; grounded: boolean; air: number; still: number; flipping: boolean; crouching: boolean }
 
 export class BattleAnimator {
   private seen = new Map<string, Seen>();
@@ -26,7 +26,7 @@ export class BattleAnimator {
     if (typeof document !== 'undefined' && !c.totem) rigReady(c.look); // start loading its pictures
     const anim = createCharacter(c.look, { x: c.x, y: c.y, scale: c.look.size / SVG_R, facing: c.facing, seed: this.seen.size * 17 + 5 });
     anim.pace = BATTLE_PACE;
-    const s: Seen = { anim, x: c.x, y: c.y, hp: c.hp, grounded: c.grounded, air: 0, still: 1, flipping: false };
+    const s: Seen = { anim, x: c.x, y: c.y, hp: c.hp, grounded: c.grounded, air: 0, still: 1, flipping: false, crouching: false };
     this.seen.set(c.id, s);
     return s;
   }
@@ -46,12 +46,13 @@ export class BattleAnimator {
       // in the air
       const flipping = c.spin !== undefined, held = !!(c.rope || c.drill || c.climb || c.cling);
       if (held) { cancelAction(a); s.air = 0; }
+      else if (c.crouch && c.grounded) { if (!s.crouching) crouch(a, c.crouch.back ? 'backflip' : 'jump'); }
       else if (!c.grounded) {
         if (flipping && !s.flipping) takeOff(a, 'backflip');
-        else if (s.grounded && c.vy < -150) takeOff(a, 'jump');
+        else if ((s.grounded || s.crouching) && c.vy < -150) takeOff(a, 'jump');
         else if (!inAir(a) && s.air > BUMP) takeOff(a, 'fall');
         s.air += dt;
-      } else { land(a, s.air < BUMP); s.air = 0; }
+      } else { if (a.action?.crouching) cancelAction(a); land(a, s.air < BUMP); s.air = 0; }
 
       if (c.hp < s.hp && c.alive) playHit(a, (Math.sign(c.vx) || -c.facing) as 1 | -1);
       setLowHp(a, c.alive && c.hp / c.stats.maxHp < LOW_HP);
@@ -61,8 +62,8 @@ export class BattleAnimator {
       // flying, gliding and hanging at the top of a long flight look calm, not like a leap
       updateCharacter(a, solid ? 0 : dt, !flipping && s.air > 0.7 && Math.abs(c.vy) < 130);
       // the tuck and the reach for the ground keep time with the turn, however long the flight is
-      if (c.flip && c.spin !== undefined) followFlip(a, c.spin / (Math.PI * 2));
-      Object.assign(s, { x: c.x, y: c.y, hp: c.hp, grounded: c.grounded, flipping });
+      if (c.flip && c.spin !== undefined) followFlip(a, c.flip.done);
+      Object.assign(s, { x: c.x, y: c.y, hp: c.hp, grounded: c.grounded, flipping, crouching: !!c.crouch });
     }
   }
 

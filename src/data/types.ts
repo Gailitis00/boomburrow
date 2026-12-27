@@ -266,13 +266,17 @@ export interface Character {
   /** backflip spin angle in radians while airborne (undefined = not flipping) */
   spin?: number;
   /** path of a backflip until it lands: way (screen direction), seconds in the air, LEFT/RIGHT held this tick */
-  flip?: { dir: -1 | 1; t: number; steer: -1 | 0 | 1 };
+  flip?: { dir: -1 | 1; t: number; steer: -1 | 0 | 1; /** share of the turning done, 0 to 1 */ done: number; /** full turns, chosen at the launch */ turns: number };
   /** bogling water escape already used this battle */
   swimUsed?: boolean;
   /** clinging to a wall (felid), -1/1 = wall side */
   cling?: -1 | 1;
   /** Felid climbing mode: stuck to a surface. (px,py) = contact point, (nx,ny) = surface normal pointing out of the ground */
   climb?: { px: number; py: number; nx: number; ny: number; d: number };
+  /** bending the knees before a jump: seconds left, and whether it is a backflip */
+  crouch?: { t: number; back: boolean };
+  /** in the air because of its own jump, which plays faster than a fall */
+  leap?: boolean;
   /** time of the last jump press (double-tap detection) and where the character stood */
   lastJumpAt?: number;
   jumpFrom?: { x: number; y: number; grounded: boolean };
