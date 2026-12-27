@@ -65,7 +65,7 @@ export function damageText(it: Item): string {
   if (w.cluster) parts.push(`+ ${w.cluster.count} bomblets × ${w.cluster.damage}`);
   if (w.chain) parts.push(`+ ${w.chain.damage} chain lightning`);
   if (w.fire) parts.push(`+ burning ${w.fire.dps} HP/s for ${w.fire.secs}s`);
-  if (w.status?.id === 'poison' || w.status?.id === 'burning') parts.push(`+ ${w.status.value}/turn ${w.status.id} for ${w.status.turns} turns`);
+  if (w.status?.id === 'poison' || w.status?.id === 'burning') parts.push(`+ ${w.status.value}/turn ${w.status.id} for ${w.status.turns} turn${w.status.turns === 1 ? '' : 's'}`);
   if (w.status?.id === 'frozen') parts.push('+ freezes (skip a turn)');
   if (w.cloud) parts.push(`+ toxic cloud ${w.cloud.damage}/round for ${w.cloud.turns} rounds`);
   return parts.join(' ');
