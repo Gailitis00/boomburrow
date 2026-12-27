@@ -369,3 +369,8 @@ details.admin summary { cursor: pointer; font-family: var(--serif); letter-spaci
 .rope-panel .btn-row { margin: 0; gap: 6px; flex-wrap: wrap; }
 .rope-panel .btn-row + .btn-row { margin-top: 8px; }
 .rope-panel p { margin: 6px 0; }
+
+/* Meteor Shower in hand: which side they come from */
+.meteor-sides { position: fixed; left: 50%; bottom: 100px; transform: translateX(-50%); display: flex; gap: 8px; z-index: 5; }
+.meteor-sides[hidden] { display: none; }
+.meteor-sides .btn { white-space: nowrap; }

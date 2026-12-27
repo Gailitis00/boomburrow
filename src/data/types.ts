@@ -54,6 +54,7 @@ export type WeaponKind =
   | 'rocket' // wind-affected, explodes on impact
   | 'homing'
   | 'airstrike' // targeted: drops bombs on a clicked x
+  | 'meteors' // targeted: Meteor Shower (game/meteorShower.ts), numbers in physics/meteorSettings.ts
   | 'jetpack' // utility: flight fuel this turn
   | 'heal'
   | 'shield'

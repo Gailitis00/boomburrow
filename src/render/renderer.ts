@@ -9,6 +9,10 @@ import { MapGround } from './mapGround';
 import { MapScene } from './mapScene';
 import { drawHazard } from './hazards';
 import { OilView, drawMark } from './oilBarrels';
+import { METEOR } from '../physics/meteorSettings';
+import { METEOR_LEVEL } from '../terrain/meteorLevel';
+import { drawMetal, drawMeteorMark, MeteorSky } from './meteorShower';
+import type { MeteorSpot } from '../game/meteorShower';
 import type { BarrelSpot } from '../game/oilBarrels';
 import { drawCharacter, roundRect } from './critters';
 import { getItem } from '../data/items';
@@ -22,14 +26,14 @@ import { drawDamageNumber } from '../anim/characterRig';
 import { passiveValue } from '../game/factory';
 import { PHYS } from '../physics/constants';
 import type { Projectile } from '../physics/projectile';
-import { WeaponFx, drawBubble, drawFlying, drawGas, drawPellet, insideBarrel } from './weaponFx';
+import { WeaponFx, drawBubble, drawEmber, drawFlying, drawGas, drawPellet, insideBarrel } from './weaponFx';
 
 export interface ViewState {
   debug: boolean;
   mouseWorld: { x: number; y: number } | null;
   fps: number;
-  /** keyboard-driven airstrike target x (null when not targeting) */
-  strikeX: number | null;
+  /** where a targeted weapon would come down (null when not targeting); `spot` = the Meteor Shower's area, `dir` 1 = from the left */
+  strike: { x: number; y: number; dir: 1 | -1; spot: MeteorSpot | null } | null;
   /** hanging on the rope with the mouse in use: where the next hook would go (screen angle, up is positive) */
   nextHook: number | null;
   /** where the oil barrel in hand would land */
@@ -58,6 +62,9 @@ export class BattleRenderer {
   private rope = new RopeView();
   private weaponFx = new WeaponFx();
   private oil = new OilView();
+  /** a target marker moved with the keys: the camera goes along */
+  lookAt: { x: number; y: number } | null = null;
+  private meteorSky = new MeteorSky();
 
   constructor(private b: Battle) {
     this.cam = new Camera(b.width, b.height);
@@ -81,7 +88,13 @@ export class BattleRenderer {
     const cur = this.b.current();
     const crate = this.b.crates.find((c) => !c.landed);
     this.cam.autoZoom = 1;
-    if (p) this.cam.follow(p.x, Math.max(p.y, -100), false);
+    this.meteorSky.update(this.b.shower, dt);
+    if (this.b.shower) {
+      // the whole area, with some sky to see them coming
+      this.cam.autoZoom = 0.82;
+      this.cam.follow(this.b.shower.x, this.b.shower.y - 130, false);
+    } else if (this.lookAt && this.b.phase === 'aim') this.cam.follow(this.lookAt.x, this.lookAt.y - 120, false);
+    else if (p) this.cam.follow(p.x, Math.max(p.y, -100), false);
     else if (crate && this.b.phase === 'start') this.cam.follow(crate.x, Math.max(crate.y, 100), false);
     else if (cur && cur.alive) {
       const hanging = cur.rope?.state === 'attached', roping = hanging || (cur.releasedAt !== undefined && !cur.grounded);
@@ -99,6 +112,7 @@ export class BattleRenderer {
     // the caller scales to the screen's pixel density (2-3x on phones): build on that instead of resetting it
     const screen = g.getTransform();
     if (this.scene) this.scene.drawBehind(g, cam); else this.parallax!.draw(g, cam, this.time);
+    this.meteorSky.drawSky(g, cam);
     const sx = b.shake ? (Math.random() - 0.5) * b.shake : 0;
     const sy = b.shake ? (Math.random() - 0.5) * b.shake : 0;
     cam.apply(g, sx, sy);
@@ -106,6 +120,7 @@ export class BattleRenderer {
     this.drawClouds(g);
     if (this.ground) this.ground.draw(g);
     else { g.drawImage(this.terrainView!.backdrop, 0, 0); g.drawImage(this.terrainView!.canvas, 0, 0); }
+    if (b.setup.practice === 'meteors') drawMetal(g, METEOR_LEVEL.metal);
     this.drawTelegraphs(g);
     for (const gr of b.graves) this.drawGrave(g, gr.x, gr.y);
     for (const h of b.hazards) drawHazard(g, h, this.time);
@@ -123,6 +138,7 @@ export class BattleRenderer {
     this.rope.drawFront(g);
     this.oil.drawLand(g, b, this.time);
     this.drawFires(g);
+    for (const e of b.embers) drawEmber(g, e.x, e.y, this.time, e.turns <= 0);
     this.weaponFx.drawTrails(g);
     this.drawProjectiles(g);
     this.drawParticles(g);
@@ -407,8 +423,9 @@ export class BattleRenderer {
     if (spec.kind === 'barrel') { if (view.barrel) drawMark(g, view.barrel, this.time); return; }
     const cy = c.y - c.look.size;
     if (spec.targeted) {
-      if (view.strikeX !== null) {
-        const m = { x: view.strikeX, y: 120 };
+      if (view.strike?.spot) drawMeteorMark(g, view.strike.spot, view.strike.dir, METEOR.spread, this.time);
+      else if (view.strike) {
+        const m = { x: view.strike.x, y: 120 };
         g.strokeStyle = '#ff4a4a'; g.lineWidth = 2;
         g.beginPath(); g.arc(m.x, m.y, 18, 0, Math.PI * 2); g.moveTo(m.x - 26, m.y); g.lineTo(m.x + 26, m.y); g.moveTo(m.x, m.y - 26); g.lineTo(m.x, m.y + 26); g.stroke();
         g.fillStyle = 'rgba(255,60,60,0.12)'; g.fillRect(m.x - 75, -400, 150, this.b.waterLevel + 400);
@@ -481,6 +498,12 @@ export class BattleRenderer {
         g.fillStyle = '#ffd24a'; g.font = 'bold 13px system-ui'; g.textAlign = 'center';
         g.fillText(`JETPACK ${cur.jetFuel.toFixed(1)}s: hold W/↑ to fly, A/D to steer`, W / 2, this.cam.viewH - 150);
       }
+    }
+    const aim = view.strike?.spot;
+    if (aim) {
+      const text = aim.ok ? 'Click to move · W/S or the buttons change the side · SPACE or double-click to call it' : aim.why;
+      g.font = 'bold 13px system-ui'; g.textAlign = 'center'; g.lineJoin = 'round'; g.lineWidth = 4; g.strokeStyle = 'rgba(20,12,22,0.75)';
+      g.strokeText(text, W / 2, this.cam.viewH - 156); g.fillStyle = aim.ok ? '#fff' : '#ff9a8a'; g.fillText(text, W / 2, this.cam.viewH - 156);
     }
     if (view.barrel) {
       const text = view.barrel.ok ? 'Press SPACE to put it down' : view.barrel.why;

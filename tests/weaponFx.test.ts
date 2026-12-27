@@ -62,7 +62,7 @@ describe('weapon effects', () => {
       }
       return { hash: b.stateHash(), kinds: [...kinds].sort() };
     };
-    for (const id of ['bazooka', 'plasma_bazooka', 'hunting_rifle', 'sniper', 'railgun', 'molotov', 'homing_missile', 'airstrike', 'grenade', 'poison_grenade', 'cluster_mortar', 'toxic_cluster', 'plague_mortar', 'frost_mortar', 'freeze_orb', 'shock_orb', 'storm_orb', 'dynamite', 'medkit', 'bubble_shield', 'bunker']) {
+    for (const id of ['bazooka', 'plasma_bazooka', 'hunting_rifle', 'sniper', 'railgun', 'molotov', 'homing_missile', 'airstrike', 'meteor_shower', 'grenade', 'poison_grenade', 'cluster_mortar', 'toxic_cluster', 'plague_mortar', 'frost_mortar', 'freeze_orb', 'shock_orb', 'storm_orb', 'dynamite', 'medkit', 'bubble_shield', 'bunker']) {
       const a = run(id, true);
       expect(a, id).toEqual(run(id, false));
       expect(a.kinds, id).toContain(['medkit', 'bubble_shield', 'bunker'].includes(id) ? 'use' : ['bazooka', 'plasma_bazooka', 'hunting_rifle', 'sniper', 'railgun'].includes(id) ? 'shot' : 'throw');

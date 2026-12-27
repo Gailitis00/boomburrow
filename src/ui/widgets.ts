@@ -58,6 +58,7 @@ export function damageText(it: Item): string {
   const parts: string[] = [];
   if (w.kind === 'pellets') parts.push(`${w.damage} × ${w.count ?? 1} pellets (${w.damage * (w.count ?? 1)} if all hit)`);
   else if (w.kind === 'airstrike') parts.push(`${w.count ?? 5} bombs × ${w.damage}`);
+  else if (w.kind === 'meteors') parts.push(`${w.count} meteors × ${w.damage}`);
   else if ((w.shots ?? 1) > 1) parts.push(`${w.damage} per shot, ${w.shots} shots a turn`);
   else parts.push(String(w.damage));
   if (w.armorPierce) parts.push(`(ignores ${Math.round(w.armorPierce * 100)}% armor)`);

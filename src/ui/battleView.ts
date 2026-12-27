@@ -21,8 +21,10 @@ import type { Character } from '../data/types';
 import { PHYS } from '../physics/constants';
 import { ROPE, resetRope } from '../physics/ropeSettings';
 import { resetJump } from '../physics/jumpSettings';
-import { backflipPanel, barrelPanel, ropePanel } from './ropePractice';
+import { backflipPanel, barrelPanel, meteorPanel, ropePanel } from './ropePractice';
 import { resetBarrel } from '../physics/barrelSettings';
+import { METEOR, resetMeteor } from '../physics/meteorSettings';
+import { lastImpact, METEOR_ID, meteorSpot } from '../game/meteorShower';
 import { barrelSpot } from '../game/oilBarrels';
 import { openArsenal } from './arsenal';
 import { BattleHud, hudIcon } from './battleHud';
@@ -57,7 +59,10 @@ export class BattleView {
   private paused = false;
   private debug: boolean;
   private fps = 60;
-  private strikeX: number | null = null;
+  /** where a targeted weapon comes down, and from which side the meteors come (1 = from the left) */
+  private strike: { x: number; y: number; dir: 1 | -1 } | null = null;
+  /** slow motion: part of a simulation step saved up */
+  private slowed = 0;
   private settled = false;
   private openModal: { close: () => void } | null = null;
   /** codes bound to each action (binding + fixed alternates) */
@@ -100,10 +105,11 @@ export class BattleView {
     const bound = { ...DEFAULT_KEYS, ...profile.settings.keys } as Record<Action, string>;
     this.keys = Object.fromEntries((Object.keys(DEFAULT_KEYS) as Action[]).map((a) => [a, [bound[a], ...(ALT_KEYS[a] ?? [])]])) as Record<Action, string[]>;
     this.dock = h('div', { class: 'dock' });
-    this.ui.append(this.dock, this.sideControls());
+    this.ui.append(this.dock, this.sideBar, this.sideControls());
     this.hud = new BattleHud(this.ui, this.battle);
     if (!setup.practice) matchStart();
     if (setup.practice === 'barrels') this.ui.append(barrelPanel(this.battle, () => this.onExit(null, true), () => this.onExit(null, false)));
+    else if (setup.practice === 'meteors') this.ui.append(meteorPanel(this.battle, () => this.onExit(null, true), () => this.onExit(null, false)));
     else if (setup.practice === 'backflip') this.ui.append(backflipPanel(this.battle, () => this.onExit(null, true), () => this.onExit(null, false)));
     else if (setup.practice) this.ui.append(ropePanel(() => this.onExit(null, true), () => this.onExit(null, false)));
     // click a character to see its stats and item bonuses; any other click closes the card
@@ -149,7 +155,7 @@ export class BattleView {
   private disposed = false;
   dispose(): void {
     this.disposed = true; this.input.dispose(); this.hud.dispose();
-    if (this.battle.setup.practice) { resetRope(); resetBarrel(); resetJump(); }
+    if (this.battle.setup.practice) { resetRope(); resetBarrel(); resetJump(); resetMeteor(); }
     this.closeCard(); this.canvas.removeEventListener('click', this.onCanvasClick);
     for (const f of this.netOff) f();
     this.net?.session.close();
@@ -216,7 +222,7 @@ export class BattleView {
       if (!b.isLocalTurn()) return;
       if (m.cmd === 'select') this.pending.cmds.push({ c: 'select', id: m.id });
       else if (m.cmd === 'skip') this.pending.cmds.push({ c: 'skip' });
-      else if (m.cmd === 'strike') this.pending.cmds.push({ c: 'strike', x: m.x });
+      else if (m.cmd === 'strike') this.pending.cmds.push({ c: 'strike', x: m.x, y: m.y, dir: m.dir });
       return;
     }
     if (m.cmd === 'select') b.selectWeapon(m.id);
@@ -329,12 +335,37 @@ export class BattleView {
   private localStrike(): void {
     const b = this.battle, c = b.current()!, inp = this.input;
     const spec = getItem(c.weaponId)?.weapon;
-    if (!spec?.targeted || !b.canAim()) { this.strikeX = null; return; }
-    if (this.strikeX === null) this.strikeX = b.enemiesOf(c)[0]?.x ?? c.x + 300;
-    const toX = (sx: number, sy: number) => Math.max(20, Math.min(b.width - 20, this.renderer.cam.screenToWorld(sx, sy).x));
-    if (inp.mousePressed) this.strikeX = toX(inp.mouse.x, inp.mouse.y);
-    if (inp.dblClick) { this.strikeX = toX(inp.dblClick.x, inp.dblClick.y); this.cmd({ t: 'cmd', cmd: 'strike', x: this.strikeX }); }
-    else if (inp.hit(...this.k('fire')) && this.strikeX !== null) this.cmd({ t: 'cmd', cmd: 'strike', x: this.strikeX });
+    if (!spec?.targeted || !b.canAim()) { this.strike = null; return; }
+    const s = this.strike ??= this.firstStrike(c);
+    if (this.pointStrike(s, inp) || inp.hit(...this.k('fire'))) this.cmd({ t: 'cmd', cmd: 'strike', ...s });
+  }
+
+  /** The marker starts on an enemy; the meteors come from the player's own side. */
+  private firstStrike(c: Character): { x: number; y: number; dir: 1 | -1 } {
+    const foe = this.battle.enemiesOf(c)[0], x = foe?.x ?? c.x + 300;
+    return { x, y: (foe?.y ?? c.y) - 10, dir: x >= c.x ? 1 : -1 };
+  }
+
+  /** A left click moves the marker, up / down turn the meteors to the other side. True for a double-click: drop it right there. */
+  private pointStrike(s: { x: number; y: number; dir: 1 | -1 }, inp: ControlInput): boolean {
+    const at = inp.dblClick ?? (inp.mousePressed ? inp.mouse : null);
+    if (at) { this.renderer.lookAt = null; const w = this.renderer.cam.screenToWorld(at.x, at.y); s.x = Math.max(20, Math.min(this.battle.width - 20, w.x)); s.y = w.y; }
+    if (this.battle.current()?.weaponId === METEOR_ID && inp.hit(...this.k('up'), ...this.k('down'))) s.dir = s.dir === 1 ? -1 : 1;
+    return !!inp.dblClick;
+  }
+
+  /** Meteor Shower in hand: buttons for the side the meteors come from. */
+  private sideBar = h('div', { class: 'meteor-sides', hidden: true });
+  private sideSig = '';
+  private updateSideBar(): void {
+    const s = this.battle.isLocalTurn() && this.battle.current()?.weaponId === METEOR_ID ? this.strike : null, sig = s ? String(s.dir) : '';
+    if (sig === this.sideSig) return;
+    this.sideSig = sig;
+    this.sideBar.hidden = !s;
+    clear(this.sideBar);
+    if (s) for (const [dir, label] of [[1, '↘ From the left'], [-1, 'From the right ↙']] as const) {
+      this.sideBar.append(h('button', { class: `btn small ${s.dir === dir ? 'green' : ''}`, 'aria-pressed': String(s.dir === dir), onclick: (e: Event) => { (e.currentTarget as HTMLElement).blur(); if (this.strike) this.strike.dir = dir; } }, label));
+    }
   }
 
   /** Turn controls for the active hero, from the keyboard or from the friend. */
@@ -350,8 +381,8 @@ export class BattleView {
     const firePressed = inp.hit(...k('fire')) || (local && inp.mousePressed && this.hookMode() && !this.shootsFromRope());
     const fireReleased = inp.up(...k('fire'));
     if (spec?.targeted && b.canAim()) {
-      if (this.strikeX === null) this.strikeX = (b.enemiesOf(c)[0]?.x ?? c.x + 300);
-    } else this.strikeX = null;
+      this.strike ??= this.firstStrike(c);
+    } else this.strike = null;
     if (b.canDrop(c) && b.canAim()) {
       if (firePressed) b.fire(1);
     } else if ((c.rope || spec?.kind === 'grapple') && !this.shootsFromRope() && b.canMove()) {
@@ -359,11 +390,8 @@ export class BattleView {
     } else if (spec && b.canAim()) {
       const instant = spec.fixedPower || ['jetpack', 'heal', 'shield', 'bunker', 'drill', 'dynamite'].includes(spec.kind);
       if (spec.targeted) {
-        if (!local) return; // the friend sends the airstrike spot as a command
-        // a left click moves the marker; a double-click drops the airstrike right there
-        if (inp.mousePressed) this.strikeX = Math.max(20, Math.min(b.width - 20, this.renderer.cam.screenToWorld(inp.mouse.x, inp.mouse.y).x));
-        if (inp.dblClick) { this.strikeX = Math.max(20, Math.min(b.width - 20, this.renderer.cam.screenToWorld(inp.dblClick.x, inp.dblClick.y).x)); b.fire(1, { x: this.strikeX, y: 0 }); }
-        else if (firePressed && this.strikeX !== null) b.fire(1, { x: this.strikeX, y: 0 });
+        if (!local) return; // the friend sends the spot as a command
+        if (this.pointStrike(this.strike!, inp) || firePressed) b.fire(1, { ...this.strike! });
       } else if (instant) {
         if (firePressed) b.fire(1);
       } else {
@@ -378,6 +406,9 @@ export class BattleView {
     const b = this.battle;
     if (this.net) { this.netUpdate(dt); return; }
     if (this.paused || this.openModal) return;
+    // the last meteor hits in slow motion: the same steps, only fewer of them a second
+    if (lastImpact(b) && (this.slowed += METEOR.slowMotion) < 1) return;
+    this.slowed = 0;
     if (b.isPlayerTurn()) this.held(this.input, this.k, dt);
     b.update(dt);
     this.afterTick();
@@ -448,7 +479,7 @@ export class BattleView {
       if (c.c === 'select') b.selectWeapon(c.id);
       else if (c.c === 'skip') b.skipTurn();
       else if (c.c === 'aim') b.aimAt(c.a);
-      else if (c.c === 'strike' && b.canAim()) b.fire(1, { x: Math.max(20, Math.min(b.width - 20, c.x)), y: 0 });
+      else if (c.c === 'strike' && b.canAim()) b.fire(1, { x: Math.max(20, Math.min(b.width - 20, c.x)), y: c.y, dir: c.dir });
     }
     if (!b.isPlayerTurn()) return;
     const ctl = new TickControl(t);
@@ -488,9 +519,9 @@ export class BattleView {
       b.drillSteer = upK === downK ? 0 : upK ? -1 : 1;
     } else if (c.rope?.state === 'attached') {
       b.ropeInput = { swing: dir as -1 | 0 | 1, climb: upK === downK ? 0 : upK ? 1 : -1 };
-    } else if (this.strikeX !== null) {
-      if (dir) this.strikeX = Math.max(20, Math.min(b.width - 20, this.strikeX + dir * 650 * dt));
-      if (b.canAim() && (upK || downK)) b.setAim(c.aimAngle + (upK ? 1 : -1) * 1.3 * dt);
+    } else if (this.strike) {
+      if (dir) { this.strike.x = Math.max(20, Math.min(b.width - 20, this.strike.x + dir * 650 * dt)); this.renderer.lookAt = this.strike; }
+      if (c.weaponId !== METEOR_ID && b.canAim() && (upK || downK)) b.setAim(c.aimAngle + (upK ? 1 : -1) * 1.3 * dt);
     } else if (c.jetFuel > 0 && upK && (c.jetItem || !c.grounded)) {
       // jetpack item, or Wyrmling flight once airborne (jump first)
       b.thrust = left ? -1 : right ? 1 : 2;
@@ -507,15 +538,17 @@ export class BattleView {
   }
 
   render(g: CanvasRenderingContext2D, frameDt: number): void {
-    if ((!this.paused && !this.openModal) || this.net) this.renderer.update(frameDt);
+    if ((!this.paused && !this.openModal) || this.net) this.renderer.update(!this.net && lastImpact(this.battle) ? frameDt * METEOR.slowMotion : frameDt);
+    if (!this.strike) this.renderer.lookAt = null;
     this.renderer.cam.resize(this.canvas.clientWidth || window.innerWidth, this.canvas.clientHeight || window.innerHeight);
     g.save();
     g.setTransform(1, 0, 0, 1, 0, 0);
     g.scale(this.canvas.width / (this.canvas.clientWidth || window.innerWidth), this.canvas.height / (this.canvas.clientHeight || window.innerHeight));
-    this.renderer.draw(g, { debug: this.debug, mouseWorld: this.input.mouse.inside ? this.mouseWorld() : null, fps: this.fps, strikeX: this.strikeX, nextHook: this.hookMode() && this.input.mouse.inside && !this.shootsFromRope() ? this.mouseAngle() : null, barrel: !this.paused && !this.openModal && this.barrelMode() ? barrelSpot(this.battle, this.battle.current()!) : null });
+    this.renderer.draw(g, { debug: this.debug, mouseWorld: this.input.mouse.inside ? this.mouseWorld() : null, fps: this.fps, strike: this.strike && { ...this.strike, spot: this.battle.current()?.weaponId === METEOR_ID ? meteorSpot(this.battle, this.strike.x, this.strike.y) : null }, nextHook: this.hookMode() && this.input.mouse.inside && !this.shootsFromRope() ? this.mouseAngle() : null, barrel: !this.paused && !this.openModal && this.barrelMode() ? barrelSpot(this.battle, this.battle.current()!) : null });
     g.restore();
     this.hud.update(frameDt);
     this.updateDock();
+    this.updateSideBar();
   }
 
   private mouseWorld(): { x: number; y: number } | null {
@@ -617,6 +650,7 @@ export function controlsFor(keys: Partial<Record<Action, string>>): [string, str
     [`${k('up')} / ${k('down')}  or  ↑ ↓`, 'Aim angle up / down'],
     [`Hold ${k('fire')}, release`, 'Charge power and fire (rifles, shotguns, wrench fire instantly)'],
     ['Airstrike', `Double-click where to drop it, or ${k('left')}/${k('right')} to move the marker and ${k('fire')} to call it`],
+    ['Meteor Shower', `Like the airstrike, and ${k('up')}/${k('down')} or the two buttons choose the side it comes from. A red marker means a ceiling is in the way`],
     ['Oil barrel', `${k('fire')} puts it down right in front of you. Free: you can still move and attack. Shoot it, burn it, or knock it with a wrench or hammer`],
     ['Grappling hook', `Aim with the mouse or ${k('up')}/${k('down')}, click or ${k('fire')} to shoot. Hanging: ${k('left')}/${k('right')} swing, ${k('up')}/${k('down')} shorten or lengthen the rope, click, ${k('fire')} or ${k('jump')} lets go`],
     ['Bombs from the rope', 'Hang on the rope, pick dynamite or a grenade, then fire to drop it'],
