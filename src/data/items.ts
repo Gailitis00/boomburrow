@@ -118,7 +118,7 @@ export const ITEMS: Item[] = [
     description: 'Click a spot: five bombs drop from the sky.',
     weapon: W({ kind: 'airstrike', damage: 34, radius: 32, speed: 0, windFactor: 0.5, knockback: 220, count: 5, targeted: true, uses: 3 }) },
   { id: 'meteor_shower', name: 'Meteor Shower', category: 'weapon', subCategory: 'long_range', cost: { coins: 49800 }, requiredLevel: 15, stats: {}, icon: 'weapon', color: '#ff7a2a',
-    description: 'Mark a wide area and choose a side: six burning meteors flatten it. They leave embers that burn for a turn and light oil. Strong wind makes them drift. Can\u2019t reach under a ceiling. Once per battle.',
+    description: 'Mark an area and choose a side: five burning meteors flatten it, set everyone they hit on fire, and light oil. Wind does not affect them. Can\u2019t reach under a ceiling. Once per battle.',
     weapon: W({ kind: 'meteors', damage: METEOR_DEFAULTS.damage, radius: METEOR_DEFAULTS.radius, speed: METEOR_DEFAULTS.speed, windFactor: METEOR_DEFAULTS.wind, gravityFactor: 0, knockback: METEOR_DEFAULTS.knockback,
       count: METEOR_DEFAULTS.count, targeted: true, uses: 1, maxUses: 1, status: { id: 'burning', turns: 1, value: METEOR_DEFAULTS.burnDamage } }) },
 

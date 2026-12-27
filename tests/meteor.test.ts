@@ -46,15 +46,15 @@ describe('meteor shower: the item', () => {
 });
 
 describe('meteor shower: falling', () => {
-  it('lands 6 meteors over 2 seconds, after a warning, spread over the marked area', () => {
+  it('lands its meteors one after another, after a warning, spread over the marked area', () => {
     for (const dir of [1, -1] as const) {
       const hits = shower(level(), HILL, dir);
       expect(hits).toHaveLength(METEOR_DEFAULTS.count);
       expect(hits[0].t).toBeGreaterThan(METEOR.warning);
-      expect(hits[5].t - hits[0].t).toBeGreaterThan(1.7); expect(hits[5].t - hits[0].t).toBeLessThan(2.3);
+      expect(Math.abs(hits[hits.length - 1].t - hits[0].t - METEOR.delay * (METEOR.count - 1))).toBeLessThan(0.3);
       for (const h of hits) expect(Math.abs(h.x - HILL)).toBeLessThan(METEOR.spread / 2 + 30);
       expect(Math.max(...hits.map((h) => h.x)) - Math.min(...hits.map((h) => h.x))).toBeGreaterThan(METEOR.spread * 0.55);
-      for (let i = 1; i < 6; i++) expect(hits[i].shake).toBeGreaterThan(hits[i - 1].shake);
+      for (let i = 1; i < hits.length; i++) expect(hits[i].shake).toBeGreaterThan(hits[i - 1].shake);
     }
   });
   it('comes from the chosen side', () => {
@@ -65,11 +65,14 @@ describe('meteor shower: falling', () => {
     }
   });
   it('flattens the whole hill top', () => {
-    const b = level(), before = [-120, -60, 0, 60, 120].map((dx) => findGroundY(b.terrain, HILL + dx, 0)!);
+    const b = level(), before = [-90, -45, 0, 45, 90].map((dx) => findGroundY(b.terrain, HILL + dx, 0)!);
     shower(b, HILL);
-    [-120, -60, 0, 60, 120].forEach((dx, i) => expect(findGroundY(b.terrain, HILL + dx, 0)! - before[i], String(dx)).toBeGreaterThan(8));
+    [-90, -45, 0, 45, 90].forEach((dx, i) => expect(findGroundY(b.terrain, HILL + dx, 0)! - before[i], String(dx)).toBeGreaterThan(8));
   });
-  it('is pushed a little by the wind', () => {
+  it('ignores the wind, unless the setting says otherwise', () => {
+    const calm = shower(level(), HILL), windy = level(); windy.wind = windy.steadyWind = 1;
+    expect(shower(windy, HILL).map((h) => h.x)).toEqual(calm.map((h) => h.x));
+    METEOR.wind = 0.25;
     const mid = (wind: number) => { const b = level(); b.wind = b.steadyWind = wind; const h = shower(b, HILL); return h.reduce((s, q) => s + q.x, 0) / h.length; };
     const drift = mid(1) - mid(0);
     expect(drift).toBeGreaterThan(20); expect(drift).toBeLessThan(90);
@@ -122,7 +125,10 @@ describe('meteor shower: what it hits', () => {
 });
 
 describe('meteor shower: embers', () => {
-  it('burn for one more turn, then go out', () => {
+  it('go out when the next turn starts, or burn for as many turns as set', () => {
+    const a = level(); shower(a, HILL); for (let i = 0; i < 3000 && !a.canAim(); i++) a.update(PHYS.DT);
+    expect(a.embers).toHaveLength(0);
+    METEOR.emberTurns = 1;
     const b = level(); shower(b, HILL);
     for (let i = 0; i < 3000 && !b.canAim(); i++) b.update(PHYS.DT);
     expect(b.embers.length).toBeGreaterThan(6);

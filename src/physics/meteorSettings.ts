@@ -16,7 +16,7 @@ export interface MeteorSettings {
   /** size of the hole in the ground */
   crater: number;
   knockback: number;
-  /** time between two meteors: 6 meteors, 0.4 s apart, land over 2 seconds */
+  /** time between two meteors */
   delay: number;
   /** dark sky and rumble before the first one is on its way */
   warning: number;
@@ -28,7 +28,7 @@ export interface MeteorSettings {
   wind: number;
   /** burning embers around each crater */
   embers: number;
-  /** turns the embers keep burning after the one they fell in */
+  /** turns the embers keep burning after the one they fell in (0 = they go out when the next turn starts) */
   emberTurns: number;
   /** burn damage at the start of the turn, for whoever was hit or stands in embers */
   burnDamage: number;
@@ -40,22 +40,22 @@ export interface MeteorSettings {
 }
 
 export const METEOR_DEFAULTS: Readonly<MeteorSettings> = {
-  count: 6,
-  spread: 300,
+  count: 5,
+  spread: 240,
   damage: 25,
   radius: 46, // the Bazooka's
-  crater: 46,
-  knockback: 260,
+  crater: 50,
+  knockback: 360,
   delay: 0.4,
   warning: 1.4,
   speed: 620,
   slant: 0.45,
-  wind: 0.25,
+  wind: 0,
   embers: 3,
-  emberTurns: 1,
-  burnDamage: 6,
+  emberTurns: 0,
+  burnDamage: 8,
   shake: 11,
-  shakeGrow: 3,
+  shakeGrow: 2,
   slowMotion: 0.3,
 };
 
