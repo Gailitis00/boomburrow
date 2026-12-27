@@ -22,7 +22,7 @@ export function statBlockEl(s: StatBlock): HTMLElement {
 
 /** Floating tooltip that follows the mouse. */
 let tip: HTMLElement | null = null;
-export function showTip(e: MouseEvent, content: HTMLElement): void {
+export function showTip(e: { clientX: number; clientY: number }, content: HTMLElement): void {
   if (!tip) { tip = h('div', { class: 'tooltip' }); document.body.append(tip); }
   tip.replaceChildren(content);
   tip.style.display = 'block';

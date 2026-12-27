@@ -3,6 +3,8 @@ import { getItem, ITEMS, isWeapon, SUBCATEGORY_LABEL } from '../data/items';
 import type { Item } from '../data/types';
 import { iconURL } from '../render/icons';
 import { h } from './dom';
+import { hideTip, showTip } from './widgets';
+import { itemTip } from './workbenchParts';
 import '../arsenal.css';
 
 type Sub = 'close_range' | 'special' | 'long_range';
@@ -40,7 +42,6 @@ const usesText = (ammo: number | undefined) => ammo === undefined ? '' : ammo ==
 
 export function openArsenal(host: HTMLElement, o: ArsenalOpts): { close: () => void } {
   const cells: Cell[] = [];
-  const info = h('div', { class: 'ars-info' });
   const panel = h('div', { class: 'ars', role: 'dialog', 'aria-label': 'Weapons' });
   const shade = h('div', { class: 'ars-shade' }); // lightly blurs the battlefield behind the panel
   const groups = h('div', { class: 'ars-groups' });
@@ -55,11 +56,12 @@ export function openArsenal(host: HTMLElement, o: ArsenalOpts): { close: () => v
       const usable = ammo === -1 || (ammo ?? 0) > 0;
       const el = h('button', {
         class: `ars-cell${usable ? '' : ' off'}${o.selected === it.id ? ' sel' : ''}`,
-        'aria-label': `${it.name}, ${describe(it, ammo)}`, title: `${it.name} · ${describe(it, ammo)}`, tabindex: -1,
+        'aria-label': `${it.name}, ${describe(it, ammo)}`, tabindex: -1,
       }, h('img', { src: iconURL(it, 96), alt: '', draggable: 'false' }), h('span', { class: 'ars-n' }, usesText(ammo))) as HTMLButtonElement;
       const cell: Cell = { it, el, col: colBase + (i % lay.cols), row: Math.floor(i / lay.cols), usable };
-      el.addEventListener('mouseenter', () => focus(cell, false));
-      el.addEventListener('mouseleave', () => { if (cursor === cell && !keyed) show(null); });
+      // the info window follows the mouse; a tap on a phone just picks the weapon
+      el.addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse') { focus(cell, false); showTip(e, tip(cell)); } });
+      el.addEventListener('pointerleave', hideTip);
       el.addEventListener('click', () => pick(cell));
       cells.push(cell);
       grid.append(el);
@@ -69,21 +71,26 @@ export function openArsenal(host: HTMLElement, o: ArsenalOpts): { close: () => v
   }
   panel.append(groups);
 
-  let cursor: Cell | null = null, keyed = false;
+  let cursor: Cell | null = null;
   function describe(it: Item, ammo: number | undefined): string {
     if (ammo === undefined) return 'not owned';
     if (ammo === -1) return 'unlimited';
     return ammo > 0 ? `${ammo} left` : 'no uses left';
   }
-  function show(c: Cell | null) {
-    const it = c?.it ?? (o.selected ? getItem(o.selected) : undefined);
-    info.textContent = it ? `${it.name} · ${describe(it, o.ammo[it.id])}` : '';
+  /** Same window as in the Workshop, but with the uses left in this battle. */
+  function tip(c: Cell): HTMLElement {
+    const ammo = o.ammo[c.it.id] ?? 0;
+    const uses = ammo === -1 ? 'You have unlimited uses per battle.'
+      : ammo > 0 ? `You have ${ammo} use${ammo === 1 ? '' : 's'} left in this battle.` : 'You have no uses left in this battle.';
+    return itemTip(c.it, uses);
   }
   function focus(c: Cell, byKey: boolean) {
     cursor?.el.classList.remove('cur');
-    cursor = c; keyed = byKey;
-    if (byKey) c.el.classList.add('cur');
-    show(c);
+    cursor = c;
+    if (!byKey) return;
+    c.el.classList.add('cur');
+    const r = c.el.getBoundingClientRect();
+    showTip({ clientX: r.right - 8, clientY: r.bottom - 8 }, tip(c));
   }
   function pick(c: Cell) {
     if (!c.usable) return;
@@ -127,6 +134,7 @@ export function openArsenal(host: HTMLElement, o: ArsenalOpts): { close: () => v
   function close() {
     if (closed) return;
     closed = true;
+    hideTip();
     window.removeEventListener('keydown', onKey, true);
     window.removeEventListener('resize', place);
     // the rest of the closing click (mousedown, release, context menu) still goes unseen; stop listening after it
@@ -144,7 +152,6 @@ export function openArsenal(host: HTMLElement, o: ArsenalOpts): { close: () => v
     o.onClose();
   }
 
-  show(null);
   // in the middle of the screen, with cells small enough that the grid fits between the top bar and the weapon bar
   const rows = Math.max(1, ...cells.map((c) => c.row + 1));
   const place = () => {
