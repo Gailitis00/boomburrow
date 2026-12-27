@@ -130,8 +130,9 @@ describe('turns', () => {
     let t = 0; while (b.turnNo === turn && t < 20) { if (busy && b.canMove()) b.move(Math.floor(t * 2) % 2 ? 1 : -1, DT); b.update(DT); t += DT; }
     return t;
   };
-  it('the next one starts within a second when you stand still, and you can still use the whole time to run', () => {
-    expect(gap(false)).toBeLessThan(1);
+  it('the next one leaves a moment to see what happened, but no more, when you stand still, and you can still use the whole time to run', () => {
+    const still = gap(false);
+    expect(still).toBeGreaterThan(1.2); expect(still).toBeLessThan(1.7);
     expect(gap(true)).toBeGreaterThan(PACE.turn.runAway);
   });
   it('bots think for at most 0.6 s', () => { for (const s of Object.values(PACE.bot.think)) expect(s).toBeLessThanOrEqual(0.6); });

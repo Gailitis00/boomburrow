@@ -45,8 +45,8 @@ export const PACE_DEFAULTS = {
     runAway: 3, standStill: 0.5,
     /** the same for bots, who never run */
     botRunAway: 0.1,
-    /** the next turn starts this long after everyone stands still */
-    settle: 0.12,
+    /** the next turn starts this long after everyone stands still: time to take in what the shot did */
+    settle: 0.8,
     /** a hit is shown for at least this long */
     showHit: 0.4,
     /** the longest wait for things that only roll, slide or fall. Characters in the air, lit fuses and burning always finish */
@@ -63,7 +63,7 @@ export const PACE_DEFAULTS = {
     follow: 8, shot: 14,
     zoom: 0.3,
     /** it stays on an explosion for this long, unless you move or the next turn starts */
-    impact: 1,
+    impact: 2,
   },
   bot: {
     think: { easy: 0.6, medium: 0.5, hard: 0.4, boss: 0.5 },
@@ -74,7 +74,7 @@ export const PACE_DEFAULTS = {
   },
   numbers: {
     /** the jump and bounce of a damage number; then it stands still to be read until `gone` */
-    damage: 0.4, gone: 0.8,
+    damage: 0.4, gone: 1.3,
     hpBar: 0.4,
   },
   menu: { open: 0.18, close: 0.15 },
