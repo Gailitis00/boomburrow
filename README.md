@@ -2,7 +2,7 @@
 
 A 2D singleplayer, turn-based artillery RPG for the browser, inspired by the genre of Wormix-style games (but with its own critters, names, art and UI). The main menu is a snowy 3D-style village: the **Shop** (left), the **Arena** fortress (centre, with Bots and Bosses tabs) and your **Home** (right, with picture buttons at the top right for Weapons, Races, Wardrobe, Achievements and the Workshop). The top bar shows only your level, coins, gems and a settings gear.
 
-* HTML5 Canvas + TypeScript + Vite. No physics engine and almost no audio assets: critters, icons and the fight's sounds are generated in code. The victory and defeat screens play the files in `src/assets/sounds/results/`: replace one with a file of the same name (.mp3, .wav or .ogg) to change it. The hand-made maps are image files made by `tools/maps/`.
+* HTML5 Canvas + TypeScript + Vite. No physics engine and almost no audio assets: critters, icons and the fight's sounds are generated in code. The victory and defeat screens play the files in `src/assets/sounds/results/`: replace one with a file of the same name (.mp3, .wav or .ogg) to change it. The hand-made maps are image files made by `tools/maps/`. The Plague Visage mask (its icon and the worn version) is made by `tools/masks/plague_visage.py`.
 * Fixed timestep (`1/120 s`, frame time clamped), so the physics are identical at 60, 120 and 144 Hz.
 * The AI aims with the **same** `stepBody` function, constants and timestep as real projectiles.
 
