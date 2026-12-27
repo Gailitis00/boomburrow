@@ -25,6 +25,8 @@ export interface MatchRec {
   coinsTotal: number; coinsBase: number; coinsPerformance: number; coinsStreakBonus: number; coinsOtherBonus: number;
   xp: number; rubies: number; materials: Record<string, number>;
   damageDealt: number; damageTaken: number; shots: number; knockouts: number; turns: number; winStreakBefore: number;
+  /** chest key that dropped, if any */
+  key?: string;
   /** how often the player used each weapon; older records have none */
   weaponUses?: Record<string, number>;
 }
@@ -39,14 +41,17 @@ export interface MaterialRec { t: number; material: string; name: string; type: 
 export interface UpgradeRec { t: number; kind: 'workbench' | 'forge'; item: string; level: number; success: boolean; coins: number; rubies: number; materials: Record<string, number> }
 export interface LevelRec { t: number; level: number; minutesPlayed: number }
 
+/** One chest opened. `coins` and `rubies` are in the income log too. */
+export interface ChestRec { t: number; chest: string; rewards: string[]; coins: number; rubies: number }
+
 export interface EconData {
   v: 1;
   paused: boolean;
   matches: MatchRec[]; sessions: SessionRec[]; purchases: PurchaseRec[]; income: IncomeRec[];
-  bosses: BossRec[]; materials: MaterialRec[]; upgrades: UpgradeRec[]; levels: LevelRec[];
+  bosses: BossRec[]; materials: MaterialRec[]; upgrades: UpgradeRec[]; levels: LevelRec[]; chests: ChestRec[];
 }
 
-const empty = (): EconData => ({ v: 1, paused: false, matches: [], sessions: [], purchases: [], income: [], bosses: [], materials: [], upgrades: [], levels: [] });
+const empty = (): EconData => ({ v: 1, paused: false, matches: [], sessions: [], purchases: [], income: [], bosses: [], materials: [], upgrades: [], levels: [], chests: [] });
 
 const store = (): Storage | null => {
   if (!ECON_ENABLED) return null;
@@ -170,6 +175,10 @@ export function materialFound(m: Omit<MaterialRec, 't'>, now = Date.now()): void
 export function upgrade(u: Omit<UpgradeRec, 't'>, now = Date.now()): void {
   const d = rec(); if (!d) return;
   d.upgrades.push({ ...u, t: now }); save();
+}
+export function chestOpened(c: Omit<ChestRec, 't'>, now = Date.now()): void {
+  const d = rec(); if (!d) return;
+  d.chests.push({ ...c, t: now }); save();
 }
 export function levelUp(level: number, now = Date.now()): void {
   const d = rec(); if (!d) return;

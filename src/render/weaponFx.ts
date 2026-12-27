@@ -4,6 +4,7 @@
  */
 import type { Character } from '../data/types';
 import type { WeaponEvent } from '../game/battle';
+import { drawSwap, SWAP_TIME, type SwapEvent } from './specials';
 import { GRIP, drawHeldArt, drawLoose, drawShotArt, isThrown, shotLength, weaponEnd } from './heldWeapons';
 
 type G = CanvasRenderingContext2D;
@@ -14,7 +15,7 @@ const SWING_TIME = SWING.lift + SWING.slam + SWING.hold + SWING.back;
 const RAISED = -1.9, DOWN = 0.45;
 /** The sparks of a melee hit wait for the weapon to come down. */
 const HIT_DELAY = SWING.lift + SWING.slam;
-const SHOT_TIME = 0.8, IMPACT_TIME = 0.34, BLAST_TIME = 0.55, PUFF_TIME = 0.45, BEAM_TIME = 0.4;
+const SHOT_TIME = 0.8, IMPACT_TIME = 0.34, BLAST_TIME = 0.55, TITAN_TIME = 1.1, PUFF_TIME = 0.45, BEAM_TIME = 0.4;
 /** A throw: the arm swings, stays empty, and takes out the next one. */
 const THROW = { swing: 0.12, empty: 0.7, grow: 0.2 };
 const USE_TIME = 0.8, WRECK_TIME = 1.3;
@@ -42,6 +43,9 @@ const LOOKS: Record<string, Look> = {
   dynamite: PLAIN,
   oil_barrel: { edge: '#f2442a', mid: '#ff9a2a', core: '#fff3b0', smoke: ['#2f2542', '#5c4c70'] },
   grenade: PLAIN,
+  magnet_bomb: { edge: '#2f7ae0', mid: '#7ad0ff', core: '#ffffff', smoke: ['#a9b6d6', '#eef4ff'] },
+  swap_ray: { edge: '#7f3fc8', mid: '#5af0dc', core: '#ffffff', smoke: ['#c78aff', '#f0d8ff'] },
+  titan_grenade: { edge: '#f2442a', mid: '#ffa52e', core: '#fff8d8', smoke: ['#4a3a50', '#8a7484'] },
   cluster_mortar: PLAIN,
   poison_grenade: { edge: '#3f9a3c', mid: '#a8f03a', core: '#f4ffc0', smoke: ['#8edb2e', '#d8ff7a'] },
   toxic_cluster: { edge: '#3f9a3c', mid: '#a8f03a', core: '#f4ffc0', smoke: ['#8edb2e', '#d8ff7a'] },
@@ -57,15 +61,19 @@ const LOOKS: Record<string, Look> = {
 };
 const lookOf = (id: string): Look => LOOKS[id] ?? PLAIN;
 
+/** Explosions that throw out pieces of rock. */
+const ROCKY: Record<string, { rocks: number; speed: number; size: number }> = { meteor_shower: { rocks: 11, speed: 260, size: 1 }, titan_grenade: { rocks: 24, speed: 420, size: 1.5 } };
+
 interface Move { kind: 'swing' | 'shot' | 'throw' | 'use'; weaponId: string; t: number; aim: number }
 interface Impact { x: number; y: number; r: number; t: number; look: Look; seed: number; blast: boolean }
 interface Puff { x: number; y: number; r: number; t: number; look: Look }
 interface Beam { x0: number; y0: number; x1: number; y1: number; t: number; look: Look }
 /** What the effects need to know about something in flight. */
-export interface Flying { id: number; weaponId: string; /** the weapon a bomblet came out of */ art?: string; x: number; y: number; vx: number; vy: number; age: number; ox?: number; oy?: number; travelled?: number }
+export interface Flying { id: number; weaponId: string; /** the weapon a bomblet came out of */ art?: string; x: number; y: number; vx: number; vy: number; age: number; ox?: number; oy?: number; travelled?: number; /** a Magnet Bomb holding on to the ground */ stuck?: boolean; fuse?: number }
 export interface Motion { turn: number; kick: number; /** size of the weapon in the hand: 0 = just thrown */ grow?: number; /** the launcher's rocket is gone */ empty?: boolean }
 const STILL: Motion = { turn: 0, kick: 0 };
 
+const lasts = (i: Impact) => (!i.blast ? IMPACT_TIME : i.look === LOOKS.titan_grenade ? TITAN_TIME : BLAST_TIME);
 const ease = (t: number) => 1 - (1 - t) ** 3;
 const part = (t: number, from: number, long: number) => Math.max(0, Math.min(1, (t - from) / long));
 
@@ -80,14 +88,21 @@ export class WeaponFx {
   private tails = new Map<number, { x: number; y: number }>();
   /** rock thrown out by a meteor */
   private rocks: { x: number; y: number; vx: number; vy: number; a: number; spin: number; t: number; size: number }[] = [];
+  /** places traded by the Swap Ray */
+  private swaps: { e: SwapEvent; t: number }[] = [];
+  /** seconds since the start, for things that turn */
+  clock = 0;
   private count = 0;
 
   /** Take the battle's new events and move everything on. */
   update(events: WeaponEvent[], chars: Character[], dt: number, flying: Flying[] = []): void {
+    this.clock += dt;
+    for (const s of this.swaps) s.t += dt;
+    this.swaps = this.swaps.filter((s) => s.t < SWAP_TIME);
     for (const m of this.moves.values()) m.t += dt;
     for (const [id, m] of this.moves) if (m.t > (m.kind === 'swing' ? SWING_TIME : m.kind === 'throw' ? THROW_TIME : m.kind === 'use' ? USE_TIME : SHOT_TIME)) this.moves.delete(id);
     for (const i of this.impacts) i.t += dt;
-    this.impacts = this.impacts.filter((i) => i.t < (i.blast ? BLAST_TIME : IMPACT_TIME));
+    this.impacts = this.impacts.filter((i) => i.t < lasts(i));
     for (const p of this.puffs) p.t += dt;
     this.puffs = this.puffs.filter((p) => p.t < PUFF_TIME);
     for (const w of this.wrecks) { w.t += dt; w.vy += 760 * dt; w.x += w.vx * dt; w.y += w.vy * dt; w.a += w.spin * dt; }
@@ -97,8 +112,9 @@ export class WeaponFx {
     this.follow(flying, dt);
     for (const e of events) {
       if (e.kind === 'impact' && e.weaponId === 'oil_barrel') for (let k = 0; k < 8; k++) { const a = -Math.PI * (0.12 + (0.76 * k) / 7), v = 330 + ((k * 137) % 5) * 55; this.wrecks.push({ x: e.x, y: e.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, a: k * 1.3, spin: (k % 2 ? 1 : -1) * (8 + (k % 3) * 4), t: 0, kind: k % 4 }); }
-      if (e.kind === 'impact' && e.weaponId === 'meteor_shower') for (let k = 0; k < 11; k++) { const n = this.count++, a = -Math.PI * (0.08 + (0.84 * k) / 10), v = 260 + ((n * 137) % 7) * 55; this.rocks.push({ x: e.x, y: e.y - 6, vx: Math.cos(a) * v, vy: Math.sin(a) * v, a: n * 1.3, spin: (k % 2 ? 1 : -1) * (5 + (n % 4) * 3), t: 0, size: 4.5 + ((n * 7) % 5) * 1.5 }); }
-      if (e.kind === 'impact') this.impacts.push({ x: e.x, y: e.y, r: e.melee ? 19 : e.blast ? e.blast * (e.weaponId === 'meteor_shower' ? 1.05 : 0.72) : lookOf(e.weaponId).beam ? 20 : lookOf(e.weaponId).streak ? 14 : 10, blast: !!e.blast, t: e.melee ? -HIT_DELAY : 0, look: lookOf(e.weaponId), seed: this.count++ });
+      if (e.kind === 'impact' && ROCKY[e.weaponId]) for (let k = 0, all = ROCKY[e.weaponId].rocks; k < all; k++) { const n = this.count++, a = -Math.PI * (0.08 + (0.84 * k) / (all - 1)), v = ROCKY[e.weaponId].speed + ((n * 137) % 7) * 55; this.rocks.push({ x: e.x, y: e.y - 6, vx: Math.cos(a) * v, vy: Math.sin(a) * v, a: n * 1.3, spin: (k % 2 ? 1 : -1) * (5 + (n % 4) * 3), t: 0, size: (4.5 + ((n * 7) % 5) * 1.5) * ROCKY[e.weaponId].size }); }
+      if (e.kind === 'impact') this.impacts.push({ x: e.x, y: e.y, r: e.melee ? 19 : e.blast ? e.blast * (ROCKY[e.weaponId] ? 1.05 : 0.72) : lookOf(e.weaponId).beam ? 20 : lookOf(e.weaponId).streak ? 14 : 10, blast: !!e.blast, t: e.melee ? -HIT_DELAY : 0, look: lookOf(e.weaponId), seed: this.count++ });
+      else if (e.kind === 'swap') this.swaps.push({ e, t: 0 });
       else { const c = chars.find((o) => o.id === e.charId); if (c) this.moves.set(c.id, { kind: e.kind, weaponId: e.weaponId, t: 0, aim: c.aimAngle }); }
     }
     events.length = 0;
@@ -171,13 +187,14 @@ export class WeaponFx {
 
   /** Sparks and explosions where something was hit, in the world. */
   drawImpacts(g: G): void {
+    for (const s of this.swaps) drawSwap(g, s.e, s.t);
     for (const w of this.wrecks) drawWreck(g, w);
     for (const r of this.rocks) drawChunk(g, r);
     for (const i of this.impacts) {
       if (i.t < 0) continue;
-      const t = i.t / (i.blast ? BLAST_TIME : IMPACT_TIME), r = i.r * (0.55 + 0.45 * ease(Math.min(1, t * 2.5))), fade = 1 - part(t, 0.55, 0.45);
+      const t = i.t / lasts(i), r = i.r * (0.55 + 0.45 * ease(Math.min(1, t * 2.5))), fade = 1 - part(t, 0.55, 0.45);
       g.save(); g.translate(i.x, i.y); g.lineJoin = 'round'; g.globalAlpha = fade;
-      if (i.look === LOOKS.meteor_shower && i.t < 0.14) { // a flash before the fireball
+      if ((i.look === LOOKS.meteor_shower || i.look === LOOKS.titan_grenade) && i.t < 0.14) { // a flash before the fireball
         const f = g.createRadialGradient(0, 0, 4, 0, 0, i.r * 3); f.addColorStop(0, 'rgba(255,250,220,.95)'); f.addColorStop(0.35, 'rgba(255,200,110,.5)'); f.addColorStop(1, 'rgba(255,150,60,0)');
         g.fillStyle = f; dot(g, 0, 0, i.r * 3);
       }
@@ -185,7 +202,8 @@ export class WeaponFx {
       // a blast leaves a ring of round smoke behind
       if (i.blast) {
         const ball = (k: number, extra: number, scale = 1) => { const a = k * 1.047 + i.seed, d = k < 6 ? i.r * (0.35 + 0.4 * ease(t)) : 0, z = i.r * (k < 6 ? 0.36 + (k % 3) * 0.09 : 0.55) * (1 - part(t, 0.45, 0.55) * 0.8); dot(g, Math.cos(a) * d - (scale < 1 ? z * 0.2 : 0), Math.sin(a) * d - i.r * 0.25 * t - (scale < 1 ? z * 0.25 : 0), z * scale + extra); };
-        const [shade, light] = i.look.smoke ?? SMOKE;
+        // the Titan's cloud is still fire at first
+        const [shade, light] = i.look === LOOKS.titan_grenade && t < 0.42 ? HOT : i.look.smoke ?? SMOKE;
         g.fillStyle = INK; for (let k = 0; k < 7; k++) ball(k, line * 0.6);
         g.fillStyle = shade; for (let k = 0; k < 7; k++) ball(k, 0);
         g.fillStyle = light; for (let k = 0; k < 7; k++) ball(k, 0, 0.55);
@@ -249,10 +267,17 @@ export function drawFlying(g: G, p: Flying): void {
   } else if (id === 'dynamite') { // stands on the ground, shaking more and more
     const hurry = Math.min(1, p.age / 3);
     g.translate(0, 3); g.rotate(Math.sin(p.age * (20 + 40 * hurry)) * 0.12 * hurry); drawLoose(g, id, 15, 0.5);
+  } else if (id === 'magnet_bomb' && p.stuck) { // poles up, humming harder and harder, sparks jumping between them
+    const go = 1 - Math.min(1, p.fuse ?? 1), glow = g.createRadialGradient(0, -6, 2, 0, -6, 38 + go * 14);
+    glow.addColorStop(0, 'rgba(200,240,255,.95)'); glow.addColorStop(0.4, 'rgba(80,170,255,.6)'); glow.addColorStop(1, 'rgba(60,140,255,0)');
+    g.fillStyle = glow; dot(g, 0, -6, 38 + go * 14);
+    g.translate(Math.sin(p.age * 90) * (0.6 + go * 1.4), -8); g.rotate(-Math.PI / 2); drawLoose(g, id, 14.5 * (1 + go * 0.12));
+    g.beginPath(); g.moveTo(13, -9); for (let i = 1; i < 5; i++) g.lineTo(13 + ((Math.floor(p.age * 30) * 7 + i * 5) % 9) - 3, -9 + i * 3.6); g.lineTo(13, 9);
+    g.lineCap = 'round'; g.strokeStyle = INK; g.lineWidth = 4.6; g.stroke(); g.strokeStyle = '#e6faff'; g.lineWidth = 2; g.stroke();
   } else if (!ROCKETS.has(id) && id !== 'airstrike') {
     // a bouncing grenade rolls with its speed, the beaked mask looks where it is going, the cloud floats, the rest tumble
     if (id === 'plague_mortar') { g.rotate(turn); if (p.vx < 0) g.scale(1, -1); } else if (id === 'cluster_mortar') g.rotate(turn); else if (id === 'storm_orb') g.rotate(Math.sin(p.age * 14) * 0.22); else g.rotate(id.endsWith('grenade') ? p.x / 9 : (p.vx < 0 ? -1 : 1) * p.age * (id === 'molotov' ? 11 : 7));
-    drawLoose(g, id, 13.5);
+    drawLoose(g, id, id === 'titan_grenade' ? 17 : 13.5);
   } else {
     g.rotate(turn);
     if (p.vx < 0 && p.weaponId !== 'airstrike') g.scale(1, -1); // faces and eyes stay the right way up

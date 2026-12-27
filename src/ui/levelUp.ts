@@ -26,7 +26,7 @@ function starEl(level: number): HTMLElement {
   return el;
 }
 
-export function showLevelUp(ctx: AppCtx): void {
+export function showLevelUp(ctx: AppCtx, onClose?: () => void): void {
   const p = ctx.profile;
   const lu = p.pendingLevelUp;
   if (!lu) return;
@@ -35,7 +35,7 @@ export function showLevelUp(ctx: AppCtx): void {
   ctx.save();
   synth.play('win');
 
-  const close = () => { back.remove(); document.removeEventListener('keydown', esc); };
+  const close = () => { back.remove(); document.removeEventListener('keydown', esc); onClose?.(); };
   const esc = (e: KeyboardEvent) => { if (e.key === 'Escape' || e.key === 'Enter') { e.stopPropagation(); close(); } };
   document.addEventListener('keydown', esc);
 

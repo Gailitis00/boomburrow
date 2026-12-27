@@ -64,7 +64,7 @@ export function logMatch(p: Profile, b: Battle, pay: Payout, before: MatchBefore
     mode: matchMode(b), map: b.map?.name ?? (bossId ? BOSSES[bossId]?.name ?? '' : 'generated'), race: getRace(p.race).name, win: pay.win,
     result: pay.win ? 'win' : pay.forfeit ? 'forfeit' : 'loss', rewardReason: pay.reason,
     coinsTotal: pay.coins, coinsBase: pay.baseCoins, coinsPerformance: pay.performanceCoins, coinsStreakBonus: pay.streakCoins, coinsOtherBonus: 0,
-    xp: pay.xp, rubies: pay.gems, materials: { ...pay.materials },
+    xp: pay.xp, rubies: pay.gems, materials: { ...pay.materials }, ...(pay.key ? { key: pay.key } : {}),
     damageDealt: Math.round(b.stats.damageDealt), damageTaken: Math.round(b.stats.damageTaken), shots: b.stats.shots, knockouts: b.stats.kills,
     turns: b.turnNo, winStreakBefore: before.streak,
     weaponUses: Object.fromEntries(Object.entries(b.weaponUses[b.localHeroId] ?? {}).map(([id, n]) => [nameOf(id), n])),

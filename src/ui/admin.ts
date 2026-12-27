@@ -1,9 +1,10 @@
 /** Admin menu (testing aid in Settings): set coins, gems, level and materials, and choose which weapons, masks and artifacts you own. */
-import { ITEMS, isWeapon, maxUses, startUses } from '../data/items';
+import { ITEMS, isWeapon, maxUses, SPECIALS, startUses } from '../data/items';
 import { MAX_LEVEL, owns, weaponUses } from '../rpg/progression';
 import { BOSS_NODES } from '../data/bosses';
 import { COOP_NODES } from '../data/coop';
 import { grantTimedMask, QUICKBAR_MAX } from '../rpg/shop';
+import { CHEST_IDS, CHESTS } from '../data/chestSettings';
 import { refreshTokens } from '../rpg/tokens';
 import { h, toast } from './dom';
 import { iconURL } from '../render/icons';
@@ -47,6 +48,8 @@ function adminTools(ctx: AppCtx): HTMLElement {
   const spent = () => p.allocated.hp + p.allocated.armor + p.allocated.damage;
   /** every point a max-level character would have earned (3 a level), minus what is already spent */
   const allPoints = () => Math.max(0, (MAX_LEVEL - 1) * 3 - spent());
+  const keyFields = CHEST_IDS.map((id) => ({ id, f: num(`${CHESTS.chests[id].name} keys`, p.keys[id], 0, 999) }));
+  const specials = SPECIALS.map((it) => ({ it, f: num(it.name, p.specials[it.id] ?? 0, 0, 99) }));
   // materials: one number field each, plus a button that fills them all
   const mats = ITEMS.filter((i) => i.category === 'material').map((it) => ({ it, f: num(it.name, p.materials[it.id] ?? 0, 0, 9999) }));
   const matGroup = h('div', { class: 'admin-group' },
@@ -79,6 +82,8 @@ function adminTools(ctx: AppCtx): HTMLElement {
     if (level.get() !== p.level) { p.level = level.get(); p.xp = 0; }
     p.tokens.battle = battleTk.get(); p.tokens.coop = coopTk.get(); p.tokens.battleAt = Date.now();
     p.statPoints = points.get();
+    for (const k of keyFields) p.keys[k.id] = k.f.get();
+    for (const s of specials) { if (s.f.get()) p.specials[s.it.id] = s.f.get(); else delete p.specials[s.it.id]; }
     for (const m of mats) p.materials[m.it.id] = m.f.get();
     if (allBosses.checked) p.settings.allBosses = true; else delete p.settings.allBosses;
     for (const { it, box, uses } of rows) {
@@ -113,8 +118,10 @@ function adminTools(ctx: AppCtx): HTMLElement {
         allBosses.checked = true; toast('All bosses marked as beaten. Press Apply to save.', 'info');
       } }, 'Mark all bosses beaten'),
       h('button', { class: 'btn small', onclick: () => { (points.row.querySelector('input') as HTMLInputElement).value = String(allPoints()); toast(`Stat points set to ${allPoints()}. Press Apply to save.`, 'info'); } }, 'Unlock all stat points')),
+    h('div', { class: 'admin-group' }, h('div', { class: 'admin-gh' }, h('b', {}, 'Chest keys'), h('button', { class: 'btn small', onclick: () => { for (const k of keyFields) (k.f.row.querySelector('input') as HTMLInputElement).value = '5'; } }, '5 of each')), h('div', { class: 'admin-fields' }, ...keyFields.map((k) => k.f.row))),
     matGroup,
-    group('Weapons', ITEMS.filter((i) => i.category === 'weapon')),
+    h('div', { class: 'admin-group' }, h('div', { class: 'admin-gh' }, h('b', {}, 'Special weapons (single-use, from chests)')), h('div', { class: 'admin-fields' }, ...specials.map((s) => s.f.row))),
+    group('Weapons', ITEMS.filter((i) => i.category === 'weapon' && !i.special)),
     group('Masks', ITEMS.filter((i) => i.category === 'mask')),
     group('Artifacts', ITEMS.filter((i) => i.category === 'artifact')),
     h('div', { class: 'btn-row' }, h('button', { class: 'btn green', onclick: apply }, 'Apply')),

@@ -1,5 +1,6 @@
 // Core data models shared by every system (catalog, combat, AI, RPG, UI).
 
+import type { ChestId } from './chestSettings';
 export type ItemCategory = 'weapon' | 'mask' | 'artifact' | 'material';
 export type WeaponSubCategory = 'close_range' | 'special' | 'long_range';
 
@@ -55,6 +56,8 @@ export type WeaponKind =
   | 'homing'
   | 'airstrike' // targeted: drops bombs on a clicked x
   | 'meteors' // targeted: Meteor Shower (game/meteorShower.ts), numbers in physics/meteorSettings.ts
+  | 'magnet' // Magnet Bomb: bounces once, sticks, pulls everything in and explodes (game/specials.ts)
+  | 'swap' // Swap Ray: trades places with the first thing it hits (game/specials.ts)
   | 'jetpack' // utility: flight fuel this turn
   | 'heal'
   | 'shield'
@@ -83,6 +86,10 @@ export interface WeaponSpec {
   count?: number;
   spreadDeg?: number;
   fuseSec?: number;
+  /** how much of the damage is lost at the edge of the blast (default 0.55) */
+  falloff?: number;
+  /** whoever throws it can't move any more this turn */
+  rooted?: boolean;
   bounciness?: number;
   /** cluster: bomblets spawned on detonation */
   cluster?: { count: number; damage: number; radius: number };
@@ -145,6 +152,8 @@ export interface Item {
   weapon?: WeaponSpec;
   /** not sold in the shop (crafted, found or boss reward only) */
   shopHidden?: boolean;
+  /** a chest-only weapon: every copy is used up when fired, and only one of these can be used a turn */
+  special?: boolean;
   /** boss trophy masks: hours the reward lasts */
   timedHours?: number;
 }
@@ -276,6 +285,8 @@ export interface Character {
   crouch?: { t: number; back: boolean };
   /** in the air because of its own jump, which plays faster than a fall */
   leap?: boolean;
+  /** a Magnet Bomb is pulling it this tick (only for its picture) */
+  dragged?: boolean;
   /** time of the last jump press (double-tap detection) and where the character stood */
   lastJumpAt?: number;
   jumpFrom?: { x: number; y: number; grounded: boolean };
@@ -431,6 +442,12 @@ export interface Profile {
   bossDay?: { day: string; won: string[] };
   /** anti-farming: short losses in a row, and losses that paid coins today */
   lossGuard?: { shortRun: number; day: string; paid: number };
+  /** unopened chest keys by chest */
+  keys: Record<ChestId, number>;
+  /** single-use weapons won from chests: weapon id -> how many are left */
+  specials: Record<string, number>;
+  /** the Chest Island's unlock animation has been shown */
+  chestIslandSeen?: boolean;
   /** level-up not yet shown on the main menu */
   pendingLevelUp?: { from: number; to: number; statPoints: number; hp: number; coins: number; gems: number };
 }

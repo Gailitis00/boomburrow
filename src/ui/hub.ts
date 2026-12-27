@@ -12,6 +12,7 @@ import { drawCritterBody } from '../render/critters';
 import { lookReady } from '../render/svgCritters';
 import { getRace } from '../data/races';
 import type { CharacterLook } from '../data/types';
+import { mountIsland } from './chestIsland';
 import menuSvg from '../assets/main-menu.svg?raw';
 
 const NS = 'http://www.w3.org/2000/svg';
@@ -140,13 +141,14 @@ function fxLayer(svg: SVGSVGElement): SVGSVGElement {
   return fx;
 }
 
-export function renderHub(root: HTMLElement, ctx: AppCtx): void {
+/** Returns what to call once nothing covers the menu any more (the Chest Island may have an unlocking to play). */
+export function renderHub(root: HTMLElement, ctx: AppCtx): () => void {
   clear(root);
   const p = ctx.profile;
   const svg = scene();
   svg.setAttribute('class', 'hub-scene');
   svg.setAttribute('role', 'img');
-  svg.setAttribute('aria-label', 'Village: Arena, Shop and Home');
+  svg.setAttribute('aria-label', 'Village: Arena, Shop, Home and Chest Island');
 
   fitters.length = 0;
   setValue(svg, 'level_value', p.level, 82, 85, 64);
@@ -174,8 +176,10 @@ export function renderHub(root: HTMLElement, ctx: AppCtx): void {
     home.append(dot);
   }
 
-  root.append(svg, fxLayer(svg));
+  const fx = fxLayer(svg), island = mountIsland(fx, ctx);
+  root.append(svg, island.layer, fx);
   const fit = () => fitters.forEach((f) => f());
   fit();
   document.fonts?.ready.then(fit);
+  return island.ready;
 }

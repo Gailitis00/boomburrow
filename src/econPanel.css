@@ -25,3 +25,4 @@
 .econ-btn { padding: 7px 14px; border-radius: 8px; border: 1px solid rgba(130, 100, 138, .55); background: rgba(84, 62, 90, .7); color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
 .econ-btn:hover { background: rgba(112, 86, 118, .85); }
 .econ-btn.danger { margin-left: auto; color: #ffb0a8; }
+.econ-keys { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 8px 14px 4px; color: rgba(255, 255, 255, .7); }

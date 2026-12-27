@@ -6,6 +6,8 @@ import { REWARDS } from '../data/rewardSettings';
 import { gainXp } from './progression';
 import { grantTimedMask } from './shop';
 import { dayKey, useCoopToken } from './tokens';
+import type { ChestId } from '../data/chestSettings';
+import { rollKey } from './chests';
 import { COOP_TROPHY_HOURS, coopNode } from '../data/coop';
 
 export interface Payout {
@@ -31,6 +33,8 @@ export interface Payout {
   repeat: boolean;
   /** co-op exclusive mask won for good */
   exclusive?: string | null;
+  /** a chest key that dropped */
+  key: ChestId | null;
   /** the player gave up */
   forfeit?: boolean;
   /** which rule decided the payout */
@@ -106,14 +110,14 @@ function baseReward(b: Battle, win: boolean, repeat: boolean): Reward {
   return win ? r : { coins: Math.round(r.coins * k), xp: Math.round(r.xp * k), gems: 0, materials: {} };
 }
 
-export function settleBattle(p: Profile, b: Battle, now = Date.now()): Payout {
+export function settleBattle(p: Profile, b: Battle, now = Date.now(), rnd = Math.random): Payout {
   const win = b.result === 'win', node = nodeOf(b), coop = !!b.setup.coop && !!b.setup.bossId;
   const repeat = !!node && bossWonToday(p, node.id, now);
   const r = baseReward(b, win, repeat);
   const out: Payout = {
     win, coins: r.coins, baseCoins: r.coins, performanceCoins: 0, streakCoins: 0, uncutCoins: r.coins, gems: r.gems, xp: r.xp,
     reason: win && repeat ? 'boss repeat' : 'normal', forfeit: !win && b.forfeited, repeat,
-    materials: win ? { ...b.loot } : {}, mask: null, maskHours: b.setup.coop ? COOP_TROPHY_HOURS : 24, levelsGained: 0, firstClear: false,
+    materials: win ? { ...b.loot } : {}, mask: null, maskHours: b.setup.coop ? COOP_TROPHY_HOURS : 24, levelsGained: 0, firstClear: false, key: null,
   };
   // co-op wins pay guaranteed rare materials on top of what the crates gave
   for (const [m, n] of Object.entries(r.materials)) out.materials[m] = (out.materials[m] ?? 0) + n;
@@ -134,6 +138,11 @@ export function settleBattle(p: Profile, b: Battle, now = Date.now()): Payout {
       out.coins += out.performanceCoins + out.streakCoins;
       p.streak.wins++;
     }
+  }
+  if (win) {
+    const { difficulty } = b.setup, bossNo = BOSS_NODES.findIndex((n) => n.id === node?.id) + 1;
+    out.key = rollKey(p, coop ? { coop: true } : node ? { bossNo, repeat } : { bots: difficulty }, rnd);
+    if (out.key) p.keys[out.key]++;
   }
   p.coins += out.coins;
   p.gems += out.gems;

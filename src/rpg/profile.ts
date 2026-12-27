@@ -5,6 +5,7 @@ import { isRaceId } from '../data/races';
 import { ACHIEVEMENTS } from '../data/achievements';
 import { DEFAULT_KEYS, sanitizeKeys } from '../data/keybinds';
 import { freshTokens } from './tokens';
+import { CHEST_IDS } from '../data/chestSettings';
 import { AFFIXES, affixSlots, MAX_TIER } from './forge';
 
 export const SAVE_KEY = 'boomburrow.save';
@@ -30,6 +31,8 @@ export function newProfile(): Profile {
     stats: { wins: 0, losses: 0, shots: 0, kills: 0, bossKills: 0, damage: 0, crates: 0, ropes: 0, crafted: 0, flawless: 0, bigHits: 0, barrelKills: 0 },
     tokens: freshTokens(Date.now()),
     streak: { wins: 0 },
+    keys: { common: 0, rare: 0, epic: 0, boss: 0, coop: 0 },
+    specials: {},
   };
 }
 
@@ -110,6 +113,8 @@ export function sanitize(s: AnyObj, now = Date.now()): Profile {
     }
   }
   for (const id of ['bazooka', 'wrench', 'grapple']) if (!inv[id]) inv[id] = { itemId: id };
+  const specials: Profile['specials'] = {};
+  for (const [id, n] of Object.entries((s.specials ?? {}) as AnyObj)) if (getItem(id)?.weapon && num(n, 0) >= 1) specials[id] = Math.floor(num(n, 0));
   const owned = (id: unknown): string | null => (typeof id === 'string' && inv[id] && !inv[id].replacedBy ? id : null);
   const maskOk = (id: string | null) => (id && getItem(id)?.category === 'mask' ? id : null);
   const artOk = (id: string | null) => (id && getItem(id)?.category === 'artifact' ? id : null);
@@ -133,7 +138,7 @@ export function sanitize(s: AnyObj, now = Date.now()): Profile {
     loadout: {
       mask: maskOk(owned(s.loadout?.mask)),
       artifact: artOk(owned(s.loadout?.artifact)),
-      quickBar: (Array.isArray(s.loadout?.quickBar) ? s.loadout.quickBar : d.loadout.quickBar).filter((id: unknown) => typeof id === 'string' && !!inv[id as string] && !inv[id as string].replacedBy && getItem(id as string)?.category === 'weapon').slice(0, 7), // QUICKBAR_MAX (rpg/shop.ts)
+      quickBar: (Array.isArray(s.loadout?.quickBar) ? s.loadout.quickBar : d.loadout.quickBar).filter((id: unknown) => typeof id === 'string' && ((!!inv[id] && !inv[id].replacedBy) || !!specials[id] || !!getItem(id)?.special) && getItem(id as string)?.category === 'weapon').slice(0, 7), // QUICKBAR_MAX (rpg/shop.ts)
     },
     progress,
     settings: { sound: s.settings?.sound !== false, debug: !!s.settings?.debug, keys: sanitizeKeys(s.settings?.keys), ...(s.settings?.allBosses ? { allBosses: true } : {}), ...(Array.isArray(s.settings?.hints) ? { hints: s.settings.hints.filter((id: unknown) => typeof id === 'string') } : {}) },
@@ -144,19 +149,23 @@ export function sanitize(s: AnyObj, now = Date.now()): Profile {
     streak: { wins: Math.max(0, Math.floor(num(s.streak?.wins, 0))) },
     bossDay: { day: typeof s.bossDay?.day === 'string' ? s.bossDay.day : '', won: Array.isArray(s.bossDay?.won) ? s.bossDay.won.filter((id: unknown) => typeof id === 'string') : [] },
     lossGuard: { shortRun: Math.max(0, Math.floor(num(s.lossGuard?.shortRun, 0))), day: typeof s.lossGuard?.day === 'string' ? s.lossGuard.day : '', paid: Math.max(0, Math.floor(num(s.lossGuard?.paid, 0))) },
+    keys: Object.fromEntries(CHEST_IDS.map((id) => [id, Math.max(0, Math.floor(num(s.keys?.[id], 0)))])) as Profile['keys'],
+    specials,
+    ...(s.chestIslandSeen ? { chestIslandSeen: true } : {}),
     ...(s.pendingLevelUp && typeof s.pendingLevelUp === 'object' ? { pendingLevelUp: {
       from: num(s.pendingLevelUp.from, 1), to: num(s.pendingLevelUp.to, 1), statPoints: num(s.pendingLevelUp.statPoints, 0),
       hp: num(s.pendingLevelUp.hp, 0), coins: num(s.pendingLevelUp.coins, 0), gems: num(s.pendingLevelUp.gems, 0) } } : {}),
   };
 }
 
-/** Remove expired trophy masks in place. Returns true if anything changed. */
+/** Remove expired masks and artifacts (boss trophies, chest exclusives) in place. Returns true if anything changed. */
 export function purgeExpired(p: Profile, now = Date.now()): boolean {
   let changed = false;
   for (const [id, o] of Object.entries(p.inventory)) {
     if (o.expiresAt !== undefined && o.expiresAt <= now) {
       delete p.inventory[id];
       if (p.loadout.mask === id) p.loadout.mask = null;
+      if (p.loadout.artifact === id) p.loadout.artifact = null;
       changed = true;
     }
   }

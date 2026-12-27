@@ -9,6 +9,7 @@ import { h, clear, modal, toast } from './dom';
 import { damageText, statBlockEl } from './widgets';
 import { iconURL } from '../render/icons';
 import { synth } from '../audio/synth';
+import { takeSpecials } from '../rpg/chests';
 import { settleBattle, type Payout } from '../rpg/rewards';
 import { matchResult } from '../rpg/matchResult';
 import { saveProfile } from '../rpg/profile';
@@ -22,14 +23,14 @@ import type { Character, WeaponSpec } from '../data/types';
 import { PHYS } from '../physics/constants';
 import { ROPE, resetRope } from '../physics/ropeSettings';
 import { resetJump } from '../physics/jumpSettings';
-import { backflipPanel, barrelPanel, meteorPanel, ropePanel } from './ropePractice';
+import { backflipPanel, barrelPanel, meteorPanel, ropePanel, specialPanel } from './ropePractice';
 import { resetBarrel } from '../physics/barrelSettings';
 import { METEOR, resetMeteor } from '../physics/meteorSettings';
 import { lastImpact } from '../game/meteorShower';
 import { targetKind, type Dir } from '../game/targeting';
 import { Targeting } from './targeting';
 import { barrelSpot } from '../game/oilBarrels';
-import { openArsenal } from './arsenal';
+import { ammoText, openArsenal, specialTag } from './arsenal';
 import { BattleHud, hudIcon } from './battleHud';
 import { matchStart } from '../stats/econ';
 import { beforeSettle, logMatch } from '../stats/econHooks';
@@ -117,6 +118,7 @@ export class BattleView {
     if (!setup.practice) matchStart();
     if (setup.practice === 'barrels') this.ui.append(barrelPanel(this.battle, () => this.onExit(null, true), () => this.onExit(null, false)));
     else if (setup.practice === 'meteors') this.ui.append(meteorPanel(this.battle, () => this.onExit(null, true), () => this.onExit(null, false)));
+    else if (setup.practice === 'specials') this.ui.append(specialPanel(this.battle, () => this.onExit(null, true), () => this.onExit(null, false)));
     else if (setup.practice === 'backflip') this.ui.append(backflipPanel(this.battle, () => this.onExit(null, true), () => this.onExit(null, false)));
     else if (setup.practice) this.ui.append(ropePanel(() => this.onExit(null, true), () => this.onExit(null, false)));
     // click a character to see its stats and item bonuses; any other click closes the card
@@ -157,6 +159,13 @@ export class BattleView {
     this.card.style.top = `${Math.min(window.innerHeight - 260, Math.max(10, e.clientY - 40))}px`;
     this.ui.append(this.card);
     setTimeout(() => document.addEventListener('mousedown', this.outside, true));
+  }
+
+  private specialsTaken: Record<string, number> = {};
+  /** Single-use weapons are gone the moment they are fired, even if the page is closed mid-fight. */
+  private takeFired(): void {
+    if (this.battle.setup.practice) return;
+    if (takeSpecials(this.profile, this.battle.weaponUses[this.battle.localHeroId] ?? {}, this.specialsTaken)) saveProfile(this.profile);
   }
 
   private disposed = false;
@@ -293,7 +302,7 @@ export class BattleView {
         if (hook && inp.mousePressed && !this.shootsFromRope()) pr.pressed.push('fire');
         for (let i = 1; i <= 8; i++) if (inp.hit(`Digit${i}`)) {
           pr.pressed.push(`Digit${i}`);
-          const id = c.quickBar[i - 1]; if (id && !(c.ammo[id] === -1 || c.ammo[id] > 0)) toast('No ammo for that weapon', 'bad');
+          const id = c.quickBar[i - 1]; if (id && !b.canUse(c, id)) toast(this.whyNot(c, id), 'bad');
         }
       }
     } else if (!blocked) {
@@ -373,10 +382,14 @@ export class BattleView {
 
   /** Esc while targeting: back to the weapon from before, nothing is used up. */
   private cancelTargeting(): void {
-    const c = this.battle.current()!, usable = (id: string) => (c.ammo[id] === -1 || (c.ammo[id] ?? 0) > 0) && !targetKind(getItem(id)?.weapon);
+    const c = this.battle.current()!, usable = (id: string) => this.battle.canUse(c, id) && !targetKind(getItem(id)?.weapon);
     const id = usable(this.beforeTarget) ? this.beforeTarget : c.quickBar.find(usable) ?? 'bazooka';
     this.cmd({ t: 'cmd', cmd: 'select', id });
     this.targeting.stop();
+  }
+
+  private whyNot(c: Character, id: string): string {
+    return c.ammo[id] && getItem(id)?.special && this.battle.specialsThisTurn > 0 ? 'Only one special weapon a turn' : 'No ammo for that weapon';
   }
 
   /** Turn controls for the active hero, from the keyboard or from the friend. */
@@ -385,7 +398,7 @@ export class BattleView {
     if (inp.hit(...k('jump'))) b.jump(false);
     if (inp.hit(...k('backflip'))) b.jump(true);
     if (!local && inp.hit(...k('skip'))) b.skipTurn();
-    for (let i = 1; i <= 8; i++) if (inp.hit(`Digit${i}`)) { const id = c.quickBar[i - 1]; if (id && !b.selectWeapon(id) && local) toast('No ammo for that weapon', 'bad'); }
+    for (let i = 1; i <= 8; i++) if (inp.hit(`Digit${i}`)) { const id = c.quickBar[i - 1]; if (id && !b.selectWeapon(id) && local) toast(this.whyNot(c, id), 'bad'); }
 
     const spec = getItem(c.weaponId)?.weapon;
     // keyboard fires; the mouse is for the camera, the hook, and the weapons that click a spot (ui/targeting.ts).
@@ -508,6 +521,7 @@ export class BattleView {
     const b = this.battle;
     for (const s of b.sounds) synth.play(s);
     b.sounds.length = 0;
+    this.takeFired();
     if (b.phase === 'over' && !this.settled) {
       this.settled = true;
       setTimeout(() => this.results(), 1200);
@@ -565,7 +579,7 @@ export class BattleView {
     const c = b.localHero();
     if (!c) return;
     const can = b.canAim() && b.isLocalTurn();
-    const sig = `${c.weaponId}|${c.quickBar.map((id) => c.ammo[id]).join(',')}|${can}`;
+    const sig = `${c.weaponId}|${c.quickBar.map((id) => `${c.ammo[id]}${b.canUse(c, id)}`).join(',')}|${can}`;
     if (sig === this.dockSig) return;
     this.dockSig = sig;
     clear(this.dock);
@@ -573,13 +587,13 @@ export class BattleView {
       const it = getItem(id);
       if (!it) return;
       const ammo = c.ammo[id] ?? 0;
-      const empty = ammo !== -1 && ammo <= 0;
+      const empty = !b.canUse(c, id);
       this.dock.append(h('button', {
         class: `slot ${c.weaponId === id ? 'sel' : ''} ${empty ? 'empty' : ''}`,
         title: `${it.name}: ${it.description}\nDamage: ${damageText(it)}`,
         disabled: !can || empty,
         onclick: (e: Event) => { (e.currentTarget as HTMLElement).blur(); this.cmd({ t: 'cmd', cmd: 'select', id }); },
-      }, h('img', { src: iconURL(it, 96), alt: '' }), h('span', { class: 'key' }, String(i + 1)), h('span', { class: 'ammo' }, ammo === -1 ? '∞' : String(ammo))));
+      }, h('img', { src: iconURL(it, 96), alt: '' }), h('span', { class: 'key' }, String(i + 1)), specialTag(it), h('span', { class: 'ammo' }, ammoText(it, ammo))));
     });
     this.dock.append(h('button', { class: 'slot arsenal-btn', title: 'Full arsenal (Q)', disabled: !can, onclick: (e: Event) => { (e.currentTarget as HTMLElement).blur(); this.arsenal(); } }, hudIcon('grid', 26), h('span', { class: 'key' }, 'Q')));
   }
@@ -590,7 +604,7 @@ export class BattleView {
     const ammo: Record<string, number | undefined> = {};
     for (const it of ITEMS) if (isWeapon(it)) ammo[it.id] = c.ammo[it.id];
     this.openModal = openArsenal(this.ui, {
-      ammo, selected: c.weaponId, toggleKeys: this.k('arsenal'),
+      ammo, selected: c.weaponId, usable: (id) => b.canUse(c, id), toggleKeys: this.k('arsenal'),
       onPick: (id) => this.cmd({ t: 'cmd', cmd: 'select', id }),
       onClose: () => { this.openModal = null; },
     });
@@ -628,6 +642,7 @@ export class BattleView {
 
   private results(): void {
     if (this.disposed) return;
+    this.takeFired();
     const before = beforeSettle(this.profile);
     const payout = settleBattle(this.profile, this.battle);
     logMatch(this.profile, this.battle, payout, before);
@@ -654,6 +669,7 @@ export function controlsFor(keys: Partial<Record<Action, string>>): [string, str
     [`${k('up')} / ${k('down')}  or  ↑ ↓`, 'Aim angle up / down'],
     [`Hold ${k('fire')}, release`, 'Charge power and fire (rifles, shotguns, wrench fire instantly)'],
     ['Airstrike, Meteor Shower, Homing Missile', `Double-click the spot to hit. ${k('left')}/${k('right')}, the wheel or right-click changes the direction, the screen edge moves the camera, Esc cancels. Red = can't reach it`],
+    ['Special weapons', 'Magnet Bomb, Swap Ray and Titan Grenade come from chests. Each copy works once, and you can use one a turn'],
     ['Oil barrel', `${k('fire')} puts it down right in front of you. Free: you can still move and attack. Shoot it, burn it, or knock it with a wrench or hammer`],
     ['Grappling hook', `Aim with the mouse or ${k('up')}/${k('down')}, click or ${k('fire')} to shoot. Hanging: ${k('left')}/${k('right')} swing, ${k('up')}/${k('down')} shorten or lengthen the rope, click, ${k('fire')} or ${k('jump')} lets go`],
     ['Bombs from the rope', 'Hang on the rope, pick dynamite or a grenade, then fire to drop it'],

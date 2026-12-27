@@ -1,5 +1,6 @@
 /** Everything the victory and defeat screens show, worked out from the finished battle and its payout. */
 import type { Battle } from '../game/battle';
+import type { ChestId } from '../data/chestSettings';
 import type { Payout } from './rewards';
 
 export interface StarGoal { earned: boolean; label: string }
@@ -13,6 +14,8 @@ export interface MatchResult {
   /** a mask lent for some hours, and one that is kept */
   mask: { id: string; hours: number } | null;
   exclusive: string | null;
+  /** a chest key that dropped */
+  key: ChestId | null;
   /** where the coins came from; adds up to `coins` */
   breakdown: { label: string; coins: number }[];
   /** a line under the rewards, such as why a loss paid nothing */
@@ -59,7 +62,7 @@ const CUTS: Partial<Record<Payout['reason'], string>> = { 'too short': 'Too shor
 export function matchResult(b: Battle, pay: Payout): MatchResult {
   return {
     win: pay.win, coins: pay.coins, xp: pay.xp, stars: starGoals(b), gems: pay.gems, materials: pay.materials,
-    mask: pay.mask ? { id: pay.mask, hours: pay.maskHours } : null, exclusive: pay.exclusive ?? null,
+    mask: pay.mask ? { id: pay.mask, hours: pay.maskHours } : null, exclusive: pay.exclusive ?? null, key: pay.key,
     breakdown: breakdown(b, pay), note: REWARD_NOTES[pay.reason],
   };
 }

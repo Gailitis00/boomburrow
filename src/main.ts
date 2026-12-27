@@ -12,13 +12,15 @@ import './wardrobe.css';
 import './races.css';
 import './shop.css';
 import './arena.css';
+import './chestCave.css';
 import './results.css';
 import './turnPhone.css';
+import { CHESTS } from './data/chestSettings';
 import { loadProfile, purgeExpired, saveProfile } from './rpg/profile';
 import { freshTokens, spendBattleToken } from './rpg/tokens';
 import { showLevelUp } from './ui/levelUp';
 import type { Profile } from './data/types';
-import { BACKFLIP_TEST, BARREL_TEST, METEOR_TEST, ROPE_PRACTICE, type BattleSetup } from './game/battle';
+import { BACKFLIP_TEST, BARREL_TEST, METEOR_TEST, ROPE_PRACTICE, SPECIAL_TEST, type BattleSetup } from './game/battle';
 import { startLoop } from './core/loop';
 import { BattleView, type CoopLink } from './ui/battleView';
 import { renderHub } from './ui/hub';
@@ -40,7 +42,7 @@ let hubDirty = true;
 preloadSvgCritters();
 // hidden economy logger and its dev panel (Ctrl+Shift+E); turned off with ECON_ENABLED in stats/econ.ts
 econInit();
-installEconPanel();
+installEconPanel((id) => { profile.keys[id]++; saveProfile(profile); toast(`+1 ${CHESTS.chests[id].name} key`, 'ok'); window.dispatchEvent(new Event('chest-keys')); });
 preloadHeldWeapons();
 
 function resize() {
@@ -65,12 +67,12 @@ const MAP_TEST = import.meta.env.MODE === 'maps-test' || new URLSearchParams(loc
 
 function showHub() {
   if (MAP_TEST) { ui.className = 'hub'; showMapTest(ui, (mapId) => { profile.tokens = freshTokens(Date.now()); startBattle({ mode: 'arena', difficulty: 'easy', seed: (Math.random() * 1e9) | 0, bots: 1, mapId }); }); return; }
-  if (purgeExpired(profile)) { saveProfile(profile); toast('A boss trophy mask has expired.', 'info'); }
+  if (purgeExpired(profile)) { saveProfile(profile); toast('A mask or artifact you had for a limited time has expired.', 'info'); }
   clear(ui);
   hubDirty = true;
   ui.className = 'hub';
-  renderHub(ui, ctx);
-  if (profile.pendingLevelUp) showLevelUp(ctx);
+  const ready = renderHub(ui, ctx);
+  if (profile.pendingLevelUp) showLevelUp(ctx, ready); else ready();
 }
 
 function startBattle(setup: BattleSetup, net?: CoopLink) {
@@ -106,6 +108,8 @@ if (import.meta.env.MODE === 'barrel-test' || new URLSearchParams(location.searc
 if (import.meta.env.MODE === 'backflip-test' || new URLSearchParams(location.search).has('backflip')) startBattle(BACKFLIP_TEST);
 // `npm run build:meteor-test`: the same for the meteor test level
 if (import.meta.env.MODE === 'meteor-test' || new URLSearchParams(location.search).has('meteor')) startBattle(METEOR_TEST);
+// `npm run build:special-test`: the same for the chest weapon test level
+if (import.meta.env.MODE === 'special-test' || new URLSearchParams(location.search).has('specials')) startBattle(SPECIAL_TEST);
 mountTurnPhone();
 // the "turn your phone" notice covers the game, so the battle waits behind it (co-op keeps running: your friend is still playing)
 const waiting = () => heldUpright() && !battleIsCoop;

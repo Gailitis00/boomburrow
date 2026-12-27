@@ -27,6 +27,10 @@ export interface Projectile {
   art?: string;
   maxAge: number;
   resting: boolean;
+  /** times a grenade has hit the ground */
+  bounces?: number;
+  /** a Magnet Bomb that holds on to the ground: its fuse is burning */
+  stuck?: boolean;
   homingTargetId?: string;
   /** homing: fly to this spot instead of to a character */
   homeTo?: { x: number; y: number };
@@ -58,9 +62,9 @@ export function stepProjectile(p: Projectile, w: ProjectileWorld, dt: number): P
   p.age += dt;
   const k = p.spec.kind;
 
-  const fused = k === 'grenade' || k === 'dynamite';
+  const fused = k === 'grenade' || k === 'dynamite' || k === 'magnet';
   if (fused) {
-    p.fuse -= dt;
+    if (k !== 'magnet' || p.stuck) p.fuse -= dt;
     if (p.fuse <= 0) return { type: 'explode', x: p.x, y: p.y };
     if (p.resting) {
       if (!w.terrain.isSolid(p.x, p.y + 3)) p.resting = false; // ground blown away
@@ -110,7 +114,10 @@ export function stepProjectile(p: Projectile, w: ProjectileWorld, dt: number): P
       p.vy = (nb.vy - 2 * dot * nrm.y) * b;
       p.x = terrainHit.freeX + nrm.x;
       p.y = terrainHit.freeY + nrm.y;
-      if (Math.hypot(p.vx, p.vy) < 40) { p.vx = 0; p.vy = 0; p.resting = true; }
+      p.bounces = (p.bounces ?? 0) + 1;
+      // a magnet bounces once, then holds on to the next floor it touches (or to anything, in a narrow crack)
+      const holds = k === 'magnet' && ((p.bounces > 1 && nrm.y < -0.45) || p.bounces > 8);
+      if (holds || Math.hypot(p.vx, p.vy) < 40) { p.vx = 0; p.vy = 0; p.resting = true; if (k === 'magnet') p.stuck = true; }
       return null;
     }
     p.x = terrainHit.freeX; p.y = terrainHit.freeY;

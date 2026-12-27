@@ -1,6 +1,6 @@
 /** Builds battle-ready Character objects from the profile, bot presets and boss defs. */
 import type { BossDef, Character, CharacterStats, Difficulty, PassiveEffect, Profile } from '../data/types';
-import { getItem, isWeapon } from '../data/items';
+import { getItem, isWeapon, SPECIALS } from '../data/items';
 import { computeStats, equippedIds, owns, weaponUses } from '../rpg/progression';
 import { getRace, isRaceId } from '../data/races';
 import { affixPassives } from '../rpg/forge';
@@ -33,8 +33,11 @@ export function createHero(p: Profile): Character {
   c.artifact = p.loadout.artifact && owns(p, p.loadout.artifact) ? p.loadout.artifact : undefined;
   // per-battle uses: what the player bought (1..4 per limited weapon), unlimited stays unlimited
   for (const id of Object.keys(p.inventory)) { const it = getItem(id); if (isWeapon(it) && owns(p, id)) c.ammo[id] = weaponUses(p, id); }
+  // single-use weapons from chests come on top; BattleView takes the fired ones off the profile
+  for (const [id, n] of Object.entries(p.specials ?? {})) if (c.ammo[id] !== -1) c.ammo[id] = (c.ammo[id] ?? 0) + n;
+  for (const it of SPECIALS) c.ammo[it.id] ??= 0; // always on show, greyed out without any
   c.quickBar = p.loadout.quickBar.filter((id) => c.ammo[id] !== undefined);
-  c.weaponId = c.quickBar[0] ?? 'bazooka';
+  c.weaponId = c.quickBar.find((id) => c.ammo[id] !== 0) ?? 'bazooka';
   return c;
 }
 
