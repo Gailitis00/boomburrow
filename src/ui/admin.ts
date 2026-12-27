@@ -42,7 +42,6 @@ function adminTools(ctx: AppCtx): HTMLElement {
   const level = num('Level', p.level, 1, MAX_LEVEL);
   const tk = refreshTokens(p);
   const battleTk = num('Battle tokens', tk.battle, 0, 99);
-  const bossTk = num('Boss tokens', tk.boss, 0, 9);
   const coopTk = num('Co-op tokens', tk.coop ?? 0, 0, 9);
   const points = num('Stat points', p.statPoints, 0, 999);
   const spent = () => p.allocated.hp + p.allocated.armor + p.allocated.damage;
@@ -78,7 +77,7 @@ function adminTools(ctx: AppCtx): HTMLElement {
   const apply = () => {
     p.coins = coins.get(); p.gems = gems.get();
     if (level.get() !== p.level) { p.level = level.get(); p.xp = 0; }
-    p.tokens.battle = battleTk.get(); p.tokens.boss = bossTk.get(); p.tokens.coop = coopTk.get(); p.tokens.battleAt = Date.now();
+    p.tokens.battle = battleTk.get(); p.tokens.coop = coopTk.get(); p.tokens.battleAt = Date.now();
     p.statPoints = points.get();
     for (const m of mats) p.materials[m.it.id] = m.f.get();
     if (allBosses.checked) p.settings.allBosses = true; else delete p.settings.allBosses;
@@ -105,7 +104,7 @@ function adminTools(ctx: AppCtx): HTMLElement {
 
   return h('details', { class: 'admin' },
     h('summary', {}, 'Admin menu'),
-    h('div', { class: 'admin-fields' }, coins.row, gems.row, level.row, battleTk.row, bossTk.row, coopTk.row, points.row),
+    h('div', { class: 'admin-fields' }, coins.row, gems.row, level.row, battleTk.row, coopTk.row, points.row),
     h('div', { class: 'admin-unlocks' },
       h('label', { class: 'admin-check' }, allBosses, h('span', {}, 'Unlock all bosses (solo and co-op, any level)')),
       h('button', { class: 'btn small', onclick: () => {

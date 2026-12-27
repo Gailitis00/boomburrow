@@ -21,6 +21,7 @@ export interface MatchRec {
   result?: 'win' | 'loss' | 'forfeit';
   /** which reward rule decided the payout */
   rewardReason?: string;
+  /** total = base + performance + streak. `coinsOtherBonus` was the old first win of the day: 0 since then */
   coinsTotal: number; coinsBase: number; coinsPerformance: number; coinsStreakBonus: number; coinsOtherBonus: number;
   xp: number; rubies: number; materials: Record<string, number>;
   damageDealt: number; damageTaken: number; shots: number; knockouts: number; turns: number; winStreakBefore: number;

@@ -1,10 +1,11 @@
 /** Arena > Bosses: the treasure map on the war table (one difficulty per boss, each stronger than the last) and the wanted poster. */
+import { bossWonToday, REPEAT_NOTE, repeatReward } from '../rpg/rewards';
 import { BOSSES, BOSS_NODES, BOSSES_PER_PAGE } from '../data/bosses';
 import { getItem } from '../data/items';
 import type { BossAbilityKind, BossNode } from '../data/types';
 import { h } from './dom';
 import type { AppCtx } from './context';
-import { art, bossPortrait, fightButton, repeatReward, rewardRow, trophyBox, trophyTime } from './arenaParts';
+import { art, bossPortrait, fightButton, rewardRow, trophyBox, trophyTime } from './arenaParts';
 import { uiPic } from './workbenchParts';
 import { inkImage } from '../render/inkPortrait';
 import { synth } from '../audio/synth';
@@ -101,7 +102,7 @@ export function renderBosses(host: HTMLElement, ctx: AppCtx, close: () => void):
   };
 
   const drawPoster = () => {
-    const p = ctx.profile, def = BOSSES[sel.bossId], again = beaten(sel) > 0, mask = getItem(def.maskId)!;
+    const p = ctx.profile, def = BOSSES[sel.bossId], again = bossWonToday(p, sel.id), mask = getItem(def.maskId)!;
     const before = BOSS_NODES.find((x) => x.id === sel.requires);
     poster.classList.toggle('dense', def.abilities.length > 3);
     poster.replaceChildren(
@@ -113,7 +114,7 @@ export function renderBosses(host: HTMLElement, ctx: AppCtx, close: () => void):
         h('li', { class: 'wide' }, `Weapons: ${def.weapons.map((w) => getItem(w)?.name).join(', ')}`)),
       h('h4', {}, 'Victory reward'),
       rewardRow(again ? repeatReward(sel.reward) : sel.reward),
-      again ? h('small', { class: 'ar-again' }, 'Already beaten: half coins and XP, no gems. The mask is the same.') : '',
+      again ? h('small', { class: 'ar-again' }, REPEAT_NOTE) : '',
       trophyBox(mask, `Trophy: ${mask.name}`, mask.passiveEffect?.text ?? mask.description, trophyTime(p, def.maskId)),
       nodeUnlocked(p, sel)
         ? fightButton(ctx, 'boss', () => { close(); ctx.startBattle({ mode: 'boss', bossId: sel.bossId, nodeId: sel.id, difficulty: 'medium', seed: (Math.random() * 1e9) | 0 }); })

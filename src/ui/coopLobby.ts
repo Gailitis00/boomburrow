@@ -11,7 +11,8 @@ import type { Profile } from '../data/types';
 import { CoopSession, netError, normCode, type NetMsg } from '../net/coop';
 import { portraitURL } from '../render/critters';
 import { fightBlock } from '../rpg/tokens';
-import { art, bossPortrait, repeatReward, rewardRow, trophyBox, whyNote } from './arenaParts';
+import { bossWonToday, REPEAT_NOTE, repeatReward } from '../rpg/rewards';
+import { art, bossPortrait, rewardRow, trophyBox, whyNote } from './arenaParts';
 import { fitPoster } from './bossMap';
 import type { AppCtx } from './context';
 import { clear, h, toast } from './dom';
@@ -171,7 +172,7 @@ function drawHost(root: HTMLElement, ctx: AppCtx, close: () => void): void {
   root.append(
     ...roomBoard(l, 'Room code', playerCard(p, 'You (host)'), l.friend ? playerCard(l.friend, 'Friend') : waiting('Send the code to your friend'), 'CLOSE ROOM'),
     art('ar-bosses-art', bossBoardUrl), list,
-    coopPoster(sel, (p.progress[sel.id] ?? 0) > 0, h('div', { class: 'ar-fight' }, start,
+    coopPoster(sel, bossWonToday(p, sel.id), h('div', { class: 'ar-fight' }, start,
       why ? whyNote(why, 'coop') : h('div', { class: 'ar-cost' }, l.friend ? 'Costs 1 battle token each. A win uses the co-op token for today.' : 'Waiting for your friend to join.'))));
   fitPosterIn(root);
 }
@@ -193,15 +194,15 @@ function fitPosterIn(root: HTMLElement): void {
   if (el) fitPoster(el);
 }
 
-function coopPoster(n: CoopNode, beaten: boolean, action: HTMLElement | string): HTMLElement {
+function coopPoster(n: CoopNode, beatenToday: boolean, action: HTMLElement | string): HTMLElement {
   const def = BOSSES[n.bossId], mask = getItem(def.maskId)!;
   const ex = n.exclusive ? getItem(n.exclusive) : null;
   return h('div', { class: 'ar-poster' },
     h('h2', {}, 'WANTED'),
     h('div', { class: 'ar-who' }, h('div', { class: 'ar-photo' }, bossPortrait(def, '', 420)),
       h('div', {}, h('h3', {}, def.name), h('em', {}, def.title), h('small', {}, `${Math.round((def.baseHp + (mask.stats.hp ?? 0)) * COOP_BOSS.hp)} HP`), h('small', {}, `+${COOP_BOSS.armor} armor · level ${n.requiredLevel}+`))),
-    h('h4', {}, 'Victory reward (each player)'), rewardRow(beaten ? repeatReward(n.reward) : n.reward),
-    beaten ? h('small', { class: 'ar-again' }, 'Already beaten: half rewards, no gems. The mask is the same.') : '',
+    h('h4', {}, 'Victory reward (each player)'), rewardRow(beatenToday ? repeatReward(n.reward) : n.reward),
+    beatenToday ? h('small', { class: 'ar-again' }, REPEAT_NOTE) : '',
     trophyBox(mask, `Trophy: ${mask.name}`, mask.passiveEffect?.text ?? mask.description, `Yours for ${COOP_TROPHY_HOURS}h`),
     ex ? trophyBox(ex, `First clear: ${ex.name}`, ex.passiveEffect?.text ?? '', 'Co-op exclusive, yours for good') : '',
     action);

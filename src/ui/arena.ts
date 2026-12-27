@@ -4,17 +4,17 @@
  * and in HTML the header, tokens, tab signs, texts and buttons. Bots are here; Bosses are in bossMap.ts, Co-op in coopLobby.ts.
  */
 import { arenaReward } from '../data/bosses';
+import { REWARDS } from '../data/rewardSettings';
 import { h } from './dom';
 import type { AppCtx } from './context';
 import { portraitURL } from '../render/critters';
-import { BATTLE_TOKENS_MAX, BOSS_TOKENS_PER_DAY, fightBlock, mmss, nextTokenIn, refreshTokens, type FightMode } from '../rpg/tokens';
+import { BATTLE_TOKENS_MAX, fightBlock, mmss, nextTokenIn, refreshTokens, type FightMode } from '../rpg/tokens';
 import { art, fightButton, rewardRow } from './arenaParts';
 import { renderBosses } from './bossMap';
 import { leaveLobby, renderCoop } from './coopLobby';
 import { synth } from '../audio/synth';
 import castleUrl from '../assets/arena/castle.svg?url';
 import roomUrl from '../assets/arena/room.svg?url';
-import bossTokenUrl from '../assets/arena/token-boss.svg?url';
 import battleTokenUrl from '../assets/arena/token-battle.svg?url';
 import coopTokenUrl from '../assets/arena/token-coop.svg?url';
 import passageLeft from '../assets/arena/gate-left-back.svg?url';
@@ -71,7 +71,6 @@ export function openArena(ctx: AppCtx, start: ArenaTab = 'bots'): void {
     const counter = (src: string, name: string, n: number, title: string) =>
       h('div', { class: n ? '' : 'empty', title: `${name} tokens. ${title}`, 'aria-label': `${name} tokens: ${n}` }, art('', src), h('small', {}, name), h('b', {}, String(n)));
     tokens.replaceChildren(
-      counter(bossTokenUrl, 'Boss', t.boss, `One boss win a day (${BOSS_TOKENS_PER_DAY} new token every day). Losing a boss fight does not use it.`),
       counter(battleTokenUrl, 'Battle', t.battle, `Every fight costs 1. One comes back every 15 minutes, up to ${BATTLE_TOKENS_MAX}.${next ? ` Next one in ${mmss(next)}.` : ''}`),
       counter(coopTokenUrl, 'Co-op', t.coop ?? 0, 'One co-op boss win a day. Losing does not use it.'));
   };
@@ -124,7 +123,7 @@ function renderBots(host: HTMLElement, ctx: AppCtx, close: () => void): void {
     const [lo, hi] = BOT_COUNTS[g.id], action = h('div', { class: 'ar-action' });
     const el = h('section', { class: `ar-gate ${g.id}`, 'data-gate': g.id },
       art('ar-passage', g.passage), h('div', { class: 'ar-bars' }, art('', portcullisUrl)), art('ar-arch', archUrl),
-      h('div', { class: 'ar-win' }, h('b', {}, 'WIN'), rewardRow(arenaReward(g.id, lo)), lo === hi ? '' : h('small', {}, `with ${lo} bot${lo > 1 ? 's' : ''}, more with ${hi}`)),
+      h('div', { class: 'ar-win' }, h('b', {}, 'WIN'), rewardRow(arenaReward(g.id)), h('small', {}, `bonus coins up to +${Math.round((REWARDS.performance.max + REWARDS.streak.max) * 100)}%`)),
       art('ar-cloth', g.cloth), h('h2', {}, g.name),
       art('ar-shield', g.shield), h('div', { class: 'ar-bot' }, art('', portraitURL({ body: g.body, belly: '#ffffff', species: 'burrower', size: 15, mask: g.mask }, 280))),
       art('ar-sign-art', signUrl),

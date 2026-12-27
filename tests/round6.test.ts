@@ -1,3 +1,4 @@
+import { settleBattle } from '../src/rpg/rewards';
 import { describe, expect, it } from 'vitest';
 import { migrate, newProfile } from '../src/rpg/profile';
 import { Battle, burnResist, hammerDamage, poisonResist } from '../src/game/battle';
@@ -177,7 +178,7 @@ describe('round 8', () => {
 });
 
 describe('round 9', () => {
-  it('arena tokens: 10 battle tokens, 1 boss token a day, +1 battle token every 15 minutes', async () => {
+  it('arena tokens: 10 battle tokens, +1 battle token every 15 minutes', async () => {
     const T = await import('../src/rpg/tokens');
     const now = new Date(2026, 11, 21, 10, 0, 0).getTime();
     const p = newProfile(); p.tokens = T.freshTokens(now);
@@ -186,14 +187,16 @@ describe('round 9', () => {
     expect(T.refreshTokens(p, now + 14 * 60_000).battle).toBe(0);
     expect(T.refreshTokens(p, now + 15 * 60_000).battle).toBe(1);
     expect(T.refreshTokens(p, now + 46 * 60_000).battle).toBe(3);
-    // boss: one win a day; losing doesn't use it
-    T.useBossToken(p, now + 46 * 60_000);
-    expect(T.fightBlock(p, 'boss', now + 46 * 60_000)).toContain('boss');
+    // solo bosses can be beaten again and again; co-op bosses once a day
+    const boss = new Battle({ mode: 'boss', seed: 1, difficulty: 'medium', bossId: 'scientist', nodeId: 'n_scientist' }, p); boss.result = 'win';
+    for (const coins of [290, 73, 73]) { expect(T.fightBlock(p, 'boss', now + 46 * 60_000)).toBeNull(); expect(settleBattle(p, boss, now + 46 * 60_000).coins).toBe(coins); }
+    T.useCoopToken(p, now + 46 * 60_000);
+    expect(T.fightBlock(p, 'coop', now + 46 * 60_000)).toContain('co-op boss');
     expect(T.fightBlock(p, 'arena', now + 46 * 60_000)).toBeNull();
     // next day: refilled
     const tomorrow = new Date(2026, 11, 22, 9, 0, 0).getTime();
     const t = T.refreshTokens(p, tomorrow);
-    expect(t.boss).toBe(1); expect(t.battle).toBe(10);
+    expect(t.coop).toBe(1); expect(t.battle).toBe(10);
   });
   it('new prices, Bubble Shield once per battle, Vampire Fang 8%, Thorn Idol 10%', () => {
     const c = (id: string) => getItem(id)!.cost.coins;

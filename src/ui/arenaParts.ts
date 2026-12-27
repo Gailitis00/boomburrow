@@ -7,7 +7,6 @@ import { portraitURL } from '../render/critters';
 import { iconURL, maskURL } from '../render/icons';
 import { getItem } from '../data/items';
 import { fightBlock, type FightMode } from '../rpg/tokens';
-import { REPEAT_FACTOR } from '../rpg/rewards';
 import starUrl from '../assets/races/icons/star.svg?url';
 import mannequinUrl from '../assets/wardrobe/mannequin.svg?url';
 
@@ -15,13 +14,6 @@ export const art = (cls: string, src: string): HTMLImageElement => h('img', { cl
 
 export const bossPortrait = (def: BossDef, cls: string, px = 280): HTMLImageElement =>
   art(cls, portraitURL({ body: def.body, belly: def.belly, species: def.species, size: 22, mask: def.maskId }, px));
-
-/** What a boss you already beat pays: half the coins and XP, no gems. */
-export function repeatReward(r: Reward): Reward {
-  const m: Record<string, number> = {};
-  for (const [k, n] of Object.entries(r.materials)) { const x = Math.floor(n * REPEAT_FACTOR); if (x) m[k] = x; }
-  return { ...r, coins: Math.round(r.coins * REPEAT_FACTOR), xp: Math.round(r.xp * REPEAT_FACTOR), gems: 0, materials: m };
-}
 
 export function rewardRow(r: Reward): HTMLElement {
   return h('div', { class: 'ar-reward' },
@@ -53,5 +45,5 @@ export function fightButton(ctx: AppCtx, mode: 'arena' | 'boss', go: () => void)
   const why = fightBlock(ctx.profile, mode);
   return h('div', { class: 'ar-fight' },
     h('button', { class: 'ar-btn red', disabled: !!why, onclick: () => { if (!fightBlock(ctx.profile, mode)) go(); } }, 'FIGHT'),
-    why ? whyNote(why, mode) : h('div', { class: 'ar-cost' }, mode === 'boss' ? 'Costs 1 battle token. A win uses your boss token for today.' : 'Costs 1 battle token.'));
+    why ? whyNote(why, mode) : h('div', { class: 'ar-cost' }, 'Costs 1 battle token.'));
 }

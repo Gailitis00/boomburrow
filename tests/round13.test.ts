@@ -17,7 +17,7 @@ describe('round 13', () => {
     for (const def of Object.values(BOSSES)) for (const a of def.abilities) expect(['reflect', 'quake', 'totem', 'silence']).not.toContain(a.kind);
   });
 
-  it('a boss beaten before pays half coins and XP and no gems; the mask is the same', () => {
+  it('a boss beaten again the same day pays a quarter; the mask is the same, and the next day pays in full', () => {
     const { b } = fight('scientist');
     const p = newProfile();
     b.result = 'win';
@@ -25,10 +25,12 @@ describe('round 13', () => {
     expect(first.gems).toBeGreaterThan(0);
     const again = settleBattle(p, b);
     expect(again.repeat).toBe(true);
+    expect(again.reason).toBe('boss repeat');
     expect(again.gems).toBe(0);
-    expect(again.xp).toBe(Math.round(first.xp * 0.5));
-    expect(again.baseCoins).toBe(Math.round(first.baseCoins * 0.5));
+    expect(again.xp).toBe(Math.round(first.xp * 0.25));
+    expect(again.baseCoins).toBe(Math.round(first.baseCoins * 0.25));
     expect(again.mask).toBe(first.mask);
+    expect(settleBattle(p, b, Date.now() + 86_400_000).coins).toBe(first.coins);
   });
 
   it('Old Moss: a one-hit totem every 2nd boss turn wards it to 35% damage, and it survives one fall into the water', () => {

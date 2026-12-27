@@ -67,8 +67,8 @@ describe('online co-op', () => {
     expect(third.exclusive).toBeTruthy();
     const r = settleBattle(host, b);
     const node = COOP_NODES[0];
-    expect(node.reward.coins).toBe(750);
-    expect(r.coins).toBeGreaterThanOrEqual(750);
+    expect(node.reward.coins).toBe(725);
+    expect(r.coins).toBe(725);
     expect(Object.keys(r.materials).length).toBeGreaterThan(0);
     expect(host.progress['coop:scientist']).toBe(1);
     expect(host.progress.n_scientist).toBeUndefined(); // the solo chain is separate
