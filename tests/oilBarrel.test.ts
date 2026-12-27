@@ -210,7 +210,7 @@ describe('oil barrel: everywhere else', () => {
     expect(buy(p, 'oil_barrel').ok).toBe(true); expect(weaponUses(p, 'oil_barrel')).toBe(2);
     expect(buy(p, 'oil_barrel').ok).toBe(false);
     expect(unequip(p, 'oil_barrel').ok).toBe(true); expect(equip(p, 'oil_barrel').ok).toBe(true);
-    expect(ITEMS.filter((i) => i.category === 'weapon').length).toBeLessThanOrEqual(32); // the inventory cabinet has 32 places
+    expect(ITEMS.filter((i) => i.category === 'weapon').length).toBeLessThanOrEqual(36); // the inventory cabinet has room for 9 x 4
   });
   it('is saved and compared in co-op', () => {
     const make = () => new Battle({ mode: 'boss', seed: 5, difficulty: 'medium', bossId: 'scientist', coop: { guest: newProfile() } }, newProfile());

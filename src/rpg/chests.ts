@@ -102,7 +102,8 @@ export function takeSpecials(p: Profile, uses: Record<string, number>, taken: Re
     changed = true;
     if (p.specials[id] > 0) continue;
     delete p.specials[id];
-    if (!owns(p, id)) p.loadout.quickBar = p.loadout.quickBar.filter((q) => q !== id);
+    // a chest-only weapon keeps its place on the quick bar, greyed out, until the next one is won
+    if (!owns(p, id) && !getItem(id)?.special) p.loadout.quickBar = p.loadout.quickBar.filter((q) => q !== id);
   }
   return changed;
 }

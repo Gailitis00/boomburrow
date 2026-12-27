@@ -14,7 +14,7 @@ const LAYOUT: { sub: Sub; cols: number; order: string[] }[] = [
   { sub: 'close_range', cols: 2, order: ['wrench', 'shotgun', 'sawed_off', 'heavy_wrench', 'hammer', 'dragon_shotgun'] },
   {
     sub: 'special', cols: 4, order: ['grapple', 'grenade', 'bunker', 'drill', 'freeze_orb', 'dynamite', 'cluster_mortar', 'shock_orb',
-      'jetpack', 'bubble_shield', 'poison_grenade', 'toxic_cluster', 'frost_mortar', 'storm_orb', 'plague_mortar', 'medkit'],
+      'jetpack', 'bubble_shield', 'poison_grenade', 'toxic_cluster', 'frost_mortar', 'storm_orb', 'plague_mortar', 'medkit', 'magnet_bomb', 'swap_ray', 'titan_grenade'],
   },
   { sub: 'long_range', cols: 2, order: ['bazooka', 'hunting_rifle', 'molotov', 'sniper', 'railgun', 'plasma_bazooka', 'homing_missile', 'airstrike', 'meteor_shower'] },
 ];
@@ -30,6 +30,8 @@ export interface ArsenalOpts {
   /** uses left per weapon id: -1 unlimited, undefined not owned */
   ammo: Record<string, number | undefined>;
   selected: string | null;
+  /** can it be picked now? A second chest weapon in one turn can't, even with copies left */
+  usable: (id: string) => boolean;
   /** keys that also close the panel (the arsenal hotkey) */
   toggleKeys: string[];
   onPick: (id: string) => void;
@@ -38,7 +40,10 @@ export interface ArsenalOpts {
 
 interface Cell { it: Item; el: HTMLButtonElement; col: number; row: number; usable: boolean }
 
-const usesText = (ammo: number | undefined) => ammo === undefined ? '' : ammo === -1 ? '∞' : String(ammo);
+/** Uses left on a weapon's picture; copies of chest-only weapons are counted like "x4". */
+export const ammoText = (it: Item, ammo: number | undefined): string => ammo === undefined ? '' : ammo === -1 ? '∞' : it.special ? `x${ammo}` : String(ammo);
+/** The tag on single-use weapons. */
+export const specialTag = (it: Item): HTMLElement | '' => (it.special ? h('span', { class: 'special-tag' }, 'SPECIAL') : '');
 
 export function openArsenal(host: HTMLElement, o: ArsenalOpts): { close: () => void } {
   const cells: Cell[] = [];
@@ -53,11 +58,11 @@ export function openArsenal(host: HTMLElement, o: ArsenalOpts): { close: () => v
     if (!owned.length) continue;
     owned.forEach((it, i) => {
       const ammo = o.ammo[it.id];
-      const usable = ammo === -1 || (ammo ?? 0) > 0;
+      const usable = o.usable(it.id);
       const el = h('button', {
         class: `ars-cell${usable ? '' : ' off'}${o.selected === it.id ? ' sel' : ''}`,
         'aria-label': `${it.name}, ${describe(it, ammo)}`, tabindex: -1,
-      }, h('img', { src: iconURL(it, 96), alt: '', draggable: 'false' }), h('span', { class: 'ars-n' }, usesText(ammo))) as HTMLButtonElement;
+      }, h('img', { src: iconURL(it, 96), alt: '', draggable: 'false' }), specialTag(it), h('span', { class: 'ars-n' }, ammoText(it, ammo))) as HTMLButtonElement;
       const cell: Cell = { it, el, col: colBase + (i % lay.cols), row: Math.floor(i / lay.cols), usable };
       // the info window follows the mouse (not while the closed panel fades out); a tap on a phone just picks the weapon
       el.addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse' && !closed) { focus(cell, false); showTip(e, tip(cell)); } });
@@ -80,7 +85,9 @@ export function openArsenal(host: HTMLElement, o: ArsenalOpts): { close: () => v
   /** Same window as in the Workshop, but with the uses left in this battle. */
   function tip(c: Cell): HTMLElement {
     const ammo = o.ammo[c.it.id] ?? 0;
-    const uses = ammo === -1 ? 'You have unlimited uses per battle.'
+    const uses = ammo > 0 && !c.usable ? `You have ${ammo}, but you already used a special weapon this turn.`
+      : c.it.special ? (ammo ? `You have ${ammo}. Each one is gone after one use.` : 'You have none. Win them from chests.')
+      : ammo === -1 ? 'You have unlimited uses per battle.'
       : ammo > 0 ? `You have ${ammo} use${ammo === 1 ? '' : 's'} left in this battle.` : 'You have no uses left in this battle.';
     return itemTip(c.it, uses);
   }

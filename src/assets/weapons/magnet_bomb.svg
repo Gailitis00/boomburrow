@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" stroke-linejoin="round" stroke-linecap="round" data-weapon="magnet_bomb" data-tier="epic" data-pivot="88.0,193.7" data-angle="-35" data-tip="110,-30" data-size="0.43" data-thrown="1">
+<title>Magnet Bomb</title>
+<defs><radialGradient id="magnet_bomb-r0"><stop offset="0" stop-color="#5ab8ff" stop-opacity="0.75"/><stop offset=".45" stop-color="#5ab8ff" stop-opacity="0.34"/><stop offset="1" stop-color="#5ab8ff" stop-opacity="0"/></radialGradient><linearGradient id="magnet_bomb-g1" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#ff6a52"/><stop offset="0.50" stop-color="#d2323c"/><stop offset="1.00" stop-color="#94204a"/></linearGradient><clipPath id="magnet_bomb-c2"><path d="M104 -92L10 -92C-46 -92 -92 -52 -92 0C-92 52 -46 92 10 92L104 92L104 46L12 46C-20 46 -42 26 -42 0C-42 -26 -20 -46 12 -46L104 -46Z"/></clipPath><linearGradient id="magnet_bomb-g3" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#eef2fb"/><stop offset="0.50" stop-color="#a9b3cf"/><stop offset="1.00" stop-color="#6c6f9a"/></linearGradient><clipPath id="magnet_bomb-c4"><path d="M58 -96L106 -96C112 -96 114 -92 114 -87L114 -51C114 -46 112 -42 106 -42L58 -42Z"/></clipPath><linearGradient id="magnet_bomb-g5" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#eef2fb"/><stop offset="0.50" stop-color="#a9b3cf"/><stop offset="1.00" stop-color="#6c6f9a"/></linearGradient><linearGradient id="magnet_bomb-g6" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#eef2fb"/><stop offset="0.50" stop-color="#a9b3cf"/><stop offset="1.00" stop-color="#6c6f9a"/></linearGradient><clipPath id="magnet_bomb-c7"><path d="M58 42L106 42C112 42 114 46 114 51L114 87C114 92 112 96 106 96L58 96Z"/></clipPath><linearGradient id="magnet_bomb-g8" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#eef2fb"/><stop offset="0.50" stop-color="#a9b3cf"/><stop offset="1.00" stop-color="#6c6f9a"/></linearGradient><linearGradient id="magnet_bomb-g9" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#ffffff"/><stop offset="1.00" stop-color="#5ac8ff"/></linearGradient><linearGradient id="magnet_bomb-g10" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#8b8fae"/><stop offset="0.50" stop-color="#5a5a80"/><stop offset="1.00" stop-color="#3c3a60"/></linearGradient><clipPath id="magnet_bomb-c11"><path d="M-37 0A45 45 0 1 1 53 0A45 45 0 1 1 -37 0Z"/></clipPath><linearGradient id="magnet_bomb-g12" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#ffe27a"/><stop offset="0.50" stop-color="#f2a933"/><stop offset="1.00" stop-color="#c06a34"/></linearGradient><clipPath id="magnet_bomb-c13"><path d="M-11 0A23 23 0 1 1 35 0A23 23 0 1 1 -11 0Z"/></clipPath><radialGradient id="magnet_bomb-r14"><stop offset="0" stop-color="#5ac8ff" stop-opacity="0.9"/><stop offset=".45" stop-color="#5ac8ff" stop-opacity="0.41"/><stop offset="1" stop-color="#5ac8ff" stop-opacity="0"/></radialGradient><linearGradient id="magnet_bomb-g15" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#ffffff"/><stop offset="0.50" stop-color="#7ad8ff"/><stop offset="1.00" stop-color="#2f8ee8"/></linearGradient></defs>
+<g transform="translate(88.0 193.7) scale(0.9876) rotate(-35)">
+<g transform="translate(34 -26) rotate(0) scale(1)">
+<circle cx="30" cy="0" r="108" fill="url(#magnet_bomb-r0)"/>
+<path d="M104 -92L10 -92C-46 -92 -92 -52 -92 0C-92 52 -46 92 10 92L104 92L104 46L12 46C-20 46 -42 26 -42 0C-42 -26 -20 -46 12 -46L104 -46Z" fill="url(#magnet_bomb-g1)"/>
+<g clip-path="url(#magnet_bomb-c2)"><path d="M110 70L10 70C-34 70 -66 50 -78 14L-100 14L-100 100L110 100Z" fill="#74184a"/><path d="M110 -56L12 -56C-20 -56 -42 -40 -50 -10L-36 -10L-20 -40L110 -40Z" fill="#74184a"/><path d="M-74 -14C-70 -44 -44 -72 -8 -77" fill="none" stroke="#fff" stroke-width="10" opacity=".9"/><path d="M10 -78L34 -78" fill="none" stroke="#fff" stroke-width="10" opacity=".9"/></g>
+<path d="M104 -92L10 -92C-46 -92 -92 -52 -92 0C-92 52 -46 92 10 92L104 92L104 46L12 46C-20 46 -42 26 -42 0C-42 -26 -20 -46 12 -46L104 -46Z" fill="none" stroke="#2a1a2e" stroke-width="6.0"/>
+<path d="M58 -96L106 -96C112 -96 114 -92 114 -87L114 -51C114 -46 112 -42 106 -42L58 -42Z" fill="url(#magnet_bomb-g3)"/>
+<g clip-path="url(#magnet_bomb-c4)"><path d="M54 -63L120 -63L120 -35L54 -35Z" fill="#565483"/><path d="M70 -84L94 -84" fill="none" stroke="#fff" stroke-width="6" opacity=".9"/></g>
+<path d="M58 -96L106 -96C112 -96 114 -92 114 -87L114 -51C114 -46 112 -42 106 -42L58 -42Z" fill="none" stroke="#2a1a2e" stroke-width="6.0"/>
+<path d="M-32 -68A8 8 0 1 1 -16 -68A8 8 0 1 1 -32 -68Z" fill="url(#magnet_bomb-g5)"/>
+<path d="M-32 -68A8 8 0 1 1 -16 -68A8 8 0 1 1 -32 -68Z" fill="none" stroke="#2a1a2e" stroke-width="4.0"/>
+<circle cx="-26" cy="-70.8" r="2.4" fill="#fff"/>
+<path d="M58 42L106 42C112 42 114 46 114 51L114 87C114 92 112 96 106 96L58 96Z" fill="url(#magnet_bomb-g6)"/>
+<g clip-path="url(#magnet_bomb-c7)"><path d="M54 75L120 75L120 103L54 103Z" fill="#565483"/><path d="M70 54L94 54" fill="none" stroke="#fff" stroke-width="6" opacity=".9"/></g>
+<path d="M58 42L106 42C112 42 114 46 114 51L114 87C114 92 112 96 106 96L58 96Z" fill="none" stroke="#2a1a2e" stroke-width="6.0"/>
+<path d="M-36 68A8 8 0 1 1 -20 68A8 8 0 1 1 -36 68Z" fill="url(#magnet_bomb-g8)"/>
+<path d="M-36 68A8 8 0 1 1 -20 68A8 8 0 1 1 -36 68Z" fill="none" stroke="#2a1a2e" stroke-width="4.0"/>
+<circle cx="-30" cy="65.2" r="2.4" fill="#fff"/>
+<g id="magnet_bomb-arc" data-part="arc" data-pivot="88,0">
+<path d="M80 -40L98 -40L90 -14L108 -12L88 12L104 16L84 42L74 42L82 20L68 16L84 -8L68 -12Z" fill="url(#magnet_bomb-g9)"/>
+<path d="M80 -40L98 -40L90 -14L108 -12L88 12L104 16L84 42L74 42L82 20L68 16L84 -8L68 -12Z" fill="none" stroke="#2a1a2e" stroke-width="5.0"/>
+</g>
+<path d="M-37 0A45 45 0 1 1 53 0A45 45 0 1 1 -37 0Z" fill="url(#magnet_bomb-g10)"/>
+<g clip-path="url(#magnet_bomb-c11)"><path d="M35 -42.75C35.9 9 3.5 27.9 -37 18.9L-37 54L62 54L62 -45Z" fill="#322c52"/><path d="M-19.9 -6.75C-19 -20.25 -10 -27.9 1.25 -29.700000000000003" fill="none" stroke="#fff" stroke-width="6.300000000000001" opacity=".9"/></g>
+<path d="M-37 0A45 45 0 1 1 53 0A45 45 0 1 1 -37 0Z" fill="none" stroke="#2a1a2e" stroke-width="6.0"/>
+<path d="M-11 0A23 23 0 1 1 35 0A23 23 0 1 1 -11 0Z" fill="url(#magnet_bomb-g12)"/>
+<g clip-path="url(#magnet_bomb-c13)"><path d="M30 -26C32 6 10 20 -14 12L-14 30L40 30L40 -26Z" fill="#a04c3c"/></g>
+<path d="M-11 0A23 23 0 1 1 35 0A23 23 0 1 1 -11 0Z" fill="none" stroke="#2a1a2e" stroke-width="5.0"/>
+<g id="magnet_bomb-core" data-part="core" data-pivot="12,0">
+<circle cx="12" cy="0" r="34" fill="url(#magnet_bomb-r14)"/>
+<path d="M-2 0A14 14 0 1 1 26 0A14 14 0 1 1 -2 0Z" fill="url(#magnet_bomb-g15)"/>
+<path d="M-2 0A14 14 0 1 1 26 0A14 14 0 1 1 -2 0Z" fill="none" stroke="#2a1a2e" stroke-width="4.5"/>
+</g>
+</g>
+</g>
+</svg>

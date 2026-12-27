@@ -51,7 +51,7 @@ export function damageText(it: Item): string {
     case 'hammer': return '35% of the target\u2019s health (60 to 280) + buries them';
     case 'heal': return (w.amount ?? 0) <= 1 ? `No damage. Heals ${Math.round((w.amount ?? 0) * 100)}% of your missing health` : `No damage. Heals ${w.amount} HP`;
     case 'shield': return `No damage. Absorbs ${w.amount ?? 0} damage`;
-    case 'grapple': case 'jetpack': case 'bunker': case 'drill': return 'No damage';
+    case 'grapple': case 'jetpack': case 'bunker': case 'drill': case 'swap': return 'No damage';
     default: break;
   }
   if (w.kind === 'barrel') return `${BARREL.damage} + burning oil ${BARREL.burnDamage}/turn for ${BARREL.burnTurns} turns`;

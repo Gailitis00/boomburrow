@@ -29,4 +29,7 @@
 .ars-cell.off { cursor: default; }
 .ars-cell.off img { filter: grayscale(1); opacity: .3; }
 .ars-n { position: absolute; right: 4px; bottom: 2px; font-size: 11px; font-weight: 700; line-height: 1; color: #fff; text-shadow: 0 1px 2px rgba(0, 0, 0, .7); }
+/* on single-use weapons from chests: here, on the weapon bar and in the inventory */
+.special-tag { position: absolute; left: 3px; top: 3px; padding: 1.5px 4px; border-radius: 5px; background: #8a3fd0; box-shadow: 0 0 0 1.5px #2a1a2e; color: #fff; font: 800 7.5px/1 var(--sans); letter-spacing: .04em; pointer-events: none; }
+.ars-cell.off .special-tag, .slot.empty .special-tag, .none .special-tag { background: #6d6070; }
 @media (prefers-reduced-motion: reduce) { .ars, .ars-shade { transition: none; } }
