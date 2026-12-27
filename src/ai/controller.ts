@@ -6,10 +6,9 @@
 import type { BossAbility, Character } from '../data/types';
 import { getItem, isWeapon } from '../data/items';
 import { FLOOD_MAX, hammerDamage, poisonResist, type Battle } from '../game/battle';
-import { applySpread, solveShot, type Solution } from './solver';
+import { applySpread, AIM_SPREAD, solveShot, type Solution } from './solver';
 import { findGroundY } from '../terrain/collision';
 import { clamp } from '../math/vec';
-import { PACE } from '../core/pace';
 import { barrelAt, chainDamage, chainOf } from '../game/oilBarrels';
 import { targetSpot } from '../game/targeting';
 import { BARREL } from '../physics/barrelSettings';
@@ -48,7 +47,7 @@ export class BotController {
   begin(c: Character): void {
     this.me = c;
     this.moved = false;
-    this.steps = [{ t: 'wait', s: PACE.bot.think[c.ai?.difficulty ?? 'medium'] }, { t: 'aimSolve' }];
+    this.steps = [{ t: 'wait', s: AIM_SPREAD[c.ai?.difficulty ?? 'medium'].think }, { t: 'aimSolve' }];
     this.stepT = 0;
   }
 
@@ -89,13 +88,13 @@ export class BotController {
         // rotate smoothly to the target angle
         if (c.facing !== s.facing) c.facing = s.facing;
         const d = s.aim - c.aimAngle;
-        const stepA = Math.sign(d) * Math.min(Math.abs(d), PACE.bot.aim * dt);
+        const stepA = Math.sign(d) * Math.min(Math.abs(d), 2.2 * dt);
         this.b.setAim(c.aimAngle + stepA, s.facing);
         if (Math.abs(d) < 0.01) this.next();
         break;
       }
       case 'charge':
-        c.power = Math.min(s.power, c.power + dt * PACE.bot.charge);
+        c.power = Math.min(s.power, c.power + dt * 0.8);
         this.b.charging = true;
         if (c.power >= s.power - 1e-3) this.next();
         break;
@@ -103,7 +102,7 @@ export class BotController {
         this.b.charging = false;
         if (!this.b.fire(c.power, s.target)) { this.b.skipTurn(); this.steps = []; break; }
         // multi-shot weapons (Hunting Rifle): aim again and take the next shot
-        this.steps = this.b.phase === 'aim' && this.b.shotsThisTurn > 0 ? [{ t: 'wait', s: PACE.bot.betweenShots }, { t: 'aimSolve' }] : [];
+        this.steps = this.b.phase === 'aim' && this.b.shotsThisTurn > 0 ? [{ t: 'wait', s: 0.7 }, { t: 'aimSolve' }] : [];
         this.stepT = 0;
         break;
       case 'ability': {
@@ -132,29 +131,29 @@ export class BotController {
 
     if (best.kind === 'avoid' && best.toX !== undefined) {
       this.moved = true;
-      this.steps = [{ t: 'move', toX: best.toX, maxS: 3 }, { t: 'wait', s: PACE.bot.afterWalk }, { t: 'aimSolve' }];
+      this.steps = [{ t: 'move', toX: best.toX, maxS: 3 }, { t: 'wait', s: 0.3 }, { t: 'aimSolve' }];
       return;
     }
     if (best.kind === 'reposition' && best.target) {
       this.moved = true;
       const dir = best.target.x > c.x ? 1 : -1;
       const toX = this.shortOfBarrels(c, clamp(c.x + dir * 200, 30, this.b.width - 30));
-      this.steps = [{ t: 'move', toX, maxS: 3.5 }, { t: 'wait', s: PACE.bot.afterWalk }, { t: 'aimSolve' }];
+      this.steps = [{ t: 'move', toX, maxS: 3.5 }, { t: 'wait', s: 0.3 }, { t: 'aimSolve' }];
       return;
     }
     if (best.kind === 'retreat') {
       this.moved = true;
       const enemy = this.b.enemiesOf(c)[0];
       const dir = enemy && enemy.x > c.x ? -1 : 1;
-      this.steps = [{ t: 'move', toX: this.shortOfBarrels(c, clamp(c.x + dir * 150, 30, this.b.width - 30)), maxS: 3 }, { t: 'wait', s: PACE.bot.afterWalk }, { t: 'aimSolve' }];
+      this.steps = [{ t: 'move', toX: this.shortOfBarrels(c, clamp(c.x + dir * 150, 30, this.b.width - 30)), maxS: 3 }, { t: 'wait', s: 0.3 }, { t: 'aimSolve' }];
       return;
     }
     if (best.kind === 'ability' && best.ability) {
-      this.steps = [{ t: 'wait', s: PACE.bot.beforeUse }, { t: 'ability', ability: best.ability }];
+      this.steps = [{ t: 'wait', s: 0.4 }, { t: 'ability', ability: best.ability }];
       return;
     }
     if ((best.kind === 'heal' || best.kind === 'shield') && best.weaponId) {
-      this.steps = [{ t: 'select', weaponId: best.weaponId }, { t: 'wait', s: PACE.bot.beforeUse }, { t: 'fire' }];
+      this.steps = [{ t: 'select', weaponId: best.weaponId }, { t: 'wait', s: 0.4 }, { t: 'fire' }];
       return;
     }
     if (best.kind === 'attack' && best.weaponId && best.sol) {
@@ -171,7 +170,7 @@ export class BotController {
       }
       this.steps = [{ t: 'select', weaponId: best.weaponId }, { t: 'aim', aim: clamp(aim, -1.48, 1.55), facing }];
       if (!spec.fixedPower && !spec.targeted) this.steps.push({ t: 'charge', power: aimed.power });
-      this.steps.push({ t: 'wait', s: PACE.bot.beforeShot }, { t: 'fire', target });
+      this.steps.push({ t: 'wait', s: 0.15 }, { t: 'fire', target });
       return;
     }
     this.steps = [{ t: 'end' }];
@@ -366,7 +365,7 @@ export class BotController {
     if (freeAction) {
       // teleport then attack from the new spot
       this.moved = true;
-      this.steps = [{ t: 'wait', s: PACE.bot.afterTeleport }, { t: 'aimSolve' }];
+      this.steps = [{ t: 'wait', s: 0.8 }, { t: 'aimSolve' }];
       return;
     }
     b.endTurn();

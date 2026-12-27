@@ -13,7 +13,7 @@
  * All lengths are in template units, all angles in radians, and "forward" is the way the character faces.
  */
 import type { CharacterLook } from '../data/types';
-import { PACE } from '../core/pace';
+import { JUMP_PACE } from '../physics/jumpSettings';
 
 // ---------------------------------------------------------------- template points
 
@@ -66,8 +66,6 @@ export interface Pose {
   face: Face;
   /** red laid over the whole character, 0 to 1 */
   red: number;
-  /** white laid over it at the moment of a hit, 0 to 1 */
-  flash: number;
   /** sweat drop: 0 to 1 through its fall, or -1 for none */
   sweat: number;
   /** seconds, for the parts of a mask that move by themselves (glowing eyes, embers) */
@@ -78,7 +76,7 @@ const part = (): Part => ({ x: 0, y: 0, r: 0 });
 export const restPose = (): Pose => ({
   x: 0, y: 0, spin: 0, sx: 1, sy: 1, lift: 0, lean: 0, tail: 0,
   handFront: part(), handBack: part(), footNear: part(), footFar: part(), weapon: 0,
-  face: 'normal', red: 0, flash: 0, sweat: -1, time: 0,
+  face: 'normal', red: 0, sweat: -1, time: 0,
 });
 const add = (p: Part, x: number, y: number, r: number) => { p.x += x; p.y += y; p.r += r; };
 /** Squash or stretch on top of what is there, getting wider as it gets shorter. */
@@ -122,13 +120,12 @@ export type Effect =
   | { kind: 'number'; x: number; y: number; text: string; age: number; life: number };
 
 interface Action {
-  kind: 'jump' | 'backflip'; t: number; fromSy: number;
+  /** a fall (off a ledge, or thrown) looks like a jump but lands at its own, calmer pace */
+  kind: 'jump' | 'backflip' | 'fall'; t: number; fromSy: number;
   /** set when the game's own physics moves and turns the character: it stays in the air until land() */
   live?: boolean;
   /** the game is still holding it on the ground, knees bent */
   crouching?: boolean;
-  /** how hard the landing is, 1 = after a normal jump */
-  force?: number;
   /** how much of the action shows, 0 to 1 (a fall fades in, and hovering fades it out) */
   mix: number;
 }
@@ -149,10 +146,6 @@ export interface AnimatedCharacter {
   time: number; lowTime: number;
   blinkAt: number; seed: number;
   action?: Action;
-  /** follow-through: the body leans into a start and rocks back after a stop, on a spring */
-  sway: number; swaySpeed: number; swayTo: number;
-  /** seconds since it turned round */
-  turned: number;
   hit?: { t: number; push: 1 | -1 };
   effects: Effect[];
 }
@@ -161,7 +154,7 @@ export function createCharacter(look: CharacterLook, at: { x: number; y: number;
   const seed = at.seed ?? 1;
   return {
     look, x: at.x, y: at.y, scale: at.scale, facing: at.facing ?? 1, walking: false, lowHp: false, pace: 1, dusty: true, walkMix: 0, lowMix: 0,
-    walkPhase: 0, breathPhase: noise(seed) * 6, steps: 0, time: 0, lowTime: 0, blinkAt: 1 + noise(seed + 1) * 2, seed, sway: 0, swaySpeed: 0, swayTo: 0, turned: 9, effects: [],
+    walkPhase: 0, breathPhase: noise(seed) * 6, steps: 0, time: 0, lowTime: 0, blinkAt: 1 + noise(seed + 1) * 2, seed, effects: [],
   };
 }
 
@@ -182,7 +175,7 @@ export function playBackflip(c: AnimatedCharacter): boolean { return startAction
 /** `push` is the direction the hit throws the character in on screen: 1 right, -1 left. Left out, it is thrown backwards. */
 export function playDamage(c: AnimatedCharacter, amount: number, push: 1 | -1 = c.facing === 1 ? -1 : 1): void {
   playHit(c, push);
-  c.effects.push({ kind: 'number', x: c.x + push * 10 * c.scale, y: c.y - 205 * c.scale + poseOf(c).y * c.scale, text: String(Math.round(amount)), age: 0, life: PACE.numbers.gone });
+  c.effects.push({ kind: 'number', x: c.x + push * 10 * c.scale, y: c.y - 205 * c.scale + poseOf(c).y * c.scale, text: String(Math.round(amount)), age: 0, life: 1.1 });
 }
 /** The same without the number, for a game that shows its own. */
 export function playHit(c: AnimatedCharacter, push: 1 | -1): void { c.hit = { t: 0, push }; }
@@ -198,31 +191,31 @@ function startAction(c: AnimatedCharacter, kind: Action['kind']): boolean {
 }
 
 // The same animations for a character that the game's physics moves. It crouches while the physics holds it on the
-// ground (when thrown there is no crouch), and the landing plays when the ground is really reached.
+// ground, and the landing plays when the ground is really reached.
 
 /** Knees bent, waiting for takeOff. */
-export function crouch(c: AnimatedCharacter, kind: Action['kind']): void {
+export function crouch(c: AnimatedCharacter, kind: 'jump' | 'backflip'): void {
   c.action = { kind, live: true, crouching: true, fromSy: c.action ? actionStretch(c.action) : 1, t: 0, mix: 1 };
 }
 
 /** Left the ground: by jumping, or (`fall`) by dropping off a ledge or being thrown. */
 export function takeOff(c: AnimatedCharacter, how: 'jump' | 'backflip' | 'fall'): void {
-  const kind = how === 'backflip' ? how : 'jump', { launch, land } = ACTIONS[kind];
-  if (c.action?.crouching && how !== 'fall') { Object.assign(c.action, { kind, crouching: false, t: launch }); dust(c, 4, 0.7, 0, 0); return; }
-  c.action = { kind, live: true, fromSy: 1, t: how === 'fall' ? lerp(launch, land, 0.6) : launch - 0.04, mix: how === 'fall' ? 0 : 1 };
+  const { launch, land } = ACTIONS[how];
+  if (c.action?.crouching && how !== 'fall') { c.action = { ...c.action, kind: how, crouching: false, t: launch }; dust(c, 4, 0.7, 0, 0); return; }
+  c.action = { kind: how, live: true, fromSy: 1, t: how === 'fall' ? lerp(launch, land, 0.6) : launch - 0.04, mix: how === 'fall' ? 0 : 1 };
 }
 /** Follow a backflip that the physics turns: `done` is 0 at the launch and 1 when it is upright again, before the landing. */
 export function followFlip(c: AnimatedCharacter, done: number): void {
   const { launch, land } = ACTIONS.backflip;
   if (c.action?.live && c.action.kind === 'backflip') c.action.t = lerp(launch, land - 0.05, clamp01(done));
 }
-/** Touched the ground after takeOff. `soft` leaves out the squash and the dust; `force` is 1 after a normal jump. */
-export function land(c: AnimatedCharacter, soft = false, force = 1): void {
+/** Touched the ground after takeOff. `soft` leaves out the squash and the dust. */
+export function land(c: AnimatedCharacter, soft = false): void {
   const a = c.action;
   if (!a?.live || !inAir(c)) return;
   if (soft) { c.action = undefined; return; }
-  a.t = ACTIONS[a.kind].land; a.mix = Math.max(a.mix, 0.6); a.force = Math.min(1.35, Math.max(0.5, force));
-  dust(c, Math.round(7 * a.force), a.force, 0, 0);
+  a.t = ACTIONS[a.kind].land; a.mix = Math.max(a.mix, 0.6);
+  dust(c, 7, 1, 0, 0);
 }
 /** Stop a live action, for example when a rope is caught in the air. */
 export function cancelAction(c: AnimatedCharacter): void { c.action = undefined; }
@@ -232,43 +225,40 @@ export function cancelAction(c: AnimatedCharacter): void { c.action = undefined;
 export const FLIP_BACK = 60;
 /** crouch until `launch`, in the air until `land`, settled at `end` */
 export const ACTIONS = {
-  jump: timing(PACE.jump.crouch, 0.5, 92),
-  backflip: timing(PACE.jump.flipCrouch, 0.66, 128),
+  jump: quick(JUMP_PACE.crouch, 0.5, 92),
+  backflip: quick(JUMP_PACE.flipCrouch, 0.66, 128),
+  fall: { launch: 0.1, land: 0.68, end: 1.2, height: 92 },
 };
-function timing(launch: number, air: number, height: number) {
-  return { launch, land: launch + air, end: launch + air + PACE.jump.squash + PACE.jump.recover, height };
+function quick(launch: number, air: number, height: number) {
+  return { launch, land: launch + air, end: launch + air + JUMP_PACE.squash + JUMP_PACE.recover, height };
 }
-const HIT_END = Math.max(PACE.hit.face, PACE.hit.shake);
+const HURT_FACE = 0.4, HIT_END = 0.46;
 const SWEAT_EVERY = 2.6, SWEAT_FALL = 1.1, WOBBLE_EVERY = 5.2, WOBBLE = 1.1;
 
 /** one walk cycle is two steps; low HP makes it slower and shorter */
-const cycle = (c: AnimatedCharacter) => PACE.walk.cycle * lerp(1, 1.72, c.lowMix);
-const stride = (c: AnimatedCharacter) => lerp(18, 11, c.lowMix);
+const cycle = (c: AnimatedCharacter) => lerp(0.5, 0.86, c.lowMix);
+const stride = (c: AnimatedCharacter) => lerp(15, 10, c.lowMix);
 
 /** Height of the body over the action: squash, stretch, squash, small overshoot. */
 function actionStretch(a: Action): number {
   const { launch, land, end } = ACTIONS[a.kind];
-  const flip = a.kind === 'backflip', f = a.force ?? 1, down = 1 - (flip ? 0.27 : 0.23) * f, settle = land + PACE.jump.squash;
+  const flip = a.kind === 'backflip', down = flip ? 0.73 : 0.77;
+  const landing: Key[] = a.kind === 'fall' ? [[land + 0.06, 0.79, outQuad], [land + 0.21, 1.08], [land + 0.35, 0.975], [end, 1]]
+    : [[land + JUMP_PACE.squash * 0.45, down, outQuad], [land + JUMP_PACE.squash, down + 0.03], [end, 1, outBack]];
   return track(a.t, [
     [0, a.fromSy], [launch, flip ? 0.77 : 0.82, outQuad], [launch + 0.07, flip ? 1.24 : 1.22, outQuad],
     [lerp(launch, land, 0.5), flip ? 0.96 : 1.05], [land - 0.05, flip ? 1.2 : 1.13, inQuad],
-    [land + PACE.jump.squash * 0.45, down, outQuad], [settle, down + 0.03], [end, 1, outBack],
+    ...landing,
   ]);
 }
 
 // ---------------------------------------------------------------- the animations
-
-/** seconds the squeeze of a turn lasts */
-const TURN = 0.1;
 
 function idle(p: Pose, c: AnimatedCharacter): void {
   const low = c.lowMix, still = 1 - c.walkMix;
   const breath = Math.sin(c.breathPhase); // -1 out, 1 in
   p.sy *= 1 + breath * lerp(0.016, 0.05, low) * still;
   p.sx *= 1 - breath * lerp(0.009, 0.03, low) * still;
-  // turning round: a quick squeeze
-  if (c.turned < TURN) p.sx *= 1 - 0.3 * (1 - c.turned / TURN) ** 2;
-  p.lean += c.sway; p.tail -= c.sway * 1.8; p.weapon += c.sway * 0.5;
   const lagged = Math.sin(c.breathPhase - 0.7);
   add(p.handFront, 0, -lagged * lerp(1.2, 2.5, low) * still + low * 4, 0);
   add(p.handBack, 0, -lagged * lerp(1.2, 2.5, low) * still + low * 4, 0);
@@ -277,7 +267,7 @@ function idle(p: Pose, c: AnimatedCharacter): void {
 
 function walk(p: Pose, c: AnimatedCharacter): void {
   const w = c.walkMix, low = c.lowMix, a = c.walkPhase, len = stride(c) * w;
-  const lift = lerp(16, 8, low) * w;
+  const lift = lerp(13, 7, low) * w;
   // a foot swings forward in the air during the first half of its cycle and slides back on the ground in the second
   const foot = (q: Part, ph: number) => add(q, -Math.cos(ph) * len, -Math.max(0, Math.sin(ph)) * lift, (Math.sin(ph) > 0 ? -Math.sin(2 * ph) * 0.28 : 0) * w);
   foot(p.footNear, a); foot(p.footFar, a + Math.PI);
@@ -304,7 +294,7 @@ function inAirAction(into: Pose, a: Action, low: number): void {
 
 function actionPose(p: Pose, a: Action, low: number): void {
   const { launch, land, end, height } = ACTIONS[a.kind];
-  const flip = a.kind === 'backflip', t = a.t;
+  const flip = a.kind === 'backflip', fall = a.kind === 'fall', t = a.t;
   stretch(p, actionStretch(a));
   const u = clamp01((t - launch) / (land - launch));
   p.y -= 4 * u * (1 - u) * height * lerp(1, 0.75, low);
@@ -314,11 +304,11 @@ function actionPose(p: Pose, a: Action, low: number): void {
   add(p.footNear, tuck * 9, -tuck * 17 + hang * 5, hang * 0.5 - tuck * 0.35);
   add(p.footFar, -tuck * 7, -tuck * 19 + hang * 5, hang * 0.5 - tuck * 0.25);
   // hands: down in the crouch, thrown up at the launch, floating down again, dropped by the landing
-  const hands = track(t, [[0, 0], [launch, 6, outQuad], [launch + 0.12, -20, outQuad], [land - 0.05, -13], [land + 0.05, 6, outQuad], [end, 0, outBack]]);
+  const hands = track(t, [[0, 0], [launch, 6, outQuad], [launch + 0.12, -20, outQuad], [land - 0.05, -13], ...(fall ? [[land + 0.07, 5, outQuad], [land + 0.24, -3], [end, 0]] : [[land + 0.05, 6, outQuad], [end, 0, outBack]]) as Key[]]);
   add(p.handFront, flip ? tuck * 9 : 0, hands, hands * 0.018);
   add(p.handBack, flip ? -tuck * 14 : 0, hands, -hands * 0.018);
   p.weapon += hands * 0.006;
-  p.tail += track(t, [[0, 0], [launch, -0.12, outQuad], [launch + 0.12, -0.32, outQuad], [land - 0.05, 0.28], [land + 0.06, -0.15, outQuad], [end, 0, outBack]]);
+  p.tail += track(t, [[0, 0], [launch, -0.12, outQuad], [launch + 0.12, -0.32, outQuad], [land - 0.05, 0.28], ...(fall ? [[land + 0.1, -0.15, outQuad], [land + 0.3, 0.06], [end, 0]] : [[land + 0.06, -0.15, outQuad], [end, 0, outBack]]) as Key[]]);
   if (flip) {
     // leans in before the throw, turns once, and is upright again just before the feet touch
     p.lean += track(t, [[0, 0], [launch, 0.13, outQuad], [launch + 0.1, 0], [land, 0], [land + 0.06, 0.06, outQuad], [end, 0]]);
@@ -328,16 +318,14 @@ function actionPose(p: Pose, a: Action, low: number): void {
 }
 
 function damage(p: Pose, t: number, push: number): void {
-  const S = PACE.hit.shake, E = HIT_END, left = clamp01(1 - t / S);
-  p.x += push * track(t, [[0, 0], [S * 0.35, 20, outQuad], [S, 0]]) + Math.sin(t * 110) * 6 * left;
-  stretch(p, track(t, [[0, 1], [S * 0.35, 0.8, outQuad], [S, 1.06], [E, 1]]));
-  p.lean += push * track(t, [[0, 0], [S * 0.4, 0.17, outQuad], [S * 1.4, -0.04], [E, 0]]);
-  const flail = track(t, [[0, 0], [S * 0.4, 1, outQuad], [E, 0]]);
+  p.x += push * (track(t, [[0, 0], [0.06, 20, outQuad], [0.34, -2.5], [0.46, 0]]) + Math.sin(t * 62) * 5 * Math.exp(-t * 9));
+  stretch(p, track(t, [[0, 1], [0.06, 0.8, outQuad], [0.19, 1.07], [0.31, 0.98], [0.42, 1]]));
+  p.lean += push * track(t, [[0, 0], [0.07, 0.17, outQuad], [0.27, -0.04], [0.42, 0]]);
+  const flail = track(t, [[0, 0], [0.07, 1, outQuad], [0.4, 0]]);
   add(p.handFront, -8 * flail, -14 * flail, -0.4 * flail);
   add(p.handBack, 6 * flail, -14 * flail, 0.4 * flail);
   p.tail += 0.25 * flail;
-  if (t < PACE.hit.face) p.face = 'hurt';
-  if (t < PACE.hit.flash) p.flash = 0.85 * (1 - (t / PACE.hit.flash) ** 2);
+  if (t < HURT_FACE) p.face = 'hurt';
 }
 
 function lowHealth(p: Pose, c: AnimatedCharacter): void {
@@ -381,16 +369,10 @@ export function updateCharacter(c: AnimatedCharacter, dt: number, hovering = fal
   c.time += dt;
   if (c.lowMix > 0) c.lowTime += dt;
   c.lowMix = toward(c.lowMix, c.lowHp ? 1 : 0, dt, 0.35);
-  c.walkMix = toward(c.walkMix, c.walking && !c.action ? 1 : 0, dt, 0.07);
-  c.breathPhase += dt * Math.PI * 2 / (PACE.idle.breath * lerp(1, 1.4, c.lowMix));
-  c.turned += dt;
-  // in small steps, so the spring is the same at any frame rate
-  for (let left = dt; left > 0; left -= 1 / 120) {
-    const h = Math.min(left, 1 / 120);
-    c.swaySpeed += ((c.swayTo - c.sway) * 700 - c.swaySpeed * 26) * h; c.sway += c.swaySpeed * h;
-  }
+  c.walkMix = toward(c.walkMix, c.walking && !c.action ? 1 : 0, dt, 0.14);
+  c.breathPhase += dt * Math.PI * 2 / lerp(2.4, 3.3, c.lowMix);
 
-  if (c.time > c.blinkAt + PACE.idle.blink * lerp(1, 2.2, c.lowMix)) c.blinkAt = c.time + lerp(PACE.idle.blinkMin, PACE.idle.blinkMax, nextNoise(c));
+  if (c.time > c.blinkAt + lerp(0.12, 0.26, c.lowMix)) c.blinkAt = c.time + 1.8 + nextNoise(c) * 2.8;
 
   if (c.walkMix > 0) {
     const before = Math.floor(c.walkPhase / Math.PI);

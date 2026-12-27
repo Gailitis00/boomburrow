@@ -54,7 +54,7 @@ function paint(): void {
   if (!renderer) return;
   g.setTransform(dpr, 0, 0, dpr, 0, 0);
   renderer.cam.resize(W, H);
-  renderer.draw(g, { debug: false, mouseWorld: null, fps: 60, watch: { turn: 0, gap: 0 }, target: null, nextHook: null, barrel: null });
+  renderer.draw(g, { debug: false, mouseWorld: null, fps: 60, target: null, nextHook: null, barrel: null });
 }
 
 /** Fight, settle and show one scene. `clock` false: it only moves when view.frame() is called. */

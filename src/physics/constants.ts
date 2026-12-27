@@ -17,19 +17,21 @@ export const PHYS = {
   SWEEP_STEP: 2,
   /** projectile lifetime cap (s) */
   MAX_FLIGHT: 14,
+  /** what guns and launchers fire flies this much faster along the same path. Thrown weapons, airstrikes and meteors don't */
+  SHOT_PACE: 1.2,
   /** minimum launch power, guards zero-velocity shots */
   MIN_POWER: 0.06,
   // Characters
   CHAR_GRAVITY: 900,
-  /** px/s forward when walking off an edge. It decides which ledges below can be reached, so it is not tied to the walking speed */
-  LEDGE_VX: 48,
+  WALK_SPEED: 80,
   MAX_STEP_UP: 7,
   /** slope (from vertical normal) beyond which characters slide, radians */
   SLIDE_ANGLE: (58 * Math.PI) / 180,
   JUMP_VX: 175,
   JUMP_VY: -260,
   TURN_TIME: 35,
+  RETREAT_TIME: 3,
   JETPACK_THRUST: 1500,
   OUT_OF_BOUNDS_MARGIN: 300,
-  // the grappling hook has its own settings: ropeSettings.ts. Walking speed and every duration: core/pace.ts
+  // the grappling hook has its own settings: ropeSettings.ts
 } as const;

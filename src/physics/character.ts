@@ -6,8 +6,7 @@ import type { Character } from '../data/types';
 import type { TerrainMask } from '../terrain/mask';
 import { getSurfaceNormal } from '../terrain/collision';
 import { PHYS } from './constants';
-import { JUMP } from './jumpSettings';
-import { PACE } from '../core/pace';
+import { JUMP, JUMP_PACE } from './jumpSettings';
 import { worldAngle } from './ballistics';
 
 export interface CharEvents {
@@ -34,7 +33,7 @@ function bodyBlocked(t: TerrainMask, x: number, feetY: number, r: number): boole
 export function walk(c: Character, t: TerrainMask, dir: -1 | 1, dt: number): number {
   if (!c.grounded || !c.alive) return 0;
   c.facing = dir;
-  const speed = PACE.walk.speed * c.stats.mobility;
+  const speed = PHYS.WALK_SPEED * c.stats.mobility;
   const want = speed * dt; // no movement limit: walk as far as you like until the turn ends
   const r = c.look.size;
   const nx = c.x + dir * want;
@@ -49,21 +48,13 @@ export function walk(c: Character, t: TerrainMask, dir: -1 | 1, dt: number): num
   c.cling = undefined;
   if (gy === null) {
     c.grounded = false; // walked off a ledge
-    c.late = PACE.jump.late;
     c.fallStartY = c.y;
-    c.vx = dir * PHYS.LEDGE_VX * c.stats.mobility;
+    c.vx = dir * speed * 0.6;
     c.vy = 0;
   } else {
     c.y = gy;
   }
   return want;
-}
-
-/** Would the next few pixels that way leave the ground? A character that is only slowing down stops there. */
-export function edgeAhead(c: Character, t: TerrainMask, dir: -1 | 1): boolean {
-  const x = c.x + dir * 3;
-  for (let y = Math.floor(c.y - PHYS.MAX_STEP_UP); y <= c.y + PHYS.MAX_STEP_UP + 1; y++) if (t.isSolid(x, y)) return false;
-  return true;
 }
 
 /** Walls stop normal walking. (Felids climb with climbing mode instead: double-tap Jump.) */
@@ -178,7 +169,9 @@ export function jump(c: Character, back: boolean, jumpBonus: number): void {
   const k = 1 + jumpBonus;
   const wasClinging = !!c.cling;
   c.grounded = false;
-  c.cling = undefined; c.crouch = undefined; c.late = undefined; c.walkV = undefined;
+  c.leap = true;
+  c.crouch = undefined;
+  c.cling = undefined;
   c.fallStartY = c.y;
   c.y -= 2;
   c.flip = undefined;
@@ -208,7 +201,7 @@ export function stepSpin(c: Character, t: TerrainMask, waterLevel: number, dt: n
   if (c.flip && !c.grounded) {
     // a fall into a deep hole does not slow the turn down for ever
     const longest = (2 * JUMP.backflipUpSpeed) / PHYS.CHAR_GRAVITY * 1.25;
-    left = Math.min(flipTimeLeft(c, t, waterLevel), (longest - c.flip.t) / PACE.jump.airSpeed) - UPRIGHT;
+    left = Math.min(flipTimeLeft(c, t, waterLevel), (longest - c.flip.t) / JUMP_PACE.air) - UPRIGHT;
   }
   c.spin += ((Math.PI * 2 - c.spin) * dt) / Math.max(dt, left);
   if (c.spin >= Math.PI * 2 - 1e-6 || c.grounded) c.spin = undefined;
@@ -270,7 +263,7 @@ export function applyKnockback(c: Character, vx: number, vy: number, resist: num
   const kx = vx * k, ky = vy * k;
   if (Math.hypot(kx, ky) < 20) return;
   c.flip = undefined;
-  c.crouch = undefined; c.late = undefined; c.walkV = undefined;
+  c.crouch = undefined; c.leap = undefined;
   c.climb = undefined; // a real hit knocks a climber off the wall
   if (c.grounded) c.fallStartY = c.y;
   c.grounded = false;
@@ -288,6 +281,7 @@ export function stepCharacter(c: Character, t: TerrainMask, dt: number, waterLev
   if (!c.alive) return ev;
   const r = c.look.size;
 
+  if (c.grounded || c.rope || thrust) c.leap = undefined;
   // jetpack thrust (2 = straight up, -1/1 = up + sideways)
   if (thrust && c.jetFuel > 0) {
     c.jetFuel = Math.max(0, c.jetFuel - dt);
@@ -328,8 +322,8 @@ export function stepCharacter(c: Character, t: TerrainMask, dt: number, waterLev
     }
   }
 
-  // airborne. Jumps and falls run faster along the same path; flying and the rope keep their own time
-  if (!thrust && !c.rope && c.releasedAt === undefined) dt *= PACE.jump.airSpeed;
+  // airborne
+  if (c.leap) dt *= JUMP_PACE.air;
   if (c.flip) {
     stepFlip(c, t, dt, ev);
     if (!c.grounded) c.fallStartY = Math.min(c.fallStartY, c.y);

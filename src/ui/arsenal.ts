@@ -1,5 +1,4 @@
 /** In-battle weapon picker: a small see-through grid that opens above the weapon bar. */
-import { PACE } from '../core/pace';
 import { getItem, ITEMS, isWeapon, SUBCATEGORY_LABEL } from '../data/items';
 import type { Item } from '../data/types';
 import { iconURL } from '../render/icons';
@@ -149,7 +148,7 @@ export function openArsenal(host: HTMLElement, o: ArsenalOpts): { close: () => v
     window.addEventListener('mouseup', later, true);
     setTimeout(done, 800);
     panel.classList.remove('in'); shade.classList.remove('in');
-    setTimeout(() => { panel.remove(); shade.remove(); }, (PACE.menu.close * 1000) / PACE.gameSpeed);
+    setTimeout(() => { panel.remove(); shade.remove(); }, 150);
     o.onClose();
   }
 

@@ -98,11 +98,11 @@ export function solveShot(inp: SolveInput): Solution {
 }
 
 /** Difficulty spread: angle (deg) and power standard deviation. */
-export const AIM_SPREAD: Record<'easy' | 'medium' | 'hard' | 'boss', { angle: number; power: number }> = {
-  easy: { angle: 6, power: 0.08 },
-  medium: { angle: 2.8, power: 0.035 },
-  hard: { angle: 1.0, power: 0.012 },
-  boss: { angle: 0.6, power: 0.008 },
+export const AIM_SPREAD: Record<'easy' | 'medium' | 'hard' | 'boss', { angle: number; power: number; think: number }> = {
+  easy: { angle: 6, power: 0.08, think: 1.2 },
+  medium: { angle: 2.8, power: 0.035, think: 0.9 },
+  hard: { angle: 1.0, power: 0.012, think: 0.7 },
+  boss: { angle: 0.6, power: 0.008, think: 0.8 },
 };
 
 /** Gaussian-ish error via the sum of uniforms, deterministic with the given rng. */

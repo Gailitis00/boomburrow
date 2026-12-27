@@ -54,14 +54,13 @@ export interface ProjectileWorld {
   charPos: (id: string) => { x: number; y: number } | null;
 }
 
-/** `fuseDt`: fuses burn in real time even when the flight itself is sped up. */
-export function stepProjectile(p: Projectile, w: ProjectileWorld, dt: number, fuseDt = dt): ProjectileHit | null {
+export function stepProjectile(p: Projectile, w: ProjectileWorld, dt: number): ProjectileHit | null {
   p.age += dt;
   const k = p.spec.kind;
 
   const fused = k === 'grenade' || k === 'dynamite';
   if (fused) {
-    p.fuse -= fuseDt;
+    p.fuse -= dt;
     if (p.fuse <= 0) return { type: 'explode', x: p.x, y: p.y };
     if (p.resting) {
       if (!w.terrain.isSolid(p.x, p.y + 3)) p.resting = false; // ground blown away

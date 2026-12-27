@@ -29,7 +29,6 @@ import { BattleAnimator } from '../anim/battleAnim';
 import { drawDamageNumber } from '../anim/characterRig';
 import { passiveValue } from '../game/factory';
 import { PHYS } from '../physics/constants';
-import { PACE } from '../core/pace';
 import type { Projectile } from '../physics/projectile';
 import { WeaponFx, drawBubble, drawEmber, drawFlying, drawGas, drawPellet, drawPlanes, insideBarrel } from './weaponFx';
 
@@ -37,8 +36,6 @@ export interface ViewState {
   debug: boolean;
   mouseWorld: { x: number; y: number } | null;
   fps: number;
-  /** seconds: the last turn, and from its shot landing to the next turn */
-  watch: { turn: number; gap: number };
   /** the marker of a weapon that is used by clicking a spot (null when there is none) */
   target: TargetView | null;
   /** hanging on the rope with the mouse in use: where the next hook would go (screen angle, up is positive) */
@@ -46,6 +43,9 @@ export interface ViewState {
   /** where the oil barrel in hand would land */
   barrel: BarrelSpot | null;
 }
+
+/** seconds */
+const AFTER = 0.9;
 
 const SERIF = "'Cinzel', 'Trajan Pro', Georgia, serif";
 const SANS = "'Source Sans 3', 'Segoe UI', system-ui, sans-serif";
@@ -69,12 +69,9 @@ export class BattleRenderer {
   private rope = new RopeView();
   private weaponFx = new WeaponFx();
   private oil = new OilView();
-  /** something just landed here: the camera stays a moment before it goes back to the player */
+  /** a strike just ended here: the camera stays a moment before it goes back to the player */
   private after = { x: 0, y: 0, t: 0 };
   private meteorSky = new MeteorSky();
-  private turnSeen = 0;
-  /** the HP that the bars over the heads show, on its way to the real value, and how fast */
-  private bars = new Map<string, { hp: number; to: number; rate: number }>();
 
   constructor(private b: Battle) {
     this.cam = new Camera(b.width, b.height);
@@ -97,13 +94,7 @@ export class BattleRenderer {
     const p = this.b.projectiles[0];
     const cur = this.b.current();
     const crate = this.b.crates.find((c) => !c.landed);
-    this.cam.autoZoom = 1; this.cam.grip = PACE.camera.follow; this.cam.calm = false;
-    if (this.b.turnNo !== this.turnSeen) { this.turnSeen = this.b.turnNo; this.after.t = 0; this.cam.travel(); }
-    if (p || this.b.shower || this.b.raids.length) this.cam.stopTravel();
-    if (p) this.cam.grip = PACE.camera.shot;
-    // moving again: back to the character at once
-    if (cur && (cur.walkV || !cur.grounded || cur.crouch || cur.rope)) this.after.t = 0;
-    this.updateBars(dt);
+    this.cam.autoZoom = 1;
     this.meteorSky.update(this.b.shower, dt);
     this.after.t -= dt;
     const raid = this.b.raids.at(-1), mark = this.b.mark;
@@ -112,10 +103,10 @@ export class BattleRenderer {
       // the whole area, with some sky to see them coming
       this.cam.autoZoom = 0.82;
       this.cam.follow(this.b.shower.x, this.b.shower.y - 130, false);
-      this.after = { x: this.b.shower.x, y: this.b.shower.y - 130, t: PACE.camera.impact };
+      this.after = { x: this.b.shower.x, y: this.b.shower.y - 130, t: AFTER };
     } else if (p) {
       this.cam.follow(p.x, Math.max(p.y, -100), false);
-      this.after = { x: mark?.x ?? p.x, y: mark?.y ?? Math.max(p.y, -100), t: PACE.camera.impact };
+      if (mark || p.weaponId === 'airstrike') this.after = { x: mark?.x ?? p.x, y: mark?.y ?? p.y, t: AFTER };
     } else if (this.after.t > 0) this.cam.follow(this.after.x, this.after.y, false);
     else if (crate && this.b.phase === 'start') this.cam.follow(crate.x, Math.max(crate.y, 100), false);
     else if (cur && cur.alive) {
@@ -123,20 +114,10 @@ export class BattleRenderer {
       // look ahead of a fast swing and step back from it; also step back to see where a long hook would land
       const fast = roping ? Math.max(0, Math.min(1, (Math.hypot(cur.vx, cur.vy) - ROPE.fastSpeed * 0.5) / ROPE.fastSpeed)) : 0;
       const aiming = !cur.ai && this.b.canMove() && (hanging || this.b.weaponSpec(cur)?.kind === 'grapple');
-      this.cam.calm = roping;
       this.cam.autoZoom = 1 - (1 - ROPE.fastZoom) * Math.max(fast, roping ? 0.5 : aiming ? 0.35 : 0);
       this.cam.follow(cur.x + (roping ? cur.vx * 0.2 : 0), cur.y - 80 + (roping ? cur.vy * 0.2 : 0));
     }
     this.cam.update(dt);
-  }
-
-  private updateBars(dt: number): void {
-    for (const c of this.b.chars) {
-      let s = this.bars.get(c.id);
-      if (!s) this.bars.set(c.id, s = { hp: c.hp, to: c.hp, rate: 0 });
-      if (s.to !== c.hp) { s.to = c.hp; s.rate = Math.abs(s.hp - c.hp) / PACE.numbers.hpBar; }
-      s.hp += Math.sign(s.to - s.hp) * Math.min(Math.abs(s.to - s.hp), s.rate * dt);
-    }
   }
 
   /** The marker, the planes coming in, then the bombs on their way down. */
@@ -148,7 +129,7 @@ export class BattleRenderer {
     if (plane === null) cam.follow(r.x, y); // up already, so the planes are in view as they arrive
     else if (!bomb) cam.follow(r.x + Math.max(-1, Math.min(1, (plane - r.x) / 900)) * 260, Math.min(y, PLANE_Y - 125 + (cam.viewH / 2) / cam.zoom));
     else cam.follow(bomb.x, Math.max(y, Math.min(r.y - 40, bomb.y)));
-    this.after = { x: r.x, y: r.y - 40, t: PACE.camera.impact };
+    this.after = { x: r.x, y: r.y - 40, t: AFTER };
   }
 
   draw(g: CanvasRenderingContext2D, view: ViewState): void {
@@ -320,9 +301,6 @@ export class BattleRenderer {
     g.fillStyle = 'rgba(10,8,6,0.75)'; g.fillRect(c.x - w / 2 - 1, y - 7, w + 2, h + 2);
     g.fillStyle = c.team === 'player' ? '#3fa0e8' : '#d8483a';
     g.fillRect(c.x - w / 2, y - 6, w * frac, h);
-    // what was just lost, shrinking
-    const shown = Math.max(0, (this.bars.get(c.id)?.hp ?? c.hp) / c.stats.maxHp);
-    if (shown > frac) { g.fillStyle = '#fff3d0'; g.fillRect(c.x - w / 2 + w * frac, y - 6, w * (shown - frac), h); }
     g.font = `700 13px ${SANS}`;
     g.strokeText(String(Math.max(0, Math.ceil(c.hp))), c.x, y + 12); g.fillStyle = '#f2ead8'; g.fillText(String(Math.max(0, Math.ceil(c.hp))), c.x, y + 12);
     let px = c.x - (c.statuses.length - 1) * 7;
@@ -447,7 +425,7 @@ export class BattleRenderer {
       if (/^(CRIT )?-\d+$/.test(f.text)) {
         // damage bounces up instead of drifting; the battle has already moved it 28 px a second
         g.save(); g.translate(f.x, f.y + 28 * f.t); g.lineJoin = 'round'; g.strokeStyle = '#2a1a2e';
-        drawDamageNumber(g, f.text, f.t, PACE.numbers.gone, f.big ? 28 : 22, f.color);
+        drawDamageNumber(g, f.text, f.t, 1.3, f.big ? 28 : 22, f.color);
         g.restore(); continue;
       }
       g.globalAlpha = Math.max(0, 1 - f.t / 1.6);
@@ -549,17 +527,16 @@ export class BattleRenderer {
     }
     if (cur && !cur.ai && b.canMove()) this.drawHooks(g, cur);
     if (view.debug) {
-      g.fillStyle = 'rgba(0,0,0,0.6)'; g.fillRect(8, this.cam.viewH - 226, 330, 106);
+      g.fillStyle = 'rgba(0,0,0,0.6)'; g.fillRect(8, this.cam.viewH - 210, 330, 90);
       g.fillStyle = '#0f8'; g.font = '12px monospace'; g.textAlign = 'left';
       const lines = [
         `DEBUG  fps ${view.fps.toFixed(0)}  phase ${b.phase}  turn ${b.turnNo}`,
-        `last turn ${view.watch.turn.toFixed(1)} s, shot landed to next turn ${view.watch.gap.toFixed(1)} s, speed x${PACE.gameSpeed}`,
         `wind ${b.wind.toFixed(2)}  dt ${PHYS.DT.toFixed(4)}  proj ${b.projectiles.length}  parts ${b.particles.length}`,
         `AI pick: ${b.ai.chosen?.note ?? '-'} (${b.ai.chosen?.score.toFixed(1) ?? ''})`,
         `cyan = AI predicted path, X = AI target`,
         `green/yellow ring = grounded/airborne hitbox`,
       ];
-      lines.forEach((l, i) => g.fillText(l, 16, this.cam.viewH - 208 + i * 16));
+      lines.forEach((l, i) => g.fillText(l, 16, this.cam.viewH - 192 + i * 16));
     }
   }
 

@@ -19,7 +19,7 @@
   display: flex; align-items: center; gap: 9px; padding: 5px 12px 5px 5px;
   background: var(--hud-bg); border: 1.5px solid var(--hud-line); border-radius: 40px 12px 12px 40px;
   backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
-  transform-origin: left top; transition: transform .18s, opacity .2s, box-shadow .18s, filter .18s;
+  transform-origin: left top; transition: transform .2s, opacity .3s, box-shadow .2s, filter .2s;
 }
 .right .hc { flex-direction: row-reverse; padding: 5px 5px 5px 12px; border-radius: 12px 40px 40px 12px; transform-origin: right top; text-align: right; }
 .hc.compact { --pic: 42px; --bar-w: 118px; padding-top: 3px; padding-bottom: 3px; }

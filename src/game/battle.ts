@@ -12,11 +12,11 @@ import { findGroundY } from '../terrain/collision';
 import { THEMES } from '../terrain/themes';
 import { getMap, mapForSeed, mapSpawns, mapTerrain, type GameMap } from '../maps';
 import { PHYS } from '../physics/constants';
-import { PACE } from '../core/pace';
 import { launchVelocity } from '../physics/ballistics';
 import { stepProjectile, type Projectile, type ProjectileWorld } from '../physics/projectile';
-import { aimWorldAngle, applyKnockback, climbRotation, climbStep, edgeAhead, jump, startClimb, stepCharacter, stepSpin, walk } from '../physics/character';
+import { aimWorldAngle, applyKnockback, climbRotation, climbStep, jump, startClimb, stepCharacter, stepSpin, walk } from '../physics/character';
 import { fireHook, releaseRope, stepRope, type RopeInput } from '../physics/rope';
+import { JUMP_PACE } from '../physics/jumpSettings';
 import { ROPE } from '../physics/ropeSettings';
 import { ROPE_START, ropeFlags, ropeLevel, type Flag } from '../terrain/ropeLevel';
 import { addBarrel, ageOil, barrelAt, barrelSpot, beingPlaced, blastBarrels, fireOnWater, groundChanged, knockBarrels, spill, updateBarrels, type Oil, type OilBarrel } from './oilBarrels';
@@ -79,12 +79,14 @@ export interface Hazard { id: number; kind: 'barrel' | 'mine'; x: number; y: num
 export interface Bolt { x0: number; y0: number; x1: number; y1: number; t: number }
 export type TerrainEvent = { type: 'carve' | 'add'; x: number; y: number; r: number; inner?: number; half?: 'top' | 'bottom' };
 export type SoundEvent = 'boom' | 'small_boom' | 'shoot' | 'gun' | 'swing' | 'hurt' | 'jump' | 'splash' | 'heal' | 'shield' | 'zap' | 'freeze' | 'turn' | 'win' | 'lose' | 'bounce' | 'click' | 'phase' | 'anvil' | 'rope_fire' | 'rope_thunk' | 'rope_creak' | 'rope_whoosh'
-  | 'land' | 'barrel_place' | 'barrel_ping' | 'barrel_clang' | 'barrel_whoosh' | 'barrel_boom' | 'tick'
+  | 'barrel_place' | 'barrel_ping' | 'barrel_clang' | 'barrel_whoosh' | 'barrel_boom' | 'tick'
   | 'meteor_rumble' | 'meteor_whistle' | 'meteor_boom' | 'fire_crackle' | 'radio' | 'planes';
 
 /** What the renderer needs to show a weapon being used. Pictures only: nothing in the fight reads it. */
 export type WeaponEvent = { kind: 'swing' | 'shot' | 'throw' | 'use'; charId: string; weaponId: string }
   | { kind: 'impact'; x: number; y: number; weaponId: string; melee?: boolean; /** size of the explosion */ blast?: number };
+/** Fired from a gun or a launcher (not thrown or dropped): these fly faster. */
+const FIRED = new Set<WeaponSpec['kind']>(['pellets', 'bullet', 'rocket', 'homing']);
 /** Shots that show their own impact. */
 const SHOWS_IMPACT = new Set<WeaponSpec['kind']>(['pellets', 'bullet', 'rocket', 'homing', 'molotov', 'grenade', 'mortar', 'dynamite']);
 
@@ -150,8 +152,6 @@ export class Battle {
   projectiles: Projectile[] = [];
   particles: Particle[] = [];
   weaponEvents: WeaponEvent[] = [];
-  /** a hit to stop time for (a big one, or the one that ends the fight). Only the screen reads it */
-  punch: { final: boolean; melee: boolean } | null = null;
   floaters: Floater[] = [];
   clouds: Cloud[] = [];
   /** molotov flames on the ground */
@@ -244,12 +244,6 @@ export class Battle {
   clock = 0;
   /** clock time of the last damage dealt to anyone (the turn waits for damage to finish) */
   private lastHurtAt = -10;
-  /** Jump pressed just before landing: when, and which jump */
-  private wantJump: { at: number; back: boolean } | null = null;
-  /** the active character walked this tick */
-  private walked = false;
-  /** seconds the active character has stood still since its shot */
-  private stillT = 0;
   /** the climbing character moved along the surface this tick */
   private climbMoved = false;
 
@@ -390,30 +384,20 @@ export class Battle {
   move(dir: -1 | 1, dt: number): void {
     const c = this.current();
     if (!c || !this.canMove() || this.isFrozen(c)) return;
-    this.stillT = 0;
     if (c.climb) {
       // A/D follow the surface; keep the same way round while the key is held
       const cl = c.climb;
       if (!this.climbMoved && cl.d === 0) cl.d = climbDir(cl, dir);
-      if (cl.d !== 0 && !climbStep(c, this.terrain, cl.d as 1 | -1, PACE.walk.speed * c.stats.mobility * dt)) this.leaveClimb(c);
+      if (cl.d !== 0 && !climbStep(c, this.terrain, cl.d as 1 | -1, PHYS.WALK_SPEED * c.stats.mobility * dt)) this.leaveClimb(c);
       this.climbMoved = true;
       return;
     }
     if (c.flip && !c.grounded) { c.flip.steer = dir; return; } // a little control over where the backflip lands
-    if (!c.grounded && !c.drill && !c.rope && c.releasedAt === undefined && c.vx * dir < 0) {
-      // holding against a jump shortens it a little; it can never go further than before
-      const least = PHYS.JUMP_VX * (1 - PACE.jump.brake);
-      if (Math.abs(c.vx) > least) c.vx = -dir * Math.max(least, Math.abs(c.vx) - 700 * dt);
-    }
     if (!c.grounded || c.drill) return;
     // knees bent: a running start goes on, but nothing turns it round any more
     if (c.crouch && (c.crouch.back || dir !== c.facing)) return;
     if (onInk(this, c)) { this.slideDir = dir; return; }
-    // the first step is slower, and full speed comes a moment later. Turning round is instant
-    const pace = Math.min(1, Math.max(PACE.walk.firstStep, (c.walkV ?? 0) * dir) + dt / PACE.walk.speedUp);
-    const moved = walk(c, this.terrain, dir, dt * pace);
-    c.walkV = moved && c.grounded ? pace * dir : undefined;
-    this.walked = true;
+    const moved = walk(c, this.terrain, dir, dt);
     // Delver: tunnel through whatever blocks the way
     if (!moved && c.abilities.includes('dig')) {
       this.digT += dt;
@@ -432,7 +416,6 @@ export class Battle {
   jump(back = false): void {
     const c = this.current();
     if (!c || !this.canMove() || c.drill) return;
-    this.stillT = 0;
     if (c.rope) { if (c.rope.state === 'attached') this.letGo(c, back); return; }
     const now = this.clock;
     // Felid: a second tap of Jump right after the first enters climbing mode
@@ -450,7 +433,7 @@ export class Battle {
       c.lastJumpAt = undefined;
       const from = c.jumpFrom;
       if ((from && startClimb(c, this.terrain, from.x, from.y)) || startClimb(c, this.terrain, c.x, c.y)) {
-        c.vx = 0; c.vy = 0; c.spin = undefined; c.crouch = undefined; this.wantJump = null;
+        c.vx = 0; c.vy = 0; c.spin = undefined; c.crouch = undefined;
         this.float(c.x, c.y - c.look.size * 2 - 16, 'CLIMBING', '#c8f0a0');
         this.sounds.push('click');
         return;
@@ -459,39 +442,19 @@ export class Battle {
     }
     c.lastJumpAt = now;
     c.jumpFrom = { x: c.x, y: c.y, grounded: c.grounded };
-    if (c.grounded) this.crouch(c, back);
-    else if (c.late) this.leap(c, back); // only just walked off an edge
-    else this.wantJump = { at: now, back }; // about to land
+    if (!c.grounded) return;
+    c.crouch ??= { t: back ? JUMP_PACE.flipCrouch : JUMP_PACE.crouch, back };
   }
 
-  /** Knees bend, then it leaves the ground (updateJump). */
-  private crouch(c: Character, back: boolean): void {
-    if (!c.crouch) c.crouch = { t: back ? PACE.jump.flipCrouch : PACE.jump.crouch, back };
-  }
-
-  private leap(c: Character, back: boolean): void {
+  /** One tick of the crouch before a jump, then off the ground. */
+  private stepCrouch(c: Character, dt: number): void {
+    if (!c.crouch) return;
+    if (c.climb || c.rope || c.drill) { c.crouch = undefined; return; }
+    // a step off an edge with the knees bent still jumps
+    if ((c.crouch.t -= dt) > 1e-6 && c.grounded) return;
     c.grounded = true;
-    jump(c, back, passiveValue(c, 'jump_bonus'));
+    jump(c, c.crouch.back, passiveValue(c, 'jump_bonus'));
     this.sounds.push('jump');
-  }
-
-  /** One tick of the crouch, of a jump asked for in the air, and of slowing down after a walk. */
-  private updateJump(c: Character, dt: number): void {
-    if (c.late) c.late = Math.max(0, c.late - dt) || undefined;
-    if (c.climb || c.rope || c.drill) { c.crouch = undefined; c.walkV = undefined; return; }
-    if (c === this.current() && this.wantJump && c.grounded) {
-      const w = this.wantJump;
-      this.wantJump = null;
-      if (this.clock - w.at <= PACE.jump.early && this.canMove() && !this.isFrozen(c)) { c.lastJumpAt = this.clock; c.jumpFrom = { x: c.x, y: c.y, grounded: true }; this.crouch(c, w.back); }
-    }
-    if (c.crouch) {
-      if (!c.grounded && !c.late) c.crouch = undefined;
-      else if ((c.crouch.t -= dt) <= 1e-6 || !c.grounded) { this.leap(c, c.crouch.back); return; }
-    }
-    if (!c.walkV || (c === this.current() && this.walked)) return;
-    const way = c.walkV > 0 ? 1 : -1, v = Math.abs(c.walkV) - dt / PACE.walk.slowDown, facing = c.facing;
-    c.walkV = v > 0 && c.grounded && !edgeAhead(c, this.terrain, way) && walk(c, this.terrain, way, dt * v) ? v * way : undefined;
-    c.facing = facing;
   }
 
   /** Drop out of Felid climbing mode (falls from where it is). */
@@ -572,7 +535,7 @@ export class Battle {
       // grenades: the turn is spent, but you can run while the fuse burns
       this.turnFired = true;
       this.phase = 'retreat';
-      this.timer = Math.max(PACE.turn.runAway, (spec.fuseSec ?? 3) + 0.5);
+      this.timer = Math.max(PHYS.RETREAT_TIME, (spec.fuseSec ?? 3) + 0.5);
       this.phaseT = 0;
     } else if (spec.endsTurn) {
       this.turnFired = true;
@@ -611,7 +574,6 @@ export class Battle {
   useGrapple(): boolean {
     const c = this.current();
     if (!c || !this.canMove() || this.isFrozen(c)) return false;
-    this.stillT = 0;
     if (c.rope) {
       if (c.rope.state !== 'attached') return false; // the hook is still on its way
       this.letGo(c);
@@ -972,7 +934,7 @@ export class Battle {
     if (dmg <= 0) return 0;
     target.hp -= dmg;
     if (target.plating) this.stripPlating(target);
-    target.hurtT = PACE.hit.face;
+    target.hurtT = 0.4;
     this.lastHurtAt = this.clock;
     this.float(target.x, target.y - target.look.size * 2 - 12, `${crit ? 'CRIT ' : ''}-${dmg}`, opts.color ?? (crit ? '#ffd24a' : '#ff5a5a'), crit);
     this.sounds.push('hurt');
@@ -984,8 +946,7 @@ export class Battle {
       const th = passiveValue(target, 'thorns');
       if (th > 0 && !opts.noReflect) this.damage(null, attacker, dmg * th, undefined, { noCrit: true, noReflect: true, color: '#c8ff7a' });
     }
-    if (dmg >= PACE.impact.bigHit && !opts.element) this.punch ??= { final: false, melee: spec?.kind === 'melee' || spec?.kind === 'hammer' };
-    if (target.hp <= 0) this.kill(target, 'hp', spec?.kind === 'melee' || spec?.kind === 'hammer');
+    if (target.hp <= 0) this.kill(target, 'hp');
     this.checkBossPhase(target);
     return dmg;
   }
@@ -1029,14 +990,13 @@ export class Battle {
     return false;
   }
 
-  private kill(c: Character, why: 'hp' | 'water' | 'out', melee = false): void {
+  private kill(c: Character, why: 'hp' | 'water' | 'out'): void {
     if (!c.alive) return;
     if (this.setup.practice) { this.backToStart(c); return; }
     c.alive = false;
     c.hp = 0;
     if (c.team !== 'player') { this.stats.kills++; if (this.byBarrel || (why !== 'hp' && c.barrelBlown)) this.stats.barrelKills++; }
     if (this.boss && c.id === this.boss.charId) this.stats.bossKilled = true;
-    if (this.decided()) this.punch = { final: true, melee };
     if (why === 'water') { this.sounds.push('splash'); this.particlesBurst(c.x, this.waterLevel, 20, '#bfe8ff', 220, 'bubble'); this.float(c.x, this.waterLevel - 30, 'SPLASH KO!', '#bfe8ff', true); }
     else if (why === 'out') this.float(clamp(c.x, 40, this.width - 40), Math.min(c.y - 30, this.height - 60), 'OUT!', '#ffffff', true);
     else if (c.totem) { this.particlesBurst(c.x, c.y - 30, 22, '#8a5a32', 220, 'debris'); this.particlesBurst(c.x, c.y - 40, 12, '#b8f0ff', 140, 'spark'); this.float(c.x, c.y - 70, 'TOTEM BROKEN!', '#b8f0ff', true); } // totems leave no grave
@@ -1254,8 +1214,6 @@ export class Battle {
     this.turnNo++;
     this.turnsBy[c.id] = (this.turnsBy[c.id] ?? 0) + 1;
     this.currentId = c.id;
-    this.wantJump = null;
-    this.stillT = 0;
     this.turnFired = false;
     this.shotsThisTurn = 0;
     this.hooksThisTurn = 0;
@@ -1321,7 +1279,7 @@ export class Battle {
     this.phase = 'aim';
     this.timer = PHYS.TURN_TIME;
     if (c.ai) this.ai.begin(c);
-    else this.banner = { text: this.setup.coop && c.id !== this.localHeroId ? `${c.name}'s turn` : 'Your turn!', t: PACE.turn.banner, color: '#ffffff' };
+    else this.banner = { text: this.setup.coop && c.id !== this.localHeroId ? `${c.name}'s turn` : 'Your turn!', t: 1.2, color: '#ffffff' };
   }
 
   endTurn(): void {
@@ -1340,11 +1298,6 @@ export class Battle {
     this.result = heroAlive && !enemyAlive ? 'win' : 'lose';
     this.phase = 'over';
     this.sounds.push(this.result === 'win' ? 'win' : 'lose');
-  }
-
-  /** Nobody is left on one side, or the boss is down. */
-  private decided(): boolean {
-    return !this.alive('player').length || !this.alive('enemy').length || (!!this.boss && !this.char(this.boss.charId)?.alive);
   }
 
   private checkOver(): boolean {
@@ -1394,14 +1347,14 @@ export class Battle {
       // Corvid glide: slow, steerable descent
       if (c === cur && this.glide && !c.grounded && !c.rope && c.abilities.includes('glide') && c.vy > 0) {
         c.vy = Math.min(c.vy, 70);
-        c.flip = undefined;
+        c.flip = undefined; c.leap = undefined;
         if (this.glide !== 2) { c.vx = clamp(c.vx + this.glide * 260 * dt, -170, 170); c.facing = this.glide; }
         c.fallStartY = c.y;
       }
-      this.updateJump(c, dt);
+      this.stepCrouch(c, dt);
       let ev: ReturnType<typeof stepCharacter>;
       if (this.map?.inkFloor) stepSlide(this, c, c === cur ? this.slideDir : 0, dt);
-      const flying = c.grounded ? 0 : c.vx, flip = !!c.flip;
+      const flying = c.grounded ? 0 : c.vx;
       if (c.climb) {
         // Felid climbing: stuck to the surface, no gravity. Falls off if the ground is blown away.
         if (!climbStep(c, this.terrain, 1, 0)) this.leaveClimb(c);
@@ -1421,9 +1374,6 @@ export class Battle {
         else if (c.x < -PHYS.OUT_OF_BOUNDS_MARGIN || c.x > this.width + PHYS.OUT_OF_BOUNDS_MARGIN) ev.ko = 'out';
       } else ev = stepCharacter(c, this.terrain, dt, this.waterLevel, thrust);
       if (flying && c.grounded) landOnInk(this, c, flying);
-      // land running: the speed of a jump goes on into the walk (a backflip stays where it lands)
-      if (flying && !flip && c.grounded && c === cur && this.canMove() && !c.climb && !c.rope && !c.slide) c.walkV = clamp(flying / PACE.walk.speed, -1, 1);
-      if (ev.landed && ev.landed.fall > 12) this.sounds.push('land');
       // no water below: falling off the map is what kills
       if (this.map?.waterLevel === null && !ev.ko && c.y > this.height + 50) ev.ko = 'out';
       // the first moments after a rope release don't count as a fall
@@ -1446,8 +1396,6 @@ export class Battle {
         if (wasCurrent && (this.phase === 'aim' || this.phase === 'retreat')) this.endTurn();
       }
     }
-    if (this.thrust || (cur && (!cur.grounded || cur.rope || cur.drill || cur.crouch))) this.stillT = 0;
-    this.walked = false;
     this.slideDir = 0;
     this.thrust = 0;
     this.glide = 0;
@@ -1472,8 +1420,7 @@ export class Battle {
       if (p.dead) continue;
       p.env.wind = this.wind;
       const px0 = p.x, py0 = p.y;
-      // meteors keep their own time: the warning, the whistle and the slow motion go with it
-      const hit = stepProjectile(p, w, p.weaponId === METEOR_ID ? dt : dt * PACE.shot.speed, dt);
+      const hit = stepProjectile(p, w, FIRED.has(p.spec.kind) ? dt * PHYS.SHOT_PACE : dt);
       p.travelled = (p.travelled ?? 0) + Math.hypot(p.x - px0, p.y - py0);
       if (!hit) continue;
       p.dead = true;
@@ -1490,7 +1437,7 @@ export class Battle {
 
     switch (this.phase) {
       case 'start':
-        if (this.phaseT > PACE.turn.start && this.allSettled()) this.beginTurn();
+        if (this.phaseT > 1.2 && this.allSettled()) this.beginTurn();
         break;
       case 'aim':
         this.timer -= dt;
@@ -1499,25 +1446,21 @@ export class Battle {
         if (cur && !cur.alive) this.endTurn();
         break;
       case 'flight':
-        if (!this.projectiles.length && !this.shower && !this.raids.some(raidDropping) && this.phaseT > 0.2) {
+        if (!this.projectiles.length && !this.shower && !this.raids.some(raidDropping) && this.phaseT > 0.3) {
           if (this.checkOver()) break;
           this.phase = 'retreat';
-          this.timer = cur && !cur.ai && cur.alive ? PACE.turn.runAway : PACE.turn.botRunAway;
+          this.timer = cur && !cur.ai && cur.alive ? PHYS.RETREAT_TIME : 0.4;
           this.phaseT = 0;
-          this.stillT = 0;
         }
         break;
       case 'retreat':
         this.timer -= dt;
-        // standing still means done, once nothing is about to go off
-        if (this.projectiles.length) this.stillT = 0; else this.stillT += dt;
-        if (this.timer <= 0 || this.stillT > PACE.turn.standStill) this.endTurn();
+        if (this.timer <= 0) this.endTurn();
         break;
       case 'settle':
-        // wait until everyone has landed and nobody is still taking damage (capped so it can't stall). What only
-        // rolls or falls holds the turn up for a moment at most
-        if (this.fightersSettled() && (this.allSettled() || this.phaseT > PACE.turn.maxWait) && (!this.damageInProgress() || this.phaseT > 12)) this.settleT += dt; else this.settleT = 0;
-        if (this.settleT > PACE.turn.settle) {
+        // wait until everything has landed and nobody is still taking damage (capped so it can't stall)
+        if (this.allSettled() && (!this.damageInProgress() || this.phaseT > 12)) this.settleT += dt; else this.settleT = 0;
+        if (this.settleT > 0.5) {
           if (!this.checkOver()) this.beginTurn();
         }
         break;
@@ -1526,18 +1469,13 @@ export class Battle {
     }
   }
 
-  /** Everyone stands, and nothing is in the air or about to go off. */
-  private fightersSettled(): boolean {
-    return !this.projectiles.length && !this.shower && !this.raids.some(raidDropping) && this.alive().every((c) => c.grounded && !c.rope && !c.drill && !c.crouch) && this.hazards.every((h) => !h.fuse) && this.barrels.every((o) => !o.fuse);
-  }
-
   allSettled(): boolean {
-    return this.fightersSettled() && this.alive().every((c) => !c.slide) && this.crates.every((c) => c.landed) && this.hazards.every((h) => !h.vy) && this.barrels.every((o) => o.rest);
+    return !this.projectiles.length && !this.shower && !this.raids.some(raidDropping) && this.alive().every((c) => c.grounded && !c.crouch && !c.rope && !c.drill && !c.slide) && this.crates.every((c) => c.landed) && this.hazards.every((h) => !h.fuse && !h.vy) && this.barrels.every((o) => o.rest && !o.fuse);
   }
 
   /** Damage is still landing (someone is burning or was just hit): the next turn waits for it. */
   damageInProgress(): boolean {
-    return this.clock - this.lastHurtAt < PACE.turn.showHit || this.alive().some((c) => !!c.burnT);
+    return this.clock - this.lastHurtAt < 0.9 || this.alive().some((c) => !!c.burnT);
   }
 
   // ------------------------------------------------------------------ supply crates
@@ -1716,7 +1654,7 @@ export class Battle {
   }
 
   // ------------------------------------------------------------------ co-op lockstep
-  private static NOT_STATE = new Set(['setup', 'theme', 'terrain', 'rng', 'ai', 'particles', 'weaponEvents', 'punch', 'sounds', 'netOut', 'localHeroId', 'aiDebug', 'terrainEvents', 'terrainLog', 'width', 'height', 'boss', 'map', 'waterStart']);
+  private static NOT_STATE = new Set(['setup', 'theme', 'terrain', 'rng', 'ai', 'particles', 'weaponEvents', 'sounds', 'netOut', 'localHeroId', 'aiDebug', 'terrainEvents', 'terrainLog', 'width', 'height', 'boss', 'map', 'waterStart']);
 
   /** Everything the fight depends on, as plain JSON (co-op: the host sends it when the two games drift apart). */
   saveState(): Record<string, unknown> {

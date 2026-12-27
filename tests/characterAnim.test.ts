@@ -39,14 +39,12 @@ describe('character animations', () => {
     expect(Math.abs(poseOf(c).spin)).toBe(0);
   });
 
-  it('a hit flashes white for 0.08 s, shakes for 0.15 s and shows the hurt face for 0.3 s', () => {
+  it('a hit shows the hurt face for 0.4 s and knocks the character back, without any flash', () => {
     const c = make();
     playDamage(c, 25);
-    run(c, 0.05); expect(poseOf(c).x).toBeLessThan(-5); expect(poseOf(c).flash).toBeGreaterThan(0.3);
-    run(c, 0.05); expect(poseOf(c).flash).toBe(0);
-    run(c, 0.07); expect(poseOf(c).x).toBeCloseTo(0);
-    run(c, 0.1, () => expect(poseOf(c).red).toBe(0)); expect(poseOf(c).face).toBe('hurt');
-    run(c, 0.1); expect(c.hit).toBeUndefined(); expect(poseOf(c).face).not.toBe('hurt');
+    run(c, 0.05); expect(poseOf(c).x).toBeLessThan(-5);
+    run(c, 0.3, () => expect(poseOf(c).red).toBe(0)); expect(poseOf(c).face).toBe('hurt');
+    run(c, 0.2); expect(c.hit).toBeUndefined(); expect(poseOf(c).face).not.toBe('hurt');
   });
 
   it('the body keeps its shape while walking, with full or low HP', () => {

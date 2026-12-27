@@ -94,7 +94,7 @@ describe('maps in battle', () => {
       return c.x - at;
     };
     expect(glide(library.inkFloor!.x0 + 30)).toBeGreaterThan(25);
-    expect(glide(720)).toBeLessThan(5); // only the short slowing down after any walk
+    expect(glide(720)).toBeLessThan(2);
   });
   it('Garden Shed: the can and the rake survive anything, and the puddle makes you wet and puts out fire', () => {
     const m = getMap('garden-shed')!, b = fight(m), p = m.puddles![0], x = Math.round((p.x0 + p.x1) / 2), hard = (t: TerrainMask) => t.data.reduce((n, v) => n + (v === HARD ? 1 : 0), 0);
