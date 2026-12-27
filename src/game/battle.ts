@@ -16,6 +16,7 @@ import { launchVelocity } from '../physics/ballistics';
 import { stepProjectile, type Projectile, type ProjectileWorld } from '../physics/projectile';
 import { aimWorldAngle, applyKnockback, climbRotation, climbStep, jump, startClimb, stepCharacter, stepSpin, walk } from '../physics/character';
 import { fireHook, releaseRope, stepRope, type RopeInput } from '../physics/rope';
+import { JUMP_PACE } from '../physics/jumpSettings';
 import { ROPE } from '../physics/ropeSettings';
 import { ROPE_START, ropeFlags, ropeLevel, type Flag } from '../terrain/ropeLevel';
 import { addBarrel, ageOil, barrelAt, barrelSpot, beingPlaced, blastBarrels, fireOnWater, groundChanged, knockBarrels, spill, updateBarrels, type Oil, type OilBarrel } from './oilBarrels';
@@ -84,6 +85,8 @@ export type SoundEvent = 'boom' | 'small_boom' | 'shoot' | 'gun' | 'swing' | 'hu
 /** What the renderer needs to show a weapon being used. Pictures only: nothing in the fight reads it. */
 export type WeaponEvent = { kind: 'swing' | 'shot' | 'throw' | 'use'; charId: string; weaponId: string }
   | { kind: 'impact'; x: number; y: number; weaponId: string; melee?: boolean; /** size of the explosion */ blast?: number };
+/** Fired from a gun or a launcher (not thrown or dropped): these fly faster. */
+const FIRED = new Set<WeaponSpec['kind']>(['pellets', 'bullet', 'rocket', 'homing']);
 /** Shots that show their own impact. */
 const SHOWS_IMPACT = new Set<WeaponSpec['kind']>(['pellets', 'bullet', 'rocket', 'homing', 'molotov', 'grenade', 'mortar', 'dynamite']);
 
@@ -391,6 +394,8 @@ export class Battle {
     }
     if (c.flip && !c.grounded) { c.flip.steer = dir; return; } // a little control over where the backflip lands
     if (!c.grounded || c.drill) return;
+    // knees bent: a running start goes on, but nothing turns it round any more
+    if (c.crouch && (c.crouch.back || dir !== c.facing)) return;
     if (onInk(this, c)) { this.slideDir = dir; return; }
     const moved = walk(c, this.terrain, dir, dt);
     // Delver: tunnel through whatever blocks the way
@@ -428,7 +433,7 @@ export class Battle {
       c.lastJumpAt = undefined;
       const from = c.jumpFrom;
       if ((from && startClimb(c, this.terrain, from.x, from.y)) || startClimb(c, this.terrain, c.x, c.y)) {
-        c.vx = 0; c.vy = 0; c.spin = undefined;
+        c.vx = 0; c.vy = 0; c.spin = undefined; c.crouch = undefined;
         this.float(c.x, c.y - c.look.size * 2 - 16, 'CLIMBING', '#c8f0a0');
         this.sounds.push('click');
         return;
@@ -438,7 +443,17 @@ export class Battle {
     c.lastJumpAt = now;
     c.jumpFrom = { x: c.x, y: c.y, grounded: c.grounded };
     if (!c.grounded) return;
-    jump(c, back, passiveValue(c, 'jump_bonus'));
+    c.crouch ??= { t: back ? JUMP_PACE.flipCrouch : JUMP_PACE.crouch, back };
+  }
+
+  /** One tick of the crouch before a jump, then off the ground. */
+  private stepCrouch(c: Character, dt: number): void {
+    if (!c.crouch) return;
+    if (c.climb || c.rope || c.drill) { c.crouch = undefined; return; }
+    // a step off an edge with the knees bent still jumps
+    if ((c.crouch.t -= dt) > 1e-6 && c.grounded) return;
+    c.grounded = true;
+    jump(c, c.crouch.back, passiveValue(c, 'jump_bonus'));
     this.sounds.push('jump');
   }
 
@@ -1332,10 +1347,11 @@ export class Battle {
       // Corvid glide: slow, steerable descent
       if (c === cur && this.glide && !c.grounded && !c.rope && c.abilities.includes('glide') && c.vy > 0) {
         c.vy = Math.min(c.vy, 70);
-        c.flip = undefined;
+        c.flip = undefined; c.leap = undefined;
         if (this.glide !== 2) { c.vx = clamp(c.vx + this.glide * 260 * dt, -170, 170); c.facing = this.glide; }
         c.fallStartY = c.y;
       }
+      this.stepCrouch(c, dt);
       let ev: ReturnType<typeof stepCharacter>;
       if (this.map?.inkFloor) stepSlide(this, c, c === cur ? this.slideDir : 0, dt);
       const flying = c.grounded ? 0 : c.vx;
@@ -1404,7 +1420,7 @@ export class Battle {
       if (p.dead) continue;
       p.env.wind = this.wind;
       const px0 = p.x, py0 = p.y;
-      const hit = stepProjectile(p, w, dt);
+      const hit = stepProjectile(p, w, FIRED.has(p.spec.kind) ? dt * PHYS.SHOT_PACE : dt);
       p.travelled = (p.travelled ?? 0) + Math.hypot(p.x - px0, p.y - py0);
       if (!hit) continue;
       p.dead = true;
@@ -1454,7 +1470,7 @@ export class Battle {
   }
 
   allSettled(): boolean {
-    return !this.projectiles.length && !this.shower && !this.raids.some(raidDropping) && this.alive().every((c) => c.grounded && !c.rope && !c.drill && !c.slide) && this.crates.every((c) => c.landed) && this.hazards.every((h) => !h.fuse && !h.vy) && this.barrels.every((o) => o.rest && !o.fuse);
+    return !this.projectiles.length && !this.shower && !this.raids.some(raidDropping) && this.alive().every((c) => c.grounded && !c.crouch && !c.rope && !c.drill && !c.slide) && this.crates.every((c) => c.landed) && this.hazards.every((h) => !h.fuse && !h.vy) && this.barrels.every((o) => o.rest && !o.fuse);
   }
 
   /** Damage is still landing (someone is burning or was just hit): the next turn waits for it. */

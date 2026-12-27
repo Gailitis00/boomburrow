@@ -6,7 +6,7 @@ import type { Character } from '../data/types';
 import type { TerrainMask } from '../terrain/mask';
 import { getSurfaceNormal } from '../terrain/collision';
 import { PHYS } from './constants';
-import { JUMP } from './jumpSettings';
+import { JUMP, JUMP_PACE, flipAngle, flipTurns } from './jumpSettings';
 import { worldAngle } from './ballistics';
 
 export interface CharEvents {
@@ -163,19 +163,21 @@ function wallBeside(c: Character, t: TerrainMask): boolean {
   return false;
 }
 
-/** Jump forward and low, or backflip: high and only a little backwards, with a full spin (drawn by the renderer). */
+/** Jump forward and low, or backflip: high and only a little backwards, spinning (drawn by the renderer). */
 export function jump(c: Character, back: boolean, jumpBonus: number): void {
   if (!c.grounded || !c.alive) return;
   const k = 1 + jumpBonus;
   const wasClinging = !!c.cling;
   c.grounded = false;
+  c.leap = true;
+  c.crouch = undefined;
   c.cling = undefined;
   c.fallStartY = c.y;
   c.y -= 2;
   c.flip = undefined;
   if (back) {
     c.vx = -c.facing * JUMP.backflipBackSpeed; c.vy = -JUMP.backflipUpSpeed * k; c.spin = 0;
-    if (!wasClinging) c.flip = { dir: c.facing === 1 ? -1 : 1, t: 0, steer: 0 };
+    if (!wasClinging) c.flip = { dir: c.facing === 1 ? -1 : 1, t: 0, steer: 0, done: 0, turns: 0 };
   }
   else { c.vx = c.facing * PHYS.JUMP_VX; c.vy = PHYS.JUMP_VY * k; }
   if (wasClinging) c.vx = -c.facing * PHYS.JUMP_VX * 0.85; // kick off the wall
@@ -192,17 +194,23 @@ function flipTimeLeft(c: Character, t: TerrainMask, waterLevel: number): number 
 /** Upright again this long before the feet touch the ground, seconds. */
 const UPRIGHT = 0.05;
 
-/** Turn the backflip so that the full circle ends right before the landing, on a high ledge as well as on the floor. */
+/** Turn the backflip so that the last full circle ends right before the landing, on a high ledge as well as on the floor. */
 export function stepSpin(c: Character, t: TerrainMask, waterLevel: number, dt: number): void {
   if (c.spin === undefined) return;
-  let left = 0.62 * (1 - c.spin / (Math.PI * 2)); // let go of a rope, or knocked off its path: a quick turn
-  if (c.flip && !c.grounded) {
+  const circle = Math.PI * 2, f = c.flip;
+  if (f && !c.grounded) {
     // a fall into a deep hole does not slow the turn down for ever
     const longest = (2 * JUMP.backflipUpSpeed) / PHYS.CHAR_GRAVITY * 1.25;
-    left = Math.min(flipTimeLeft(c, t, waterLevel), longest - c.flip.t) - UPRIGHT;
+    const left = Math.min(flipTimeLeft(c, t, waterLevel), (longest - f.t) / JUMP_PACE.air) - UPRIGHT;
+    f.turns ||= flipTurns(left);
+    f.done += ((1 - f.done) * dt) / Math.max(dt, left);
+    c.spin = f.done >= 1 - 1e-6 ? undefined : flipAngle(f.done, f.turns);
+    return;
   }
-  c.spin += ((Math.PI * 2 - c.spin) * dt) / Math.max(dt, left);
-  if (c.spin >= Math.PI * 2 - 1e-6 || c.grounded) c.spin = undefined;
+  // let go of a rope, or knocked off its path: a quick turn to the end of this circle
+  const end = circle * (Math.floor(c.spin / circle) + 1);
+  c.spin += (circle * dt) / 0.62;
+  if (c.spin >= end - 1e-6 || c.grounded) c.spin = undefined;
 }
 
 /** Standing height at (x, y): a few px up out of the ground. */
@@ -261,6 +269,7 @@ export function applyKnockback(c: Character, vx: number, vy: number, resist: num
   const kx = vx * k, ky = vy * k;
   if (Math.hypot(kx, ky) < 20) return;
   c.flip = undefined;
+  c.crouch = undefined; c.leap = undefined;
   c.climb = undefined; // a real hit knocks a climber off the wall
   if (c.grounded) c.fallStartY = c.y;
   c.grounded = false;
@@ -278,6 +287,7 @@ export function stepCharacter(c: Character, t: TerrainMask, dt: number, waterLev
   if (!c.alive) return ev;
   const r = c.look.size;
 
+  if (c.grounded || c.rope || thrust) c.leap = undefined;
   // jetpack thrust (2 = straight up, -1/1 = up + sideways)
   if (thrust && c.jetFuel > 0) {
     c.jetFuel = Math.max(0, c.jetFuel - dt);
@@ -319,6 +329,7 @@ export function stepCharacter(c: Character, t: TerrainMask, dt: number, waterLev
   }
 
   // airborne
+  if (c.leap) dt *= JUMP_PACE.air;
   if (c.flip) {
     stepFlip(c, t, dt, ev);
     if (!c.grounded) c.fallStartY = Math.min(c.fallStartY, c.y);

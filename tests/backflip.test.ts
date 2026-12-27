@@ -22,6 +22,7 @@ function leap({ b, c }: ReturnType<typeof at>, back: boolean, hold: -1 | 0 | 1 =
   const x0 = c.x, y0 = c.y;
   let top = y0, air = 0, upright = 0, spun = 0;
   b.jump(back);
+  for (let k = 0; k < 20 && c.grounded; k++) { if (hold) b.move(hold, DT); b.update(DT); } // bends its knees first
   while (!c.grounded && air < 4) {
     if (hold) b.move(hold, DT);
     b.update(DT); air += DT; top = Math.min(top, c.y);
@@ -59,9 +60,9 @@ describe('backflip', () => {
     expect([p.c.x, p.c.y]).toEqual([x, y]);
   });
 
-  it('turns once, from the launch until right before the landing, on the floor and on a ledge', () => {
-    for (const f of [leap(at(0, OPEN), true), leap(at(0), true), leap(at(2), true)]) {
-      expect(f.spun).toBeGreaterThan(6);
+  it('turns twice, from the launch until right before the landing, and once onto the highest ledge', () => {
+    for (const [f, turns] of [[leap(at(0, OPEN), true), 2], [leap(at(0), true), 2], [leap(at(2), true), 1]] as const) {
+      expect(f.spun).toBeGreaterThan(turns * Math.PI * 2 - 0.5); expect(f.spun).toBeLessThan(turns * Math.PI * 2);
       expect(f.air - f.upright).toBeGreaterThan(0.02); expect(f.air - f.upright).toBeLessThan(0.1);
     }
   });
@@ -83,6 +84,14 @@ describe('backflip', () => {
     JUMP.backflipUpSpeed = 300; JUMP.backflipBackSpeed = 100; JUMP.backflipAirControl = 0;
     const f = leap(at(0, OPEN), true, -1);
     expect(f.height).toBeCloseTo(50, -1); expect(f.back).toBeCloseTo(66, -1);
+  });
+
+  it('a hit in the middle finishes the circle it is in, without a jump in the angle', () => {
+    const { b, c } = at(0, OPEN);
+    b.jump(true); while (!((c.spin ?? 0) > 8)) b.update(DT);
+    applyKnockback(c, 0, -300, 0);
+    let last = c.spin!; while (c.spin !== undefined) { expect(c.spin - last).toBeLessThan(0.2); last = c.spin; b.update(DT); }
+    expect(last).toBeGreaterThan(Math.PI * 4 - 0.2); expect(last).toBeLessThan(Math.PI * 4);
   });
 
   it('a hit takes over from the backflip', () => {
