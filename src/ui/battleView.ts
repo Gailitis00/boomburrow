@@ -17,12 +17,16 @@ import { showResults } from './results';
 import { ALT_KEYS, DEFAULT_KEYS, keyLabel, type Action } from '../data/keybinds';
 import type { CoopSession, NetMsg } from '../net/coop';
 import { EMPTY_INPUT, LocalTicks, RemoteTicks, TickControl, type TickCmd, type TickInput } from '../net/lockstep';
-import type { Character } from '../data/types';
+import type { Character, WeaponSpec } from '../data/types';
 import { PHYS } from '../physics/constants';
 import { ROPE, resetRope } from '../physics/ropeSettings';
 import { resetJump } from '../physics/jumpSettings';
-import { backflipPanel, barrelPanel, ropePanel } from './ropePractice';
+import { backflipPanel, barrelPanel, meteorPanel, ropePanel } from './ropePractice';
 import { resetBarrel } from '../physics/barrelSettings';
+import { METEOR, resetMeteor } from '../physics/meteorSettings';
+import { lastImpact } from '../game/meteorShower';
+import { targetKind, type Dir } from '../game/targeting';
+import { Targeting } from './targeting';
 import { barrelSpot } from '../game/oilBarrels';
 import { openArsenal } from './arsenal';
 import { BattleHud, hudIcon } from './battleHud';
@@ -32,7 +36,7 @@ import { beforeSettle, logMatch } from '../stats/econHooks';
 /** What the control code reads: the keyboard, or the friend's controls arriving over the network. */
 interface ControlInput {
   down(...c: string[]): boolean; hit(...c: string[]): boolean; up(...c: string[]): boolean;
-  mousePressed: boolean; dblClick: { x: number; y: number } | null; mouse: { x: number; y: number };
+  mousePressed: boolean; mouse: { x: number; y: number };
 }
 
 /** Co-op link for this battle. The host also passes the friend's hero id. */
@@ -57,7 +61,11 @@ export class BattleView {
   private paused = false;
   private debug: boolean;
   private fps = 60;
-  private strikeX: number | null = null;
+  private targeting: Targeting;
+  /** the last weapon in hand that is aimed the usual way */
+  private beforeTarget = 'bazooka';
+  /** slow motion: part of a simulation step saved up */
+  private slowed = 0;
   private settled = false;
   private openModal: { close: () => void } | null = null;
   /** codes bound to each action (binding + fixed alternates) */
@@ -101,9 +109,13 @@ export class BattleView {
     this.keys = Object.fromEntries((Object.keys(DEFAULT_KEYS) as Action[]).map((a) => [a, [bound[a], ...(ALT_KEYS[a] ?? [])]])) as Record<Action, string[]>;
     this.dock = h('div', { class: 'dock' });
     this.ui.append(this.dock, this.sideControls());
+    this.targeting = new Targeting(this.ui, canvas, this.battle, this.renderer.cam, this.input, {
+      keys: this.k, fire: (x, y, dir) => this.callStrike(x, y, dir), hintFor: (id, touch, again) => this.targetHint(id, touch, again),
+    });
     this.hud = new BattleHud(this.ui, this.battle);
     if (!setup.practice) matchStart();
     if (setup.practice === 'barrels') this.ui.append(barrelPanel(this.battle, () => this.onExit(null, true), () => this.onExit(null, false)));
+    else if (setup.practice === 'meteors') this.ui.append(meteorPanel(this.battle, () => this.onExit(null, true), () => this.onExit(null, false)));
     else if (setup.practice === 'backflip') this.ui.append(backflipPanel(this.battle, () => this.onExit(null, true), () => this.onExit(null, false)));
     else if (setup.practice) this.ui.append(ropePanel(() => this.onExit(null, true), () => this.onExit(null, false)));
     // click a character to see its stats and item bonuses; any other click closes the card
@@ -118,7 +130,7 @@ export class BattleView {
   private outside = (e: MouseEvent) => { if (this.card && !this.card.contains(e.target as Node) && e.target !== this.canvas) this.closeCard(); };
 
   private inspectAt(e: MouseEvent): void {
-    if (this.hookMode()) return; // the click was for the hook
+    if (this.hookMode() || this.targeting.active || this.targeting.tookPress) return; // the click was for the hook or the marker
     const r = this.canvas.getBoundingClientRect();
     const w = this.renderer.cam.screenToWorld(e.clientX - r.left, e.clientY - r.top);
     const c = this.battle.alive().filter((x) => !x.totem).find((x) => Math.hypot(w.x - x.x, w.y - (x.y - x.look.size)) < x.look.size * 1.5);
@@ -148,8 +160,8 @@ export class BattleView {
 
   private disposed = false;
   dispose(): void {
-    this.disposed = true; this.input.dispose(); this.hud.dispose();
-    if (this.battle.setup.practice) { resetRope(); resetBarrel(); resetJump(); }
+    this.disposed = true; this.targeting.stop(); this.input.dispose(); this.hud.dispose();
+    if (this.battle.setup.practice) { resetRope(); resetBarrel(); resetJump(); resetMeteor(); }
     this.closeCard(); this.canvas.removeEventListener('click', this.onCanvasClick);
     for (const f of this.netOff) f();
     this.net?.session.close();
@@ -216,7 +228,8 @@ export class BattleView {
       if (!b.isLocalTurn()) return;
       if (m.cmd === 'select') this.pending.cmds.push({ c: 'select', id: m.id });
       else if (m.cmd === 'skip') this.pending.cmds.push({ c: 'skip' });
-      else if (m.cmd === 'strike') this.pending.cmds.push({ c: 'strike', x: m.x });
+      else if (m.cmd === 'turn') this.pending.cmds.push({ c: 'turn', dir: m.dir });
+      else if (m.cmd === 'strike') this.pending.cmds.push({ c: 'strike', x: m.x, y: m.y, dir: m.dir });
       return;
     }
     if (m.cmd === 'select') b.selectWeapon(m.id);
@@ -246,7 +259,17 @@ export class BattleView {
   frame(frameDt: number): void {
     const inp = this.input, b = this.battle;
     this.fps = this.fps * 0.95 + (1 / Math.max(frameDt, 1e-3)) * 0.05;
-    if (inp.mouse.wheel) this.renderer.cam.zoomBy(inp.mouse.wheel > 0 ? 1 / 1.12 : 1.12);
+    if (inp.mousePressed) this.targeting.tookPress = false;
+    const blocked = this.paused || (!!this.openModal && !this.net);
+    const strike = blocked || this.openModal ? null : this.targetWeapon();
+    if (strike && inp.hit('Escape')) { this.cancelTargeting(); inp.pressed.delete('Escape'); }
+    else if (strike) this.targeting.frame(b.current()!, strike, frameDt);
+    else this.targeting.stop();
+    const turn = blocked || this.openModal || !b.isLocalTurn() ? null : this.targeting.afterCall();
+    if (turn) { if (this.net) this.cmd({ t: 'cmd', cmd: 'turn', dir: turn }); else b.turnStrike(turn); }
+    const held = b.isLocalTurn() ? b.current()!.weaponId : '';
+    if (held && !targetKind(getItem(held)?.weapon)) this.beforeTarget = held;
+    if (inp.mouse.wheel && !strike && b.strikeDir() === null) this.renderer.cam.zoomBy(inp.mouse.wheel > 0 ? 1 / 1.12 : 1.12);
     if (inp.panDelta.x || inp.panDelta.y) this.renderer.cam.pan(inp.panDelta.x, inp.panDelta.y);
     if (inp.hit(...this.k('zoomIn'))) this.renderer.cam.zoomBy(1.2);
     if (inp.hit(...this.k('zoomOut'))) this.renderer.cam.zoomBy(1 / 1.2);
@@ -254,7 +277,6 @@ export class BattleView {
     if (inp.hit(...this.k('debug'))) this.toggleDebug();
     if (inp.hit('Escape') && !this.openModal) this.pauseMenu();
 
-    const blocked = this.paused || (!!this.openModal && !this.net);
     if (!blocked && !this.openModal && b.isLocalTurn()) {
       if (inp.hit(...this.k('skip'))) this.cmd({ t: 'cmd', cmd: 'skip' });
       if (inp.hit(...this.k('arsenal'))) this.arsenal();
@@ -272,7 +294,6 @@ export class BattleView {
           pr.pressed.push(`Digit${i}`);
           const id = c.quickBar[i - 1]; if (id && !(c.ammo[id] === -1 || c.ammo[id] > 0)) toast('No ammo for that weapon', 'bad');
         }
-        this.localStrike();
       }
     } else if (!blocked) {
       if (b.isLocalTurn() && !this.openModal) this.control(inp, this.k);
@@ -325,16 +346,36 @@ export class BattleView {
     this.pending.cmds.push({ c: 'aim', a });
   }
 
-  /** Co-op: the airstrike marker is placed on this screen; the drop spot goes out as a command. */
-  private localStrike(): void {
-    const b = this.battle, c = b.current()!, inp = this.input;
-    const spec = getItem(c.weaponId)?.weapon;
-    if (!spec?.targeted || !b.canAim()) { this.strikeX = null; return; }
-    if (this.strikeX === null) this.strikeX = b.enemiesOf(c)[0]?.x ?? c.x + 300;
-    const toX = (sx: number, sy: number) => Math.max(20, Math.min(b.width - 20, this.renderer.cam.screenToWorld(sx, sy).x));
-    if (inp.mousePressed) this.strikeX = toX(inp.mouse.x, inp.mouse.y);
-    if (inp.dblClick) { this.strikeX = toX(inp.dblClick.x, inp.dblClick.y); this.cmd({ t: 'cmd', cmd: 'strike', x: this.strikeX }); }
-    else if (inp.hit(...this.k('fire')) && this.strikeX !== null) this.cmd({ t: 'cmd', cmd: 'strike', x: this.strikeX });
+  /** Our turn, with a weapon in hand that is used by clicking a spot. */
+  private targetWeapon(): WeaponSpec | null {
+    const b = this.battle, c = b.current();
+    if (!c || !b.isLocalTurn() || !b.canAim() || c.rope || c.drill || b.isFrozen(c)) return null;
+    const spec = b.weaponSpec(c);
+    return targetKind(spec) ? spec! : null;
+  }
+
+  private callStrike(x: number, y: number, dir: Dir): void {
+    const id = this.battle.current()!.weaponId, seen = (this.profile.settings.hints ??= []);
+    if (!seen.includes(id)) { seen.push(id); saveProfile(this.profile); }
+    this.targeting.stop();
+    if (this.net) this.cmd({ t: 'cmd', cmd: 'strike', x, y, dir });
+    else this.battle.fire(1, { x, y, dir });
+  }
+
+  /** The first time each of these weapons is used, or `again` after a single click. */
+  private targetHint(id: string, touch: boolean, again: boolean): string | null {
+    if (!again && this.profile.settings.hints?.includes(id)) return null;
+    const what = { sky: `call the ${getItem(id)!.name.toLowerCase()}`, missile: 'launch the missile' }[targetKind(getItem(id)!.weapon)!];
+    const side = (a: Action) => keyLabel(this.k(a)[0]);
+    return touch ? `Tap to place the marker · Tap it again to ${what}` : `Double-click to ${what} · ${side('left')} / ${side('right')} to change direction`;
+  }
+
+  /** Esc while targeting: back to the weapon from before, nothing is used up. */
+  private cancelTargeting(): void {
+    const c = this.battle.current()!, usable = (id: string) => (c.ammo[id] === -1 || (c.ammo[id] ?? 0) > 0) && !targetKind(getItem(id)?.weapon);
+    const id = usable(this.beforeTarget) ? this.beforeTarget : c.quickBar.find(usable) ?? 'bazooka';
+    this.cmd({ t: 'cmd', cmd: 'select', id });
+    this.targeting.stop();
   }
 
   /** Turn controls for the active hero, from the keyboard or from the friend. */
@@ -346,25 +387,17 @@ export class BattleView {
     for (let i = 1; i <= 8; i++) if (inp.hit(`Digit${i}`)) { const id = c.quickBar[i - 1]; if (id && !b.selectWeapon(id) && local) toast('No ammo for that weapon', 'bad'); }
 
     const spec = getItem(c.weaponId)?.weapon;
-    // keyboard fires; the mouse is for the camera, the hook, and double-click targeting for the airstrike.
+    // keyboard fires; the mouse is for the camera, the hook, and the weapons that click a spot (ui/targeting.ts).
     const firePressed = inp.hit(...k('fire')) || (local && inp.mousePressed && this.hookMode() && !this.shootsFromRope());
     const fireReleased = inp.up(...k('fire'));
-    if (spec?.targeted && b.canAim()) {
-      if (this.strikeX === null) this.strikeX = (b.enemiesOf(c)[0]?.x ?? c.x + 300);
-    } else this.strikeX = null;
     if (b.canDrop(c) && b.canAim()) {
       if (firePressed) b.fire(1);
     } else if ((c.rope || spec?.kind === 'grapple') && !this.shootsFromRope() && b.canMove()) {
       if (firePressed) b.useGrapple();
     } else if (spec && b.canAim()) {
       const instant = spec.fixedPower || ['jetpack', 'heal', 'shield', 'bunker', 'drill', 'dynamite'].includes(spec.kind);
-      if (spec.targeted) {
-        if (!local) return; // the friend sends the airstrike spot as a command
-        // a left click moves the marker; a double-click drops the airstrike right there
-        if (inp.mousePressed) this.strikeX = Math.max(20, Math.min(b.width - 20, this.renderer.cam.screenToWorld(inp.mouse.x, inp.mouse.y).x));
-        if (inp.dblClick) { this.strikeX = Math.max(20, Math.min(b.width - 20, this.renderer.cam.screenToWorld(inp.dblClick.x, inp.dblClick.y).x)); b.fire(1, { x: this.strikeX, y: 0 }); }
-        else if (firePressed && this.strikeX !== null) b.fire(1, { x: this.strikeX, y: 0 });
-      } else if (instant) {
+      if (targetKind(spec)) return;
+      if (instant) {
         if (firePressed) b.fire(1);
       } else {
         if (firePressed) { b.charging = true; c.power = 0; }
@@ -378,6 +411,9 @@ export class BattleView {
     const b = this.battle;
     if (this.net) { this.netUpdate(dt); return; }
     if (this.paused || this.openModal) return;
+    // the last meteor hits in slow motion: the same steps, only fewer of them a second
+    if (lastImpact(b) && (this.slowed += METEOR.slowMotion) < 1) return;
+    this.slowed = 0;
     if (b.isPlayerTurn()) this.held(this.input, this.k, dt);
     b.update(dt);
     this.afterTick();
@@ -448,7 +484,8 @@ export class BattleView {
       if (c.c === 'select') b.selectWeapon(c.id);
       else if (c.c === 'skip') b.skipTurn();
       else if (c.c === 'aim') b.aimAt(c.a);
-      else if (c.c === 'strike' && b.canAim()) b.fire(1, { x: Math.max(20, Math.min(b.width - 20, c.x)), y: 0 });
+      else if (c.c === 'turn') b.turnStrike(c.dir);
+      else if (c.c === 'strike' && b.canAim()) b.fire(1, { x: c.x, y: c.y, dir: c.dir });
     }
     if (!b.isPlayerTurn()) return;
     const ctl = new TickControl(t);
@@ -488,9 +525,8 @@ export class BattleView {
       b.drillSteer = upK === downK ? 0 : upK ? -1 : 1;
     } else if (c.rope?.state === 'attached') {
       b.ropeInput = { swing: dir as -1 | 0 | 1, climb: upK === downK ? 0 : upK ? 1 : -1 };
-    } else if (this.strikeX !== null) {
-      if (dir) this.strikeX = Math.max(20, Math.min(b.width - 20, this.strikeX + dir * 650 * dt));
-      if (b.canAim() && (upK || downK)) b.setAim(c.aimAngle + (upK ? 1 : -1) * 1.3 * dt);
+    } else if (b.canAim() && targetKind(b.weaponSpec(c))) {
+      // left and right choose the side the strike comes from
     } else if (c.jetFuel > 0 && upK && (c.jetItem || !c.grounded)) {
       // jetpack item, or Wyrmling flight once airborne (jump first)
       b.thrust = left ? -1 : right ? 1 : 2;
@@ -507,12 +543,12 @@ export class BattleView {
   }
 
   render(g: CanvasRenderingContext2D, frameDt: number): void {
-    if ((!this.paused && !this.openModal) || this.net) this.renderer.update(frameDt);
+    if ((!this.paused && !this.openModal) || this.net) this.renderer.update(!this.net && lastImpact(this.battle) ? frameDt * METEOR.slowMotion : frameDt);
     this.renderer.cam.resize(this.canvas.clientWidth || window.innerWidth, this.canvas.clientHeight || window.innerHeight);
     g.save();
     g.setTransform(1, 0, 0, 1, 0, 0);
     g.scale(this.canvas.width / (this.canvas.clientWidth || window.innerWidth), this.canvas.height / (this.canvas.clientHeight || window.innerHeight));
-    this.renderer.draw(g, { debug: this.debug, mouseWorld: this.input.mouse.inside ? this.mouseWorld() : null, fps: this.fps, strikeX: this.strikeX, nextHook: this.hookMode() && this.input.mouse.inside && !this.shootsFromRope() ? this.mouseAngle() : null, barrel: !this.paused && !this.openModal && this.barrelMode() ? barrelSpot(this.battle, this.battle.current()!) : null });
+    this.renderer.draw(g, { debug: this.debug, mouseWorld: this.input.mouse.inside ? this.mouseWorld() : null, fps: this.fps, target: this.targeting.mark, nextHook: this.hookMode() && this.input.mouse.inside && !this.shootsFromRope() ? this.mouseAngle() : null, barrel: !this.paused && !this.openModal && this.barrelMode() ? barrelSpot(this.battle, this.battle.current()!) : null });
     g.restore();
     this.hud.update(frameDt);
     this.updateDock();
@@ -616,7 +652,7 @@ export function controlsFor(keys: Partial<Record<Action, string>>): [string, str
     [`${k('left')} / ${k('right')}  or  ← →`, 'Walk (no limit until your turn ends)'],
     [`${k('up')} / ${k('down')}  or  ↑ ↓`, 'Aim angle up / down'],
     [`Hold ${k('fire')}, release`, 'Charge power and fire (rifles, shotguns, wrench fire instantly)'],
-    ['Airstrike', `Double-click where to drop it, or ${k('left')}/${k('right')} to move the marker and ${k('fire')} to call it`],
+    ['Airstrike, Meteor Shower, Homing Missile', `Double-click the spot to hit. ${k('left')}/${k('right')}, the wheel or right-click changes the direction, the screen edge moves the camera, Esc cancels. Red = can't reach it`],
     ['Oil barrel', `${k('fire')} puts it down right in front of you. Free: you can still move and attack. Shoot it, burn it, or knock it with a wrench or hammer`],
     ['Grappling hook', `Aim with the mouse or ${k('up')}/${k('down')}, click or ${k('fire')} to shoot. Hanging: ${k('left')}/${k('right')} swing, ${k('up')}/${k('down')} shorten or lengthen the rope, click, ${k('fire')} or ${k('jump')} lets go`],
     ['Bombs from the rope', 'Hang on the rope, pick dynamite or a grenade, then fire to drop it'],

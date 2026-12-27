@@ -58,13 +58,14 @@ export function damageText(it: Item): string {
   const parts: string[] = [];
   if (w.kind === 'pellets') parts.push(`${w.damage} × ${w.count ?? 1} pellets (${w.damage * (w.count ?? 1)} if all hit)`);
   else if (w.kind === 'airstrike') parts.push(`${w.count ?? 5} bombs × ${w.damage}`);
+  else if (w.kind === 'meteors') parts.push(`${w.count} meteors × ${w.damage}`);
   else if ((w.shots ?? 1) > 1) parts.push(`${w.damage} per shot, ${w.shots} shots a turn`);
   else parts.push(String(w.damage));
   if (w.armorPierce) parts.push(`(ignores ${Math.round(w.armorPierce * 100)}% armor)`);
   if (w.cluster) parts.push(`+ ${w.cluster.count} bomblets × ${w.cluster.damage}`);
   if (w.chain) parts.push(`+ ${w.chain.damage} chain lightning`);
   if (w.fire) parts.push(`+ burning ${w.fire.dps} HP/s for ${w.fire.secs}s`);
-  if (w.status?.id === 'poison' || w.status?.id === 'burning') parts.push(`+ ${w.status.value}/turn ${w.status.id} for ${w.status.turns} turns`);
+  if (w.status?.id === 'poison' || w.status?.id === 'burning') parts.push(`+ ${w.status.value}/turn ${w.status.id} for ${w.status.turns} turn${w.status.turns === 1 ? '' : 's'}`);
   if (w.status?.id === 'frozen') parts.push('+ freezes (skip a turn)');
   if (w.cloud) parts.push(`+ toxic cloud ${w.cloud.damage}/round for ${w.cloud.turns} rounds`);
   return parts.join(' ');

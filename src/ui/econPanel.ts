@@ -112,6 +112,13 @@ function render(body: HTMLElement) {
   const other = table(['Income source', 'Times', 'Coins', 'XP', 'Rubies'],
     [...new Set(d.income.map((i) => i.source))].map((s) => { const l = d.income.filter((i) => i.source === s); return [s, fmt(l.length), fmt(sum(l, (i) => i.coins)), fmt(sum(l, (i) => i.xp)), fmt(sum(l, (i) => i.rubies))]; }));
 
+  const used = d.matches.filter((m) => m.weaponUses), total = (id: string) => sum(used, (m) => m.weaponUses![id] ?? 0);
+  const weapons = table(['Weapon', 'Times used', 'Matches used in', 'Per match used in', 'Win rate when used'],
+    [...new Set(used.flatMap((m) => Object.keys(m.weaponUses!)))].sort((a, b) => total(b) - total(a)).map((id) => {
+      const l = used.filter((m) => m.weaponUses![id]);
+      return [id, fmt(total(id)), fmt(l.length), fmt(total(id) / l.length, 1), pct(l.filter((m) => m.win).length / l.length)];
+    }));
+
   const lost = d.matches.filter((m) => !m.win);
   const rules = table(['Loss / forfeit reward rule', 'Losses', 'Forfeits', 'Coins', 'XP', 'Avg coins', 'Avg length'],
     [...new Set(lost.map((m) => m.rewardReason ?? 'normal'))].map((r) => {
@@ -129,6 +136,7 @@ function render(body: HTMLElement) {
     h('h4', {}, 'By mode and bot difficulty'), byMode,
     h('h4', {}, 'Loss rewards'), rules,
     h('h4', {}, 'Bosses'), bosses,
+    h('h4', {}, 'Weapons used'), weapons,
     h('h4', {}, 'Materials'), materials,
     h('h4', {}, 'Other income'), other,
     counts);
@@ -144,8 +152,8 @@ const matText = (m: Record<string, number>) => Object.entries(m).map(([k, n]) =>
 export function econCsv(d: EconData = econData()): Record<string, string> {
   const csv = (head: string[], rows: unknown[][]) => [head, ...rows].map((r) => r.map(cell).join(',')).join('\r\n') + '\r\n';
   return {
-    'matches.csv': csv(['date', 'startTime', 'endTime', 'durationMinutes', 'mode', 'map', 'race', 'result', 'rewardReason', 'coinsTotal', 'coinsBase', 'coinsPerformance', 'coinsStreakBonus', 'coinsOtherBonus', 'xp', 'rubies', 'materials', 'damageDealt', 'damageTaken', 'shots', 'knockouts', 'turns', 'winStreakBefore'],
-      d.matches.map((m) => [DAY(m.start), TIME(m.start), TIME(m.end), round2(matchMin(m)), m.mode, m.map, m.race, m.result ?? (m.win ? 'win' : 'loss'), m.rewardReason ?? 'normal', m.coinsTotal, m.coinsBase, m.coinsPerformance, m.coinsStreakBonus, m.coinsOtherBonus, m.xp, m.rubies, matText(m.materials), m.damageDealt, m.damageTaken, m.shots, m.knockouts, m.turns, m.winStreakBefore])),
+    'matches.csv': csv(['date', 'startTime', 'endTime', 'durationMinutes', 'mode', 'map', 'race', 'result', 'rewardReason', 'coinsTotal', 'coinsBase', 'coinsPerformance', 'coinsStreakBonus', 'coinsOtherBonus', 'xp', 'rubies', 'materials', 'damageDealt', 'damageTaken', 'shots', 'knockouts', 'turns', 'winStreakBefore', 'weaponsUsed'],
+      d.matches.map((m) => [DAY(m.start), TIME(m.start), TIME(m.end), round2(matchMin(m)), m.mode, m.map, m.race, m.result ?? (m.win ? 'win' : 'loss'), m.rewardReason ?? 'normal', m.coinsTotal, m.coinsBase, m.coinsPerformance, m.coinsStreakBonus, m.coinsOtherBonus, m.xp, m.rubies, matText(m.materials), m.damageDealt, m.damageTaken, m.shots, m.knockouts, m.turns, m.winStreakBefore, matText(m.weaponUses ?? {})])),
     'sessions.csv': csv(['date', 'startTime', 'endTime', 'totalMinutes'], d.sessions.map((s) => [DAY(s.start), TIME(s.start), TIME(s.end), round2((s.end - s.start) / MIN)])),
     'purchases.csv': csv(['date', 'time', 'item', 'category', 'priceCoins', 'priceRubies', 'playerLevel', 'minutesPlayed'], d.purchases.map((p) => [DAY(p.t), TIME(p.t), p.item, p.category, p.coins, p.rubies, p.level, p.minutesPlayed])),
     'income.csv': csv(['date', 'time', 'source', 'coins', 'xp', 'rubies'], d.income.map((i) => [DAY(i.t), TIME(i.t), i.source, i.coins, i.xp, i.rubies])),

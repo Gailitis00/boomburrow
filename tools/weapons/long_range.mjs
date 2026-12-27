@@ -44,6 +44,27 @@ function missile(a) {
   a.line('M38 -76L88 -62', INK, 9);
 }
 
+/** A meteor's chunky rock, about 160 wide around (0, 0). Its cracks glow. */
+function rock(a) {
+  a.part('M-82 -10L-60 -56L-20 -62L8 -84L58 -62L66 -24L86 4L68 48L28 60L4 82L-46 66L-60 28Z', ['#8d7490', '#5b4666', '#3a2c4c'], {
+    shade: ['M-90 20L-50 34L-18 22L20 36L46 6L58 -60L100 -60L100 100L-90 100Z'], shadeColor: '#2f2342', light: ['M-68 -12L-51 -45L-17 -50L10 -70L40 -57'], lightColor: '#d9c2d6', lightWidth: 9 });
+  // dents
+  a.add('<path d="M-46 -22C-42 -36 -22 -38 -16 -26C-14 -14 -36 -6 -46 -22Z" fill="#2f2342"/><path d="M-42 -18C-34 -10 -20 -12 -16 -22" fill="none" stroke="#a88fae" stroke-width="5"/>');
+  const cracks = 'M76 4L48 -10L28 8L2 2L-14 26L-52 28M28 8L38 32L26 50M2 2L4 -26L24 -42L20 -72M-14 26L-24 46L-14 68';
+  a.line(cracks, '#ff5a1e', 15); a.line(cracks, '#ffae2e', 8.5); a.line(cracks, '#fff3b0', 3.5);
+  a.part('M-82 -10L-60 -56L-20 -62L8 -84L58 -62L66 -24L86 4L68 48L28 60L4 82L-46 66L-60 28Z', 'none');
+}
+/** A meteor falling to the left, wrapped in fire, with its trail streaming out to the right. */
+function meteor(a, x, y, k, line = 6) {
+  a.add(`<g transform="translate(${x} ${y}) scale(${k})">`);
+  a.glow(10, 0, 128, '#ff8a2a', 0.6);
+  a.part('M-104 2C-106 -58 -60 -106 4 -104C44 -102 78 -88 128 -106C116 -88 118 -76 130 -68C166 -60 204 -66 254 -86C222 -58 212 -42 220 -26C246 -18 276 -18 316 -24C276 -2 258 14 262 30C240 34 214 34 184 28C196 44 214 56 240 66C190 72 150 70 116 58C112 72 118 84 132 98C96 96 60 104 14 106C-56 106 -102 60 -104 2Z', ['#ff8a2a', '#f2542a', '#c22a34'], {
+    line, shade: ['M-110 40C-60 110 60 90 150 40L330 0L330 120L-110 120Z'], shadeColor: '#b3203a' });
+  a.add('<path d="M-92 0C-92 -52 -52 -90 4 -90C48 -88 78 -72 106 -78C96 -62 104 -52 122 -46C152 -40 172 -44 196 -52C178 -32 184 -14 206 -6C182 8 172 14 170 18C140 16 110 14 92 22C96 36 84 48 74 74C48 86 30 90 8 90C-50 90 -92 52 -92 0Z" fill="#ffb52e"/><path d="M-84 0C-82 -46 -44 -82 4 -80C40 -78 58 -62 82 -60C78 -44 92 -32 118 -28C100 -12 88 4 84 14C78 40 56 78 8 80C-46 80 -84 46 -84 0Z" fill="#fff0a0"/>');
+  rock(a);
+  a.add('</g>');
+}
+
 export default {
   /** Honey-coloured wood and brass, with a hunter's feathers tied to the barrel. */
   hunting_rifle: {
@@ -265,5 +286,25 @@ export default {
       a.part('M12 -34L17 -22L29 -21L20 -13L23 -1L12 -8L1 -1L4 -13L-5 -21L7 -22Z', C.GOLD, { line: a.match ? 2.6 : 4 });
     },
     shot: { length: 30, draw(a) { bomb(a, 0, 0, 0); } },
+  },
+
+  /** A big burning rock with two smaller ones behind it. In a match a single one is held up in the paw, on fire. */
+  meteor_shower: {
+    meta: { name: 'Meteor Shower', tier: 'epic', muzzle: '70,-50', size: 0.5, thrown: true, level: true },
+    draw(a) {
+      if (a.match) {
+        a.group('flame', () => {
+          a.glow(0, -100, 150, '#ff8a2a', 0.5);
+          a.part('M-98 -44C-112 -92 -96 -128 -112 -166C-90 -158 -76 -146 -68 -130C-60 -168 -30 -196 -20 -238C10 -212 18 -184 20 -156C34 -166 42 -182 42 -200C74 -172 70 -140 74 -120C88 -126 98 -136 104 -150C118 -104 108 -84 98 -40C90 20 44 48 0 48C-46 48 -88 16 -98 -44Z', ['#ff8a2a', '#f2542a', '#c22a34']);
+          a.add('<path d="M-84 -44C-92 -80 -84 -100 -84 -120C-70 -110 -60 -100 -56 -92C-46 -130 -22 -150 -12 -186C6 -160 8 -136 8 -112C24 -118 34 -132 38 -144C54 -122 54 -104 56 -84C68 -88 78 -96 84 -104C92 -80 88 -60 84 -40C78 10 40 36 0 36C-40 36 -76 8 -84 -44Z" fill="#ffc23a"/>');
+        }, 'data-pivot="0,-50"');
+        a.add('<g transform="translate(0 -44)">'); rock(a); a.add('</g>');
+        return;
+      }
+      a.group('small2', () => meteor(a, 168, 124, 0.38, 15), 'data-pivot="168,124"');
+      a.group('small1', () => meteor(a, 142, -150, 0.42, 13), 'data-pivot="142,-150"');
+      a.group('big', () => meteor(a, -40, 0, 1.06, 6), 'data-pivot="-40,0"');
+    },
+    shot: { length: 46, draw(a) { rock(a); } },
   },
 };

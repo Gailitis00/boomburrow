@@ -24,6 +24,8 @@ export interface MatchRec {
   coinsTotal: number; coinsBase: number; coinsPerformance: number; coinsStreakBonus: number; coinsOtherBonus: number;
   xp: number; rubies: number; materials: Record<string, number>;
   damageDealt: number; damageTaken: number; shots: number; knockouts: number; turns: number; winStreakBefore: number;
+  /** how often the player used each weapon; older records have none */
+  weaponUses?: Record<string, number>;
 }
 export interface SessionRec { start: number; end: number }
 export interface PurchaseRec { t: number; item: string; category: string; coins: number; rubies: number; level: number; minutesPlayed: number }

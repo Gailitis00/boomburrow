@@ -168,6 +168,12 @@ function light(b: Battle, oil: Oil): void {
   b.sounds.push('barrel_whoosh');
 }
 
+/** A small fire at (x, y) on the ground: a barrel it touches starts to burn, and oil catches fire. */
+export function touchFire(b: Battle, x: number, y: number, r: number, by: string): void {
+  for (const o of b.barrels) if (!o.fuse && !o.down && Math.abs(o.x - x) < r + BARREL.size && o.y + BARREL.size > y - 24 && o.y - BARREL.size < y + 8) ignite(b, o, by);
+  for (const oil of b.oils) if (!oil.lit && oil.pts.some((p) => Math.abs(p.x - x) < r + GAP / 2 && Math.abs(p.y - y) < 24)) light(b, oil);
+}
+
 /** Something burning touches the water here. */
 export function fireOnWater(b: Battle, x: number): void {
   for (const oil of b.oils) if (oil.pts.some((p) => p.f && Math.abs(p.x - x) < 24)) light(b, oil);

@@ -71,6 +71,7 @@ export function logMatch(p: Profile, b: Battle, pay: Payout, before: MatchBefore
     xp: pay.xp, rubies: pay.gems, materials: { ...pay.materials },
     damageDealt: Math.round(b.stats.damageDealt), damageTaken: Math.round(b.stats.damageTaken), shots: b.stats.shots, knockouts: b.stats.kills,
     turns: b.turnNo, winStreakBefore: before.streak,
+    weaponUses: Object.fromEntries(Object.entries(b.weaponUses[b.localHeroId] ?? {}).map(([id, n]) => [nameOf(id), n])),
     materialSources: sources,
     boss: bossId ? {
       boss: BOSSES[bossId]?.name ?? bossId, bossNo, coop, level: before.level,

@@ -14,7 +14,7 @@ const SWING_TIME = SWING.lift + SWING.slam + SWING.hold + SWING.back;
 const RAISED = -1.9, DOWN = 0.45;
 /** The sparks of a melee hit wait for the weapon to come down. */
 const HIT_DELAY = SWING.lift + SWING.slam;
-const SHOT_TIME = 0.8, IMPACT_TIME = 0.34, BLAST_TIME = 0.55, PUFF_TIME = 0.45, BEAM_TIME = 0.4, FLYOVER_TIME = 2.2;
+const SHOT_TIME = 0.8, IMPACT_TIME = 0.34, BLAST_TIME = 0.55, PUFF_TIME = 0.45, BEAM_TIME = 0.4;
 /** A throw: the arm swings, stays empty, and takes out the next one. */
 const THROW = { swing: 0.12, empty: 0.7, grow: 0.2 };
 const USE_TIME = 0.8, WRECK_TIME = 1.3;
@@ -22,6 +22,7 @@ const THROW_TIME = THROW.empty + THROW.grow;
 
 interface Look { edge: string; mid: string; core: string; shell?: string; pellet?: [string, string]; fire?: boolean; /** smoke: shade and light */ smoke?: [string, string]; /** fire out of the back too */ back?: boolean; /** how long a bullet's streak is, and how wide */ streak?: [number, number]; beam?: boolean }
 const SMOKE: [string, string] = ['#d5c8de', '#ffffff'];
+const HOT: [string, string] = ['#f2542a', '#ffc23a'];
 const PLAIN: Look = { edge: '#ff9a2a', mid: '#ffd83a', core: '#fffbe0', pellet: ['#f2a933', '#ffe9a0'] };
 const LOOKS: Record<string, Look> = {
   wrench: { edge: '#a9b6d6', mid: '#e3ecfa', core: '#ffffff' },
@@ -37,6 +38,7 @@ const LOOKS: Record<string, Look> = {
   plasma_bazooka: { edge: '#a82ae0', mid: '#ff6af0', core: '#ffe6ff', smoke: ['#d06af0', '#ffc8ff'], back: true },
   homing_missile: PLAIN,
   airstrike: PLAIN,
+  meteor_shower: { edge: '#f2442a', mid: '#ffa52e', core: '#fff8d8', smoke: ['#4a3a50', '#8a7484'] },
   dynamite: PLAIN,
   oil_barrel: { edge: '#f2442a', mid: '#ff9a2a', core: '#fff3b0', smoke: ['#2f2542', '#5c4c70'] },
   grenade: PLAIN,
@@ -74,9 +76,10 @@ export class WeaponFx {
   private beams = new Map<number, Beam>();
   /** pieces of a burst oil barrel */
   private wrecks: { x: number; y: number; vx: number; vy: number; a: number; spin: number; t: number; kind: number }[] = [];
-  private planes: { x: number; y: number; t: number }[] = [];
   /** where each flying thing last left a puff */
   private tails = new Map<number, { x: number; y: number }>();
+  /** rock thrown out by a meteor */
+  private rocks: { x: number; y: number; vx: number; vy: number; a: number; spin: number; t: number; size: number }[] = [];
   private count = 0;
 
   /** Take the battle's new events and move everything on. */
@@ -87,15 +90,15 @@ export class WeaponFx {
     this.impacts = this.impacts.filter((i) => i.t < (i.blast ? BLAST_TIME : IMPACT_TIME));
     for (const p of this.puffs) p.t += dt;
     this.puffs = this.puffs.filter((p) => p.t < PUFF_TIME);
-    for (const p of this.planes) p.t += dt;
-    this.planes = this.planes.filter((p) => p.t < FLYOVER_TIME);
     for (const w of this.wrecks) { w.t += dt; w.vy += 760 * dt; w.x += w.vx * dt; w.y += w.vy * dt; w.a += w.spin * dt; }
     this.wrecks = this.wrecks.filter((w) => w.t < WRECK_TIME);
+    for (const r of this.rocks) { r.t += dt; r.vy += 760 * dt; r.x += r.vx * dt; r.y += r.vy * dt; r.a += r.spin * dt; }
+    this.rocks = this.rocks.filter((r) => r.t < WRECK_TIME);
     this.follow(flying, dt);
     for (const e of events) {
       if (e.kind === 'impact' && e.weaponId === 'oil_barrel') for (let k = 0; k < 8; k++) { const a = -Math.PI * (0.12 + (0.76 * k) / 7), v = 330 + ((k * 137) % 5) * 55; this.wrecks.push({ x: e.x, y: e.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, a: k * 1.3, spin: (k % 2 ? 1 : -1) * (8 + (k % 3) * 4), t: 0, kind: k % 4 }); }
-      if (e.kind === 'impact') this.impacts.push({ x: e.x, y: e.y, r: e.melee ? 19 : e.blast ? e.blast * 0.72 : lookOf(e.weaponId).beam ? 20 : lookOf(e.weaponId).streak ? 14 : 10, blast: !!e.blast, t: e.melee ? -HIT_DELAY : 0, look: lookOf(e.weaponId), seed: this.count++ });
-      else if (e.kind === 'flyover') this.planes.push({ x: e.x, y: PLANE_Y, t: 0 });
+      if (e.kind === 'impact' && e.weaponId === 'meteor_shower') for (let k = 0; k < 11; k++) { const n = this.count++, a = -Math.PI * (0.08 + (0.84 * k) / 10), v = 260 + ((n * 137) % 7) * 55; this.rocks.push({ x: e.x, y: e.y - 6, vx: Math.cos(a) * v, vy: Math.sin(a) * v, a: n * 1.3, spin: (k % 2 ? 1 : -1) * (5 + (n % 4) * 3), t: 0, size: 4.5 + ((n * 7) % 5) * 1.5 }); }
+      if (e.kind === 'impact') this.impacts.push({ x: e.x, y: e.y, r: e.melee ? 19 : e.blast ? e.blast * (e.weaponId === 'meteor_shower' ? 1.05 : 0.72) : lookOf(e.weaponId).beam ? 20 : lookOf(e.weaponId).streak ? 14 : 10, blast: !!e.blast, t: e.melee ? -HIT_DELAY : 0, look: lookOf(e.weaponId), seed: this.count++ });
       else { const c = chars.find((o) => o.id === e.charId); if (c) this.moves.set(c.id, { kind: e.kind, weaponId: e.weaponId, t: 0, aim: c.aimAngle }); }
     }
     events.length = 0;
@@ -120,11 +123,11 @@ export class WeaponFx {
       const x = p.x - (p.vx / v) * back, y = p.y - (p.vy / v) * back;
       const last = this.tails.get(p.id);
       if (!last) { this.tails.set(p.id, { x, y }); continue; }
-      const far = Math.hypot(x - last.x, y - last.y), gap = 9;
+      const far = Math.hypot(x - last.x, y - last.y), rock = p.weaponId === 'meteor_shower', gap = rock ? 11 : 9;
       if (far < gap) continue;
       if (far < 200) for (let d = gap; d <= far; d += gap) {
-        const n = this.count++, off = Math.sin(n * 2.4) * 2.6, big = 0.72 + 0.28 * Math.sin(n * 1.7 + 1); // uneven, so it is smoke and not a string of beads
-        this.puffs.push({ x: last.x + ((x - last.x) * d - (y - last.y) * off) / far, y: last.y + ((y - last.y) * d + (x - last.x) * off) / far, r: (ROCKETS.has(p.weaponId) ? 8 : 4.5) * big, t: 0, look });
+        const n = this.count++, off = Math.sin(n * 2.4) * (rock ? 9 : 2.6), big = 0.72 + 0.28 * Math.sin(n * 1.7 + 1); // uneven, so it is smoke and not a string of beads
+        this.puffs.push({ x: last.x + ((x - last.x) * d - (y - last.y) * off) / far, y: last.y + ((y - last.y) * d + (x - last.x) * off) / far, r: (rock ? 23 : ROCKETS.has(p.weaponId) ? 8 : 4.5) * big, t: 0, look });
       }
       this.tails.set(p.id, { x, y });
     }
@@ -154,27 +157,30 @@ export class WeaponFx {
     g.restore();
   }
 
-  /** Behind what flies: smoke, the railgun's beam and the bomber. */
+  /** Behind what flies: smoke and the railgun's beam. */
   drawTrails(g: G): void {
     // rings of ink first, then the fills, so the puffs melt into one trail
     const size = (p: Puff) => p.r * (0.55 + 0.6 * ease(p.t / PUFF_TIME)) * (1 - part(p.t, PUFF_TIME * 0.55, PUFF_TIME * 0.45));
     g.fillStyle = INK; for (const p of this.puffs) dot(g, p.x, p.y, size(p) + 1.6 * (1 - p.t / PUFF_TIME));
-    for (const p of this.puffs) { g.fillStyle = (p.look.smoke ?? SMOKE)[0]; dot(g, p.x, p.y, size(p)); }
-    for (const p of this.puffs) { g.fillStyle = (p.look.smoke ?? SMOKE)[1]; dot(g, p.x - p.r * 0.12, p.y - p.r * 0.2, size(p) * 0.6); }
+    // a meteor's trail is still fire where it is fresh
+    const shades = (p: Puff) => (p.look === LOOKS.meteor_shower && p.t < 0.17 ? HOT : p.look.smoke ?? SMOKE);
+    for (const p of this.puffs) { g.fillStyle = shades(p)[0]; dot(g, p.x, p.y, size(p)); }
+    for (const p of this.puffs) { g.fillStyle = shades(p)[1]; dot(g, p.x - p.r * 0.12, p.y - p.r * 0.2, size(p) * 0.6); }
     for (const b of this.beams.values()) drawBeam(g, b);
-    for (const p of this.planes) {
-      g.save(); g.translate(planeX(p.x, p.t), p.y - 26 - Math.max(0, p.t - 0.7) ** 2 * 60); g.rotate(-0.06 - part(p.t, 0.7, 1.2) * 0.25);
-      drawHeldArt(g, 'airstrike', 34); g.restore();
-    }
   }
 
   /** Sparks and explosions where something was hit, in the world. */
   drawImpacts(g: G): void {
     for (const w of this.wrecks) drawWreck(g, w);
+    for (const r of this.rocks) drawChunk(g, r);
     for (const i of this.impacts) {
       if (i.t < 0) continue;
       const t = i.t / (i.blast ? BLAST_TIME : IMPACT_TIME), r = i.r * (0.55 + 0.45 * ease(Math.min(1, t * 2.5))), fade = 1 - part(t, 0.55, 0.45);
       g.save(); g.translate(i.x, i.y); g.lineJoin = 'round'; g.globalAlpha = fade;
+      if (i.look === LOOKS.meteor_shower && i.t < 0.14) { // a flash before the fireball
+        const f = g.createRadialGradient(0, 0, 4, 0, 0, i.r * 3); f.addColorStop(0, 'rgba(255,250,220,.95)'); f.addColorStop(0.35, 'rgba(255,200,110,.5)'); f.addColorStop(1, 'rgba(255,150,60,0)');
+        g.fillStyle = f; dot(g, 0, 0, i.r * 3);
+      }
       const line = i.blast ? Math.min(4.5, i.r * 0.11) : 2.4;
       // a blast leaves a ring of round smoke behind
       if (i.blast) {
@@ -207,20 +213,33 @@ export class WeaponFx {
 export const insideBarrel = (weaponId: string, s: number, travelled: number): boolean => !isThrown(weaponId) && travelled < barrel(weaponId, s);
 const barrel = (weaponId: string, s: number) => weaponEnd(weaponId, s).x + (0.2 + GRIP.x) * s - (s + 8);
 
-const TRAILS = new Set(['bazooka', 'plasma_bazooka', 'homing_missile', 'molotov', 'cluster_mortar', 'toxic_cluster', 'plague_mortar', 'freeze_orb', 'frost_mortar', 'shock_orb', 'storm_orb']);
+const TRAILS = new Set(['meteor_shower', 'bazooka', 'plasma_bazooka', 'homing_missile', 'molotov', 'cluster_mortar', 'toxic_cluster', 'plague_mortar', 'freeze_orb', 'frost_mortar', 'shock_orb', 'storm_orb']);
 /** These carry their own fire; everything else that is thrown leaves small puffs. */
 const ROCKETS = new Set(['bazooka', 'plasma_bazooka', 'homing_missile']);
-/** The bomber crosses here. Its bombs start higher up, so they show only once they are under it. */
-const PLANE_Y = -60;
-const planeX = (x: number, t: number) => x - 80 + 260 * t + 420 * Math.max(0, t - 0.5) ** 2;
+
+/** Three bombers in a wedge, the first with its bomb bay at (x, y). `climb`: seconds since they turned for home. */
+export function drawPlanes(g: G, x: number, y: number, dir: 1 | -1, climb: number, time: number): void {
+  for (const [back, up, size] of [[122, -46, 25], [92, 30, 25], [0, 0, 34]]) {
+    g.save(); g.translate(x - dir * back, y - 26 + up - climb ** 2 * 70 + Math.sin(time * 5 + back) * 2.5); g.scale(dir, 1); g.rotate(-0.06 - Math.min(1, climb) * 0.25);
+    drawHeldArt(g, 'airstrike', size); g.restore();
+  }
+}
 
 /** Something in flight, drawn in the world (pellets: drawPellet). */
-export function drawFlying(g: G, p: Flying, planeY = PLANE_Y): void {
+export function drawFlying(g: G, p: Flying): void {
   const id = p.weaponId || p.art || '', look = LOOKS[id], turn = Math.atan2(p.vy, p.vx);
   if (!look) return;
-  if (look.beam || p.weaponId === 'airstrike' && p.y < planeY) return;
+  if (look.beam) return;
   g.save(); g.translate(p.x, p.y); g.lineJoin = 'round';
-  if (look.streak) {
+  if (id === 'meteor_shower') {
+    const t = p.age * 9 + p.id;
+    g.save(); g.rotate(turn);
+    const glow = g.createRadialGradient(-10, 0, 8, -10, 0, 92); glow.addColorStop(0, 'rgba(255,150,50,.55)'); glow.addColorStop(1, 'rgba(255,90,20,0)');
+    g.fillStyle = glow; dot(g, -10, 0, 92);
+    comet(g, 32, 104, t); paint(g, look.edge, 6); comet(g, 27, 72, t + 1.3); g.fillStyle = look.mid; g.fill(); comet(g, 24.5, 46, t + 2.6); g.fillStyle = '#fff0a0'; g.fill();
+    g.restore();
+    g.rotate((p.vx < 0 ? -1 : 1) * p.age * 3); drawShotArt(g, id);
+  } else if (look.streak) {
     const [long, wide] = look.streak, l = Math.min(long, Math.max(0, (p.travelled ?? long) - barrel(p.weaponId, 15)) + 8);
     g.rotate(turn);
     const streak = (len: number, w: number) => { g.beginPath(); g.moveTo(-len, 0); g.lineTo(-w, -w / 2); g.quadraticCurveTo(w * 1.6, -w / 2, w * 1.9, 0); g.quadraticCurveTo(w * 1.6, w / 2, -w, w / 2); g.closePath(); };
@@ -244,6 +263,43 @@ export function drawFlying(g: G, p: Flying, planeY = PLANE_Y): void {
     }
     drawShotArt(g, p.weaponId);
   }
+  g.restore();
+}
+
+/** Fire wrapped around something flying right: round in front, licking tongues behind. */
+function comet(g: G, r: number, long: number, t: number): void {
+  const lick = (i: number) => -long * (0.62 + 0.3 * Math.sin(t * (1 + i * 0.17) + i * 2.1)) * (i === 2 ? 1.1 : i % 2 ? 0.9 : 0.72);
+  g.beginPath(); g.moveTo(0, -r); g.arc(0, 0, r, -Math.PI / 2, Math.PI / 2);
+  for (let i = 0; i < 5; i++) { // from the bottom tongue to the top one
+    const y = r * (1 - i * 0.5), next = r * (0.75 - i * 0.5), x = lick(i);
+    g.quadraticCurveTo(x * 0.45, y * 0.98, x, y * 0.72);
+    if (i < 4) g.quadraticCurveTo(x * 0.62, y * 0.62, -r * 0.95, next * 0.8); else g.quadraticCurveTo(x * 0.4, -r, 0, -r);
+  }
+  g.closePath();
+}
+
+/** A chunk of rock, still glowing on one side for a moment. */
+function drawChunk(g: G, r: { x: number; y: number; a: number; t: number; size: number }): void {
+  g.save(); g.translate(r.x, r.y); g.rotate(r.a); g.lineJoin = 'round'; g.globalAlpha = 1 - part(r.t, WRECK_TIME - 0.3, 0.3);
+  const z = r.size;
+  g.beginPath(); for (const [x, y] of [[-1, -0.3], [-0.3, -1], [0.7, -0.75], [1.05, 0.2], [0.3, 1], [-0.75, 0.7]]) g.lineTo(x * z, y * z);
+  g.closePath(); paint(g, '#5b4666', 3.6);
+  g.fillStyle = r.t < 0.55 ? '#ff9a2a' : '#3a2c4c'; g.beginPath(); g.moveTo(0.1 * z, z * 0.85); g.lineTo(0.95 * z, 0.2 * z); g.lineTo(0.2 * z, 0.05 * z); g.closePath(); g.fill();
+  g.fillStyle = '#a88fae'; g.beginPath(); g.moveTo(-0.8 * z, -0.25 * z); g.lineTo(-0.25 * z, -0.8 * z); g.lineTo(0.1 * z, -0.6 * z); g.lineTo(-0.5 * z, 0); g.closePath(); g.fill();
+  g.restore();
+}
+
+/** An ember on the ground: a glowing coal with a small flame. `last` = its last turn. */
+export function drawEmber(g: G, x: number, y: number, time: number, last: boolean): void {
+  const k = last ? 0.75 : 1, h = (17 + Math.sin(time * 9 + x) * 4) * k, sway = Math.sin(time * 7 + x * 0.3) * 3;
+  g.save(); g.translate(x, y); g.lineJoin = 'round';
+  const glow = g.createRadialGradient(0, -5, 1, 0, -5, 26); glow.addColorStop(0, 'rgba(255,160,60,.55)'); glow.addColorStop(1, 'rgba(255,90,20,0)');
+  g.fillStyle = glow; dot(g, 0, -5, 26);
+  const lick = (w: number, hh: number) => { g.beginPath(); g.moveTo(-w, -3); g.quadraticCurveTo(-w * 1.1, -hh * 0.55, sway, -hh); g.quadraticCurveTo(w * 1.2, -hh * 0.5, w, -3); g.closePath(); };
+  lick(7 * k, h + 3); paint(g, '#f2542a', 3); lick(4 * k, h * 0.62); g.fillStyle = '#ffd83a'; g.fill();
+  g.beginPath(); for (const [px, py] of [[-10, 1], [-7, -6], [1, -7], [9, -4], [10, 1]]) g.lineTo(px * k, py * k);
+  g.closePath(); paint(g, '#4b3a58', 3);
+  g.strokeStyle = '#ff9a2e'; g.lineWidth = 2; g.beginPath(); g.moveTo(-5 * k, -3 * k); g.lineTo(0, -1 * k); g.lineTo(5 * k, -4 * k); g.stroke();
   g.restore();
 }
 

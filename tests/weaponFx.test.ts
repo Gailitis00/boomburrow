@@ -56,17 +56,16 @@ describe('weapon effects', () => {
       c.ammo[id] = 3;
       for (let i = 0; i < 1100; i++) {
         b.update(PHYS.DT);
-        if (i === 500) { c.weaponId = id; b.setAim(0.5, c.facing); expect(b.fire(0.6, { x: c.x + 300, y: 0 })).toBe(true); }
+        if (i === 500) { c.weaponId = id; b.setAim(0.5, c.facing); expect(b.fire(0.6, id === 'homing_missile' ? undefined : { x: c.x + 300, y: 0 })).toBe(true); }
         for (const e of b.weaponEvents) if ('weaponId' in e ? e.weaponId === id : true) kinds.add(e.kind);
         if (watch) fx.update(b.weaponEvents, b.chars, PHYS.DT, b.projectiles); else b.weaponEvents.length = 0;
       }
       return { hash: b.stateHash(), kinds: [...kinds].sort() };
     };
-    for (const id of ['bazooka', 'plasma_bazooka', 'hunting_rifle', 'sniper', 'railgun', 'molotov', 'homing_missile', 'airstrike', 'grenade', 'poison_grenade', 'cluster_mortar', 'toxic_cluster', 'plague_mortar', 'frost_mortar', 'freeze_orb', 'shock_orb', 'storm_orb', 'dynamite', 'medkit', 'bubble_shield', 'bunker']) {
+    for (const id of ['bazooka', 'plasma_bazooka', 'hunting_rifle', 'sniper', 'railgun', 'molotov', 'homing_missile', 'airstrike', 'meteor_shower', 'grenade', 'poison_grenade', 'cluster_mortar', 'toxic_cluster', 'plague_mortar', 'frost_mortar', 'freeze_orb', 'shock_orb', 'storm_orb', 'dynamite', 'medkit', 'bubble_shield', 'bunker']) {
       const a = run(id, true);
       expect(a, id).toEqual(run(id, false));
       expect(a.kinds, id).toContain(['medkit', 'bubble_shield', 'bunker'].includes(id) ? 'use' : ['bazooka', 'plasma_bazooka', 'hunting_rifle', 'sniper', 'railgun'].includes(id) ? 'shot' : 'throw');
-      if (id === 'airstrike') expect(a.kinds).toContain('flyover');
     }
   });
 });
