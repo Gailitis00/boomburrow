@@ -140,7 +140,7 @@ export class BattleView {
     const st = c.stats;
     const pct = (v: number) => `${Math.round(v * 100)}%`;
     const gear = [c.look.mask, c.artifact].filter((id): id is string => !!id).map((id) => getItem(id)).filter((it): it is NonNullable<ReturnType<typeof getItem>> => !!it);
-    const STATUS: Record<string, string> = { poison: '☠ Poisoned', frozen: '❄ Frozen', shield: '🛡 Shielded', armored: '⛨ Armored', burning: '🔥 Burning', oiled: '🛢 Oiled' };
+    const STATUS: Record<string, string> = { poison: '☠ Poisoned', frozen: '❄ Frozen', shield: '🛡 Shielded', armored: '⛨ Armored', burning: '🔥 Burning', oiled: '🛢 Oiled', wet: '💧 Wet' };
     this.card = h('div', { class: `char-card ${c.team === 'player' ? 'ally' : 'foe'}` },
       h('div', { class: 'cc-head' }, h('b', {}, c.name), h('span', {}, `${Math.max(0, Math.round(c.hp))} / ${st.maxHp} HP`)),
       h('div', { class: 'cc-grid' },

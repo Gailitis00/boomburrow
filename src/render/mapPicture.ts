@@ -9,6 +9,7 @@ import { Camera } from './camera';
 import { drawHazard } from './hazards';
 import { MapGround, preloadMap } from './mapGround';
 import { MapScene } from './mapScene';
+import { drawPuddles } from './puddles';
 
 export async function drawWholeMap(m: GameMap, width: number, marks = false, people: number[] = []): Promise<HTMLCanvasElement> {
   const c = document.createElement('canvas');
@@ -31,6 +32,7 @@ export async function drawWholeMap(m: GameMap, width: number, marks = false, peo
     while (!lookReady(c.look)) await new Promise((r) => setTimeout(r, 20));
     drawCharacter(g, c, 0, true);
   }
+  drawPuddles(g, m, mapTerrain(m), theme.water, 0.3);
   ground.drawFront(g);
   scene.drawLiquid(g, m.waterLevel ?? 0, 0);
   // one colour: any player or enemy can start on any point

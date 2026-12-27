@@ -7,6 +7,7 @@ import { BOSSES } from '../src/data/bosses';
 import { Battle } from '../src/game/battle';
 import { PHYS } from '../src/physics/constants';
 import { newProfile } from '../src/rpg/profile';
+import { waterSheets } from '../src/game/puddles';
 import { reachReport } from './mapReach';
 
 const fight = (m: GameMap, seed = 1, bots = 1) => new Battle({ mode: 'arena', difficulty: 'easy', seed, bots, mapId: m.id }, newProfile());
@@ -69,9 +70,8 @@ describe.each(MAPS.map((m) => [m.name, m] as const))('%s', (_n, m) => {
 });
 
 describe('maps in battle', () => {
-  it('lets you destroy everything on every map', () => {
-    expect(MAPS).toHaveLength(3);
-    for (const m of MAPS) expect(mapTerrain(m).data.includes(HARD), m.name).toBe(false);
+  it('lets you destroy everything, except the watering can and the rake in Garden Shed', () => {
+    for (const m of MAPS.filter((x) => x.id !== 'garden-shed')) expect(mapTerrain(m).data.includes(HARD), m.name).toBe(false);
   });
   const cove = getMap('shipwreck-cove')!, drill = getMap('giant-drill-mine')!;
   it('keeps hard ground (solid.png) when something explodes', () => {
@@ -79,6 +79,28 @@ describe('maps in battle', () => {
     t.data.fill(HARD, 100 * 200, 120 * 200); t.data.fill(1, 120 * 200);
     expect(t.carveCircle(100, 120, 40)).toBeGreaterThan(0);
     expect(t.isSolid(100, 110)).toBe(true); expect(t.isSolid(100, 130)).toBe(false);
+  });
+  it('Garden Shed: the can and the rake survive anything, and the puddle makes you wet and puts out fire', () => {
+    const m = getMap('garden-shed')!, b = fight(m), p = m.puddles![0], x = Math.round((p.x0 + p.x1) / 2), hard = (t: TerrainMask) => t.data.reduce((n, v) => n + (v === HARD ? 1 : 0), 0);
+    const blown = mapTerrain(m), before = hard(blown);
+    expect(before).toBeGreaterThan(50_000);
+    for (let cx = 0; cx < m.width; cx += 80) for (let cy = 0; cy < m.height; cy += 80) blown.carveCircle(cx, cy, 70);
+    expect(hard(blown)).toBe(before);
+    run(b, 1);
+    const c = b.chars[0];
+    b.addStatus(c, { id: 'burning', turns: 2, value: 10 });
+    expect(waterSheets(b.terrain, p)).toHaveLength(1);
+    c.x = x; c.y = findGroundY(b.terrain, x, p.y - 20)!; c.grounded = true;
+    run(b, 0.2);
+    expect(c.statuses.map((s) => s.id)).toEqual(['wet']);
+    b.addStatus(c, { id: 'burning', turns: 2, value: 10 });
+    expect(c.statuses.map((s) => s.id)).toEqual(['wet']);
+    // on dry ground it wears off, and a crater lets the water out
+    c.x = m.spawns[0].x; c.y = m.spawns[0].y; c.statuses = [];
+    run(b, 0.2);
+    expect(c.statuses).toEqual([]);
+    b.terrain.carveCircle(x, p.y + 20, 46);
+    expect(waterSheets(b.terrain, p)).toEqual([]);
   });
   it('sets off barrels and mines, once', () => {
     const b = fight(cove), n = b.hazards.length, h = b.hazards[0], hero = b.hero()!;
@@ -111,7 +133,8 @@ describe('maps in battle', () => {
     expect(b.stateHash()).toBe(a.stateHash()); expect(b.terrain.data).toEqual(a.terrain.data);
   });
   it('plays a random hand-made map that nobody can choose', () => {
-    expect(new Set(Array.from({ length: 200 }, (_, seed) => mapForSeed(seed * 7919))).size).toBe(MAPS.length);
+    expect(new Set(Array.from({ length: 200 }, (_, seed) => mapForSeed(seed * 7919))).size).toBe(MAPS.filter((m) => !m.preview).length);
+    for (let seed = 0; seed < 50; seed++) expect(mapForSeed(seed).preview).toBeFalsy();
     const b = new Battle({ mode: 'arena', difficulty: 'easy', seed: 5, bots: 1 }, newProfile());
     expect(b.map).toBe(mapForSeed(5));
   });
