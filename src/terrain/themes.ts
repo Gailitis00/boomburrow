@@ -34,6 +34,13 @@ export const THEMES: Record<string, TerrainTheme> = {
     dirt: ['#8a7a94', '#4a3a5c'], rim: '#2a1a2e', grass: '#7ab85a', water: '#2a5a8e', stone: '#d8cdb8' },
   mine: { id: 'mine', name: 'Old Mine', sky: ['#2a2038', '#5a3f48'], far: '#3a2c48', mid: '#4a3648',
     dirt: ['#94684c', '#4e343c'], rim: '#2a1a2e', grass: '#c98a52', water: '#2f8a74', stone: '#a08a84' },
+  // the "giant object" maps
+  cove: { id: 'cove', name: 'Shipwreck Cove', sky: ['#4fb9c6', '#a9b98a'], far: '#7fb8b0', mid: '#a9b98a',
+    dirt: ['#f2d680', '#b5713f'], rim: '#5a3d3c', grass: '#f2d680', water: '#3fa79f', stone: '#c98a55' },
+  yeti: { id: 'yeti', name: 'Yeti Woods', sky: ['#222a4e', '#5a6f9e'], far: '#33406e', mid: '#445585',
+    dirt: ['#eef6ff', '#8fa3cf'], rim: '#2f3a62', grass: '#ffffff', water: '#3d8f9c', stone: '#b9d3ea' },
+  drill: { id: 'drill', name: 'Giant Drill Mine', sky: ['#6f6aa8', '#3b2f45'], far: '#5a4a78', mid: '#4a3a58',
+    dirt: ['#4b4658', '#2c2838'], rim: '#241d2c', grass: '#8a8496', water: '#3b2f45', stone: '#6a6478', mist: ['#6d5488', '#543f6c', '#3a2b4c'] },
   dusk: { id: 'dusk', name: 'Umbral Spires', sky: ['#161230', '#5a3a7a'], far: '#3a2f5e', mid: '#251d3f',
     dirt: ['#5a4a72', '#241d36'], rim: '#0c0818', grass: '#9a6ad8', water: '#3a2a78', stone: '#7a6e96' },
 };

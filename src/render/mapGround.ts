@@ -47,11 +47,14 @@ export class MapGround {
   private readonly s: number;
   private decor: HTMLCanvasElement | null = null;
   private back: HTMLImageElement | null = null;
+  private readonly ink: RGB;
   private goneItems = new Set<number>();
   ready = false;
 
   constructor(private mask: TerrainMask, private theme: TerrainTheme, private map: GameMap) {
     this.s = matchMedia('(pointer: coarse)').matches ? 1.5 : 2;
+    const n = map.ink ? parseInt(map.ink.slice(1), 16) : -1;
+    this.ink = n < 0 ? INK : [n >> 16, (n >> 8) & 255, n & 255];
     [this.canvas, this.ctx] = canvasOf(mask.width * this.s, mask.height * this.s);
     void this.load();
   }
@@ -80,7 +83,14 @@ export class MapGround {
     const { width: W, height: H } = this.mask;
     if (this.back) g.drawImage(this.back, 0, 0, W, H);
     g.drawImage(this.canvas, 0, 0, W, H);
-    if (this.decor) g.drawImage(this.decor, 0, this.map.decor.y, W, this.map.decor.h);
+    if (!this.map.decor.front) this.drawDecor(g);
+  }
+
+  /** Grass, shells and the like that stand in front of the characters (maps with decor.front). */
+  drawFront(g: CanvasRenderingContext2D): void { if (this.ready && this.map.decor.front) this.drawDecor(g); }
+
+  private drawDecor(g: CanvasRenderingContext2D): void {
+    if (this.decor) g.drawImage(this.decor, 0, this.map.decor.y, this.mask.width, this.map.decor.h);
   }
 
   apply(ev: TerrainEvent): void {
@@ -145,7 +155,7 @@ export class MapGround {
 
   /** Cut the picture to the mask and draw the edge inside one rectangle (world px). */
   private edges(x0: number, y0: number, x1: number, y1: number): void {
-    const { width: W, height: H, data } = this.mask, s = this.s;
+    const { width: W, height: H, data } = this.mask, s = this.s, ink = this.ink;
     x0 = Math.max(0, x0); y0 = Math.max(0, y0); x1 = Math.min(W, x1); y1 = Math.min(H, y1);
     if (x1 <= x0 || y1 <= y0) return;
     // work area with a margin, so neighbouring rectangles agree
@@ -208,8 +218,8 @@ export class MapGround {
     }
 
     const ow = Math.round((x1 - x0) * s), oh = Math.round((y1 - y0) * s);
-    const cut = new ImageData(ow, oh), ink = new ImageData(ow, oh);
-    const cp = cut.data, ip = ink.data;
+    const cut = new ImageData(ow, oh), line = new ImageData(ow, oh);
+    const cp = cut.data, ip = line.data;
     const styleOf = new Map<number, CapStyle>();
     for (let oy = 0; oy < oh; oy++) {
       const fy = (oy + 0.5) / s - 0.5 + (y0 - ay), j = Math.floor(fy), ty = fy - j;
@@ -220,7 +230,7 @@ export class MapGround {
         const cover = Math.max(0, Math.min(1, v * s + 0.5));
         if (v < 1.5) cp[o + 3] = 255; // cleared, then the outline goes back on with a soft edge
         if (cover === 0) continue;
-        let r = INK[0], gr = INK[1], bl = INK[2], al = v < 1.5 ? cover : Math.max(0, Math.min(1, (LINE - v) * s + 0.5));
+        let r = ink[0], gr = ink[1], bl = ink[2], al = v < 1.5 ? cover : Math.max(0, Math.min(1, (LINE - v) * s + 0.5));
         if (al < 1 && depth[k] < CAP_REACH && !hard[k]) {
           // smooth the top line across a few columns
           let sum = 0, m = 0;
@@ -236,9 +246,9 @@ export class MapGround {
             const inCap = Math.max(0, Math.min(1, (t - d) * s + 0.5)), line = Math.max(0, Math.min(1, (t + cs.line - d) * s + 0.5));
             if (line > 0) {
               const col = d > LINE + (cs.t * 0.5 + cs.wave * bump * 0.6) * slim ? cs.dark : cs.light;
-              const cr = INK[0] + (col[0] - INK[0]) * inCap, cg = INK[1] + (col[1] - INK[1]) * inCap, cb = INK[2] + (col[2] - INK[2]) * inCap;
+              const cr = ink[0] + (col[0] - ink[0]) * inCap, cg = ink[1] + (col[1] - ink[1]) * inCap, cb = ink[2] + (col[2] - ink[2]) * inCap;
               const all = al + line * (1 - al);
-              r = (INK[0] * al + cr * line * (1 - al)) / all; gr = (INK[1] * al + cg * line * (1 - al)) / all; bl = (INK[2] * al + cb * line * (1 - al)) / all;
+              r = (ink[0] * al + cr * line * (1 - al)) / all; gr = (ink[1] * al + cg * line * (1 - al)) / all; bl = (ink[2] * al + cb * line * (1 - al)) / all;
               al = all;
             }
           }
@@ -250,7 +260,7 @@ export class MapGround {
     c.save();
     tg.putImageData(cut, 0, 0);
     c.globalCompositeOperation = 'destination-out'; c.drawImage(tc, x0, y0, x1 - x0, y1 - y0);
-    tg.putImageData(ink, 0, 0);
+    tg.putImageData(line, 0, 0);
     c.globalCompositeOperation = 'source-over'; c.drawImage(tc, x0, y0, x1 - x0, y1 - y0);
     c.restore();
   }

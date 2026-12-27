@@ -165,7 +165,7 @@ describe('round 8', () => {
     expect(m.statPoints).toBe(4);
   });
   it('the rock drill falls when there is no ground under it', () => {
-    const b = new Battle({ mode: 'arena', seed: 11, difficulty: 'easy', bots: 1 }, newProfile());
+    const b = new Battle({ mode: 'arena', seed: 11, mapId: 'old-mine', difficulty: 'easy', bots: 1 }, newProfile());
     const c = heroTurn(b);
     // lift the hero into open sky and start drilling sideways
     c.x = 1300; c.y = 200; c.grounded = false;
@@ -239,7 +239,7 @@ describe('round 10', () => {
 
 describe('round 11', () => {
   it('after throwing a grenade you can still move until it goes off', () => {
-    const b = new Battle({ mode: 'arena', seed: 9, difficulty: 'easy', bots: 1 }, newProfile());
+    const b = new Battle({ mode: 'arena', seed: 9, mapId: 'giant-treehouse', difficulty: 'easy', bots: 1 }, newProfile());
     let t = 0;
     while (!(b.isPlayerTurn() && b.current()!.grounded) && t < 30) { b.update(PHYS.DT); t += PHYS.DT; }
     const c = b.current()!;

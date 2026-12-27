@@ -294,6 +294,9 @@ export interface Character {
 // ---------- Terrain ----------
 
 export interface TerrainTheme {
+  /** colours of the clouds at the bottom of a map without water, back to front (default: white) */
+  mist?: [string, string, string];
+ 
   id: string;
   name: string;
   sky: [string, string];

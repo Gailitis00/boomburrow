@@ -28,8 +28,10 @@ export interface GameMap {
   hazards: { barrels: MapSpot[]; mines: MapSpot[] };
   /** parts of the map whose top edge differs from the theme's (x, y, w, h) */
   caps: { x: number; y: number; w: number; h: number; style: CapStyle }[];
+  /** colour of the outline around the ground (default: the dark plum of the older maps) */
+  ink?: string;
   /** the band of the map the decorations are drawn in; an item disappears when the ground at (x, y) is gone */
-  decor: { y: number; h: number; items: (MapSpot & { box: [number, number, number, number] })[] };
+  decor: { y: number; h: number; /** drawn in front of the characters */ front?: boolean; items: (MapSpot & { box: [number, number, number, number] })[] };
 }
 
 type Glob<T> = Record<string, T>;

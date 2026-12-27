@@ -156,6 +156,7 @@ export class BattleRenderer {
     // whose turn it is goes on top, so a weapon in use never hides behind someone standing close
     for (const c of b.chars) if (c.alive && c !== cur) this.drawChar(g, c, false);
     if (cur?.alive) this.drawChar(g, cur, true);
+    this.ground?.drawFront(g);
     this.oil.drawInHands(g, b);
     this.anim.drawEffects(g);
     this.rope.drawFront(g);
