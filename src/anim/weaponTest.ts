@@ -14,7 +14,7 @@ import { BattleAnimator } from './battleAnim';
 
 const INK = '#2a1a2e', AIMS = [60, 30, 0, -30];
 const GROUPS: [string, string[]][] = [
-  ['Special', ['grenade', 'grapple', 'bunker', 'dynamite', 'oil_barrel', 'drill', 'cluster_mortar', 'freeze_orb', 'shock_orb', 'jetpack', 'bubble_shield', 'medkit', 'poison_grenade', 'toxic_cluster', 'plague_mortar', 'frost_mortar', 'storm_orb']],
+  ['Special', ['grenade', 'grapple', 'bunker', 'dynamite', 'oil_barrel', 'drill', 'cluster_mortar', 'freeze_orb', 'shock_orb', 'jetpack', 'bubble_shield', 'medkit', 'poison_grenade', 'toxic_cluster', 'plague_mortar', 'frost_mortar', 'storm_orb', 'magnet_bomb', 'swap_ray', 'titan_grenade']],
   ['Long range', ['bazooka', 'hunting_rifle', 'sniper', 'molotov', 'homing_missile', 'airstrike', 'plasma_bazooka', 'railgun', 'meteor_shower']],
   ['Close range', ['wrench', 'heavy_wrench', 'shotgun', 'sawed_off', 'dragon_shotgun', 'hammer']],
 ];
@@ -22,7 +22,7 @@ const kindOf = (id: string) => getItem(id)!.weapon!.kind;
 const isMelee = (id: string) => kindOf(id) === 'melee' || kindOf(id) === 'hammer';
 /** Used on yourself: nobody to hit. */
 const isSelf = (id: string) => ['jetpack', 'heal', 'shield', 'bunker', 'drill', 'barrel'].includes(kindOf(id));
-const isLobbed = (id: string) => ['molotov', 'grenade', 'mortar'].includes(kindOf(id));
+const isLobbed = (id: string) => ['molotov', 'grenade', 'magnet', 'mortar'].includes(kindOf(id));
 /** Aim when shooting at the target, in degrees. Anything not listed shoots almost straight. */
 const LOB: Record<string, number> = { grapple: 12, homing_missile: 40, airstrike: 20, bazooka: 9, plasma_bazooka: 9 };
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -82,6 +82,11 @@ function useWeapon(s: Stage): void {
   s.used = 0;
   if (isSelf(s.id)) { if (spec.kind !== 'jetpack' && spec.kind !== 'drill') s.events.push({ kind: spec.kind === 'barrel' ? 'throw' : 'use', charId: c.id, weaponId: s.id }); return; }
   if (spec.kind === 'grapple') return;
+  if (spec.kind === 'swap') {
+    const far = s.foe?.x ?? 160, x0 = Math.cos(a) * size * 2.6, y0 = -size - Math.sin(a) * size * 2.6, end = { x: s.foe ? far : Math.cos(a) * far, y: s.foe ? -size : -size - Math.sin(a) * far };
+    s.events.push({ kind: 'shot', charId: c.id, weaponId: s.id }, { kind: 'swap', weaponId: s.id, x0, y0, x1: end.x, y1: end.y, a: { x: 0, y: -size }, b: end, hit: !!s.foe });
+    return;
+  }
   const thrown = isLobbed(s.id) || ['homing', 'airstrike', 'meteors', 'dynamite'].includes(spec.kind);
   s.events.push({ kind: thrown ? 'throw' : 'shot', charId: c.id, weaponId: s.id });
   const add = (o: Partial<Shot>) => { const p = { id: shotCount++, weaponId: s.id, x: Math.cos(a) * (size + 8), y: -size - Math.sin(a) * (size + 8), vx: 0, vy: 0, age: 0, travelled: 0, pull: 0, end: s.foe ? s.foe.x - size * 0.8 : 600, ...o }; s.shots.push({ ...p, ox: p.x, oy: p.y }); };

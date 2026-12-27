@@ -33,8 +33,12 @@ function bodyBlocked(t: TerrainMask, x: number, feetY: number, r: number): boole
 export function walk(c: Character, t: TerrainMask, dir: -1 | 1, dt: number): number {
   if (!c.grounded || !c.alive) return 0;
   c.facing = dir;
-  const speed = PHYS.WALK_SPEED * c.stats.mobility;
-  const want = speed * dt; // no movement limit: walk as far as you like until the turn ends
+  return slide(c, t, dir, PHYS.WALK_SPEED * c.stats.mobility, dt); // no movement limit: walk as far as you like until the turn ends
+}
+
+/** Move along the ground at `speed`, without turning round. */
+export function slide(c: Character, t: TerrainMask, dir: -1 | 1, speed: number, dt: number): number {
+  const want = speed * dt;
   const r = c.look.size;
   const nx = c.x + dir * want;
   if (bodyBlocked(t, nx, c.y, r)) return climb(c, t, dir, want);

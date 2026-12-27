@@ -6,6 +6,7 @@ import type { Item, StatBlock, WeaponSpec } from './types';
 import { RECIPES } from './recipes';
 import { BARREL } from '../physics/barrelSettings';
 import { METEOR_DEFAULTS } from '../physics/meteorSettings';
+import { MAGNET, TITAN } from './specialSettings';
 
 const W = (spec: Partial<WeaponSpec> & Pick<WeaponSpec, 'kind'>): WeaponSpec => ({
   damage: 0, radius: 0, speed: 900, windFactor: 0, gravityFactor: 1, knockback: 200,
@@ -91,6 +92,17 @@ export const ITEMS: Item[] = [
   { id: 'storm_orb', name: 'Storm Orb', category: 'weapon', subCategory: 'special', cost: { coins: 0 }, requiredLevel: 5, stats: {}, icon: 'weapon', color: '#fff36a', shopHidden: true,
     description: 'Crafted. Lightning jumps 300px and hits harder.',
     weapon: W({ kind: 'mortar', damage: 45, radius: 40, speed: 820, windFactor: 0.5, knockback: 160, uses: 3, chain: { range: 300, damage: 40 } }) },
+
+  // only from chests: every copy is used up when fired, and they stack
+  { id: 'magnet_bomb', name: 'Magnet Bomb', category: 'weapon', subCategory: 'special', cost: { coins: 0 }, shopHidden: true, special: true, requiredLevel: 1, stats: {}, icon: 'weapon', color: '#d2323c',
+    description: 'Bounces once, sticks to the ground and pulls in everyone nearby, with crates, barrels and mines. Then it explodes. Wind pushes it. Single-use, only from chests.',
+    weapon: W({ kind: 'magnet', damage: MAGNET.damage, radius: MAGNET.radius, speed: MAGNET.speed, windFactor: MAGNET.wind, fuseSec: MAGNET.pullTime, bounciness: MAGNET.bounce, knockback: MAGNET.knockback, falloff: 0.7, uses: 1, maxUses: 1 }) },
+  { id: 'swap_ray', name: 'Swap Ray', category: 'weapon', subCategory: 'special', cost: { coins: 0 }, shopHidden: true, special: true, requiredLevel: 1, stats: {}, icon: 'weapon', color: '#7f3fc8',
+    description: 'You trade places with the first character, crate or barrel it hits, and your turn goes on. Hitting the ground wastes it. Single-use, only from chests.',
+    weapon: W({ kind: 'swap', speed: 0, gravityFactor: 0, knockback: 0, uses: 1, maxUses: 1, endsTurn: false, fixedPower: true }) },
+  { id: 'titan_grenade', name: 'Titan Grenade', category: 'weapon', subCategory: 'special', cost: { coins: 0 }, shopHidden: true, special: true, requiredLevel: 1, stats: {}, icon: 'weapon', color: '#46436c',
+    description: 'A heavy grenade with a 3 second fuse and a gigantic explosion. You can\u2019t move after throwing it, so throw it far enough. Single-use, only from chests.',
+    weapon: W({ kind: 'grenade', damage: TITAN.damage, radius: TITAN.radius, speed: TITAN.speed, windFactor: 0, gravityFactor: TITAN.gravity, fuseSec: TITAN.fuse, bounciness: TITAN.bounce, knockback: TITAN.knockback, falloff: 0.85, rooted: true, uses: 1, maxUses: 1 }) },
 
   // ---------------- Long range ----------------
   { id: 'hunting_rifle', name: 'Hunting Rifle', category: 'weapon', subCategory: 'long_range', cost: { coins: 150 }, requiredLevel: 1, stats: {}, icon: 'weapon', color: '#9a6a3a',
@@ -343,6 +355,9 @@ export const SUBCATEGORY_LABEL: Record<string, string> = {
   special: 'Special',
   long_range: 'Long Range',
 };
+
+/** The chest-only weapons (see `special` in types.ts), in the order they are shown. */
+export const SPECIALS: Item[] = ITEMS.filter((it) => it.special);
 
 /** Starter kit owned by every new profile. */
 export const STARTER_ITEMS = ['bazooka', 'grapple', 'grenade', 'shotgun', 'hunting_rifle', 'wrench'];

@@ -11,6 +11,9 @@ import { MapGround } from './mapGround';
 import { MapScene } from './mapScene';
 import { drawHazard } from './hazards';
 import { OilView, drawMark } from './oilBarrels';
+import { SPECIAL_LEVEL } from '../terrain/specialLevel';
+import { drawMagnets, drawSwapAim } from './specials';
+import { TITAN_ID } from '../game/specials';
 import { METEOR_LEVEL } from '../terrain/meteorLevel';
 import { drawMetal, MeteorSky } from './meteorShower';
 import { drawCalledMark, drawHitGround, drawTargetMark } from './targetMark';
@@ -106,7 +109,7 @@ export class BattleRenderer {
       this.after = { x: this.b.shower.x, y: this.b.shower.y - 130, t: AFTER };
     } else if (p) {
       this.cam.follow(p.x, Math.max(p.y, -100), false);
-      if (mark || p.weaponId === 'airstrike') this.after = { x: mark?.x ?? p.x, y: mark?.y ?? p.y, t: AFTER };
+      if (mark || p.weaponId === 'airstrike' || p.weaponId === TITAN_ID) this.after = { x: mark?.x ?? p.x, y: mark?.y ?? p.y, t: AFTER };
     } else if (this.after.t > 0) this.cam.follow(this.after.x, this.after.y, false);
     else if (crate && this.b.phase === 'start') this.cam.follow(crate.x, Math.max(crate.y, 100), false);
     else if (cur && cur.alive) {
@@ -146,6 +149,7 @@ export class BattleRenderer {
     if (this.ground) this.ground.draw(g);
     else { g.drawImage(this.terrainView!.backdrop, 0, 0); g.drawImage(this.terrainView!.canvas, 0, 0); }
     if (b.setup.practice === 'meteors') drawMetal(g, METEOR_LEVEL.metal);
+    if (b.setup.practice === 'specials') drawMetal(g, SPECIAL_LEVEL.metal);
     if (b.map) drawLampLight(g, b.map, b.isSolid);
     this.drawTelegraphs(g);
     for (const gr of b.graves) this.drawGrave(g, gr.x, gr.y);
@@ -169,6 +173,7 @@ export class BattleRenderer {
     for (const e of b.embers) drawEmber(g, e.x, e.y, this.time, e.turns <= 0);
     this.weaponFx.drawTrails(g);
     for (const r of b.raids) { const x = planeAt(r); if (x !== null) drawPlanes(g, x, PLANE_Y, r.dir, planesClimb(r), this.time); }
+    drawMagnets(g, b, this.time);
     this.drawProjectiles(g);
     this.drawParticles(g);
     this.weaponFx.drawImpacts(g);
@@ -457,6 +462,7 @@ export class BattleRenderer {
     if (targetKind(spec)) return; // a marker at the mouse instead
     // no crosshair for weapons that aren't aimed
     if (['jetpack', 'heal', 'shield', 'bunker', 'dynamite', 'hammer'].includes(spec.kind)) return;
+    if (spec.kind === 'swap') { drawSwapAim(g, b, c, this.time); return; }
     const a = aimWorldAngle(c);
     // crosshair
     const r = c.look.size + 60;
@@ -524,6 +530,13 @@ export class BattleRenderer {
       const text = view.barrel.ok ? 'Press SPACE to put it down' : view.barrel.why;
       g.font = 'bold 13px system-ui'; g.textAlign = 'center'; g.lineJoin = 'round'; g.lineWidth = 4; g.strokeStyle = 'rgba(20,12,22,0.75)';
       g.strokeText(text, W / 2, this.cam.viewH - 116); g.fillStyle = view.barrel.ok ? '#fff' : '#ffb0b0'; g.fillText(text, W / 2, this.cam.viewH - 116);
+    }
+    if (cur && b.isLocalTurn() && b.canAim() && b.weaponSpec(cur)?.rooted) {
+      const text = '\u26a0 Can\u2019t move after throwing', y = this.cam.viewH - 142;
+      g.font = 'bold 14px system-ui'; g.textAlign = 'center';
+      const w = g.measureText(text).width + 24;
+      g.fillStyle = 'rgba(42,26,46,.85)'; roundRect(g, W / 2 - w / 2, y - 17, w, 25, 9); g.fill(); g.strokeStyle = '#ff7a5a'; g.lineWidth = 1.5; g.stroke();
+      g.fillStyle = '#ffd0b8'; g.fillText(text, W / 2, y);
     }
     if (cur && !cur.ai && b.canMove()) this.drawHooks(g, cur);
     if (view.debug) {

@@ -164,6 +164,7 @@
 #ui.battle .dock .slot.empty img, #ui.battle .dock .slot:disabled img { filter: grayscale(1); opacity: .3; }
 #ui.battle .dock .slot .key { top: 3px; left: 5px; font-size: 10px; font-weight: 700; color: rgba(255, 255, 255, .55); }
 #ui.battle .dock .slot .ammo { bottom: 2px; right: 4px; background: none; padding: 0; font-size: 11px; font-weight: 700; color: #fff; text-shadow: 0 1px 2px rgba(0, 0, 0, .7); }
+#ui.battle .dock .slot .special-tag { left: 50%; top: -6px; transform: translateX(-50%); }
 #ui.battle .dock .arsenal-btn { color: #fff; display: flex; align-items: center; justify-content: center; }
 
 /* ---------------- side buttons (built in battleView) ---------------- */

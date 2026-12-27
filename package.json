@@ -14,6 +14,7 @@
     "build:barrel-test": "tsc --noEmit && vite build --mode barrel-test",
     "build:backflip-test": "tsc --noEmit && vite build --mode backflip-test",
     "build:meteor-test": "tsc --noEmit && vite build --mode meteor-test",
+    "build:special-test": "tsc --noEmit && vite build --mode special-test",
     "build:maps-test": "tsc --noEmit && vite build --mode maps-test",
     "preview": "vite preview",
     "test": "vitest run",

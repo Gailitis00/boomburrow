@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-92 -166 246 241" stroke-linejoin="round" stroke-linecap="round" data-weapon="titan_grenade" data-tier="epic" data-pivot="0,0" data-angle="0" data-tip="110,-30" data-size="0.46" data-thrown="1">
+<title>Titan Grenade</title>
+<defs><radialGradient id="titan_grenade-r0"><stop offset="0" stop-color="#ff5a2a" stop-opacity="0.35"/><stop offset=".45" stop-color="#ff5a2a" stop-opacity="0.16"/><stop offset="1" stop-color="#ff5a2a" stop-opacity="0"/></radialGradient><linearGradient id="titan_grenade-g1" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#8b8fae"/><stop offset="0.50" stop-color="#5a5a80"/><stop offset="1.00" stop-color="#3c3a60"/></linearGradient><clipPath id="titan_grenade-c2"><path d="M-36 -108L36 -108L42 -66L-42 -66Z"/></clipPath><linearGradient id="titan_grenade-g3" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#ffe27a"/><stop offset="0.50" stop-color="#f2a933"/><stop offset="1.00" stop-color="#c06a34"/></linearGradient><clipPath id="titan_grenade-c4"><path d="M-24 -128L40 -128C82 -126 106 -92 108 -40L86 -36C80 -76 62 -98 34 -100L-24 -100Z"/></clipPath><linearGradient id="titan_grenade-g5" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#6a6790"/><stop offset="0.50" stop-color="#46436c"/><stop offset="1.00" stop-color="#2c2848"/></linearGradient><clipPath id="titan_grenade-c6"><path d="M-88 8A88 88 0 1 1 88 8A88 88 0 1 1 -88 8Z"/></clipPath><radialGradient id="titan_grenade-r7"><stop offset="0" stop-color="#ff4a2a" stop-opacity="0.9"/><stop offset=".45" stop-color="#ff4a2a" stop-opacity="0.41"/><stop offset="1" stop-color="#ff4a2a" stop-opacity="0"/></radialGradient><linearGradient id="titan_grenade-g8" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#ffe27a"/><stop offset="0.50" stop-color="#f2a933"/><stop offset="1.00" stop-color="#c06a34"/></linearGradient><clipPath id="titan_grenade-c9"><path d="M-4 -80A40 88 0 0 0 -4 96A68 88 0 0 1 -4 -80Z"/></clipPath><linearGradient id="titan_grenade-g10" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#eef2fb"/><stop offset="0.50" stop-color="#a9b3cf"/><stop offset="1.00" stop-color="#6c6f9a"/></linearGradient><linearGradient id="titan_grenade-g11" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#eef2fb"/><stop offset="0.50" stop-color="#a9b3cf"/><stop offset="1.00" stop-color="#6c6f9a"/></linearGradient><linearGradient id="titan_grenade-g12" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#eef2fb"/><stop offset="0.50" stop-color="#a9b3cf"/><stop offset="1.00" stop-color="#6c6f9a"/></linearGradient><linearGradient id="titan_grenade-g13" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#ffe27a"/><stop offset="0.50" stop-color="#f2a933"/><stop offset="1.00" stop-color="#c06a34"/></linearGradient><clipPath id="titan_grenade-c14"><path d="M4 -80A40 88 0 0 1 4 96A68 88 0 0 0 4 -80Z"/></clipPath><linearGradient id="titan_grenade-g15" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#eef2fb"/><stop offset="0.50" stop-color="#a9b3cf"/><stop offset="1.00" stop-color="#6c6f9a"/></linearGradient><linearGradient id="titan_grenade-g16" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#eef2fb"/><stop offset="0.50" stop-color="#a9b3cf"/><stop offset="1.00" stop-color="#6c6f9a"/></linearGradient><linearGradient id="titan_grenade-g17" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#eef2fb"/><stop offset="0.50" stop-color="#a9b3cf"/><stop offset="1.00" stop-color="#6c6f9a"/></linearGradient><linearGradient id="titan_grenade-g18" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#ffe27a"/><stop offset="0.50" stop-color="#f2a933"/><stop offset="1.00" stop-color="#c06a34"/></linearGradient><clipPath id="titan_grenade-c19"><path d="M-34 -76C-20 -84 20 -84 34 -76L40 -58C20 -66 -20 -66 -40 -58Z"/></clipPath></defs>
+<g transform="translate(38 -30) rotate(0) scale(1)">
+<circle cx="0" cy="8" r="118" fill="url(#titan_grenade-r0)"/>
+<path d="M-36 -108L36 -108L42 -66L-42 -66Z" fill="url(#titan_grenade-g1)"/>
+<g clip-path="url(#titan_grenade-c2)"><path d="M8 -112L48 -112L48 -62L8 -62Z" fill="#322c52"/></g>
+<path d="M-36 -108L36 -108L42 -66L-42 -66Z" fill="none" stroke="#2a1a2e" stroke-width="9.3"/>
+<path d="M-24 -128L40 -128C82 -126 106 -92 108 -40L86 -36C80 -76 62 -98 34 -100L-24 -100Z" fill="url(#titan_grenade-g3)"/>
+<g clip-path="url(#titan_grenade-c4)"><path d="M60 -130L120 -80L120 -30L82 -30C78 -70 62 -94 42 -104Z" fill="#a04c3c"/><path d="M-10 -118L24 -118" fill="none" stroke="#fff" stroke-width="6" opacity=".9"/></g>
+<path d="M-24 -128L40 -128C82 -126 106 -92 108 -40L86 -36C80 -76 62 -98 34 -100L-24 -100Z" fill="none" stroke="#2a1a2e" stroke-width="9.3"/>
+<path d="M-88 8A88 88 0 1 1 88 8A88 88 0 1 1 -88 8Z" fill="url(#titan_grenade-g5)"/>
+<g clip-path="url(#titan_grenade-c6)"><path d="M54 -76C64 26 -2 62 -92 42L-92 106L98 106L98 -76Z" fill="#28233f"/><path d="M-66 -8C-64 -32 -54 -46 -40 -54" fill="none" stroke="#fff" stroke-width="12" opacity=".9"/></g>
+<path d="M-88 8A88 88 0 1 1 88 8A88 88 0 1 1 -88 8Z" fill="none" stroke="#2a1a2e" stroke-width="10.8"/>
+<g id="titan_grenade-cracks" data-part="cracks" data-pivot="0,8">
+<circle cx="4" cy="8" r="64" fill="url(#titan_grenade-r7)"/>
+<path d="M10 -58L-8 -34L14 -12L-10 12L16 36L2 66M14 -12L34 -20M-10 12L-34 4M16 36L36 44M-8 -34L-28 -42" fill="none" stroke="#2a1a2e" stroke-width="23"/>
+<path d="M10 -58L-8 -34L14 -12L-10 12L16 36L2 66M14 -12L34 -20M-10 12L-34 4M16 36L36 44M-8 -34L-28 -42" fill="none" stroke="#ff4a2a" stroke-width="12"/>
+<path d="M10 -58L-8 -34L14 -12L-10 12L16 36L2 66M14 -12L34 -20M-10 12L-34 4M16 36L36 44M-8 -34L-28 -42" fill="none" stroke="#ffd24a" stroke-width="5"/>
+</g>
+<path d="M-4 -80A40 88 0 0 0 -4 96A68 88 0 0 1 -4 -80Z" fill="url(#titan_grenade-g8)"/>
+<g clip-path="url(#titan_grenade-c9)"><path d="M-100 44L0 34L0 110L-100 110Z" fill="#a04c3c"/></g>
+<path d="M-4 -80A40 88 0 0 0 -4 96A68 88 0 0 1 -4 -80Z" fill="none" stroke="#2a1a2e" stroke-width="9.3"/>
+<path d="M-57 -42A7 7 0 1 1 -43 -42A7 7 0 1 1 -57 -42Z" fill="url(#titan_grenade-g10)"/>
+<path d="M-57 -42A7 7 0 1 1 -43 -42A7 7 0 1 1 -57 -42Z" fill="none" stroke="#2a1a2e" stroke-width="6.2"/>
+<circle cx="-51.75" cy="-44.45" r="2.1" fill="#fff"/>
+<path d="M-65 8A7 7 0 1 1 -51 8A7 7 0 1 1 -65 8Z" fill="url(#titan_grenade-g11)"/>
+<path d="M-65 8A7 7 0 1 1 -51 8A7 7 0 1 1 -65 8Z" fill="none" stroke="#2a1a2e" stroke-width="6.2"/>
+<circle cx="-59.75" cy="5.550000000000001" r="2.1" fill="#fff"/>
+<path d="M-57 58A7 7 0 1 1 -43 58A7 7 0 1 1 -57 58Z" fill="url(#titan_grenade-g12)"/>
+<path d="M-57 58A7 7 0 1 1 -43 58A7 7 0 1 1 -57 58Z" fill="none" stroke="#2a1a2e" stroke-width="6.2"/>
+<circle cx="-51.75" cy="55.55" r="2.1" fill="#fff"/>
+<path d="M4 -80A40 88 0 0 1 4 96A68 88 0 0 0 4 -80Z" fill="url(#titan_grenade-g13)"/>
+<g clip-path="url(#titan_grenade-c14)"><path d="M0 26L80 -24L100 110L0 110Z" fill="#a04c3c"/></g>
+<path d="M4 -80A40 88 0 0 1 4 96A68 88 0 0 0 4 -80Z" fill="none" stroke="#2a1a2e" stroke-width="9.3"/>
+<path d="M43 -42A7 7 0 1 1 57 -42A7 7 0 1 1 43 -42Z" fill="url(#titan_grenade-g15)"/>
+<path d="M43 -42A7 7 0 1 1 57 -42A7 7 0 1 1 43 -42Z" fill="none" stroke="#2a1a2e" stroke-width="6.2"/>
+<circle cx="48.25" cy="-44.45" r="2.1" fill="#fff"/>
+<path d="M51 8A7 7 0 1 1 65 8A7 7 0 1 1 51 8Z" fill="url(#titan_grenade-g16)"/>
+<path d="M51 8A7 7 0 1 1 65 8A7 7 0 1 1 51 8Z" fill="none" stroke="#2a1a2e" stroke-width="6.2"/>
+<circle cx="56.25" cy="5.550000000000001" r="2.1" fill="#fff"/>
+<path d="M43 58A7 7 0 1 1 57 58A7 7 0 1 1 43 58Z" fill="url(#titan_grenade-g17)"/>
+<path d="M43 58A7 7 0 1 1 57 58A7 7 0 1 1 43 58Z" fill="none" stroke="#2a1a2e" stroke-width="6.2"/>
+<circle cx="48.25" cy="55.55" r="2.1" fill="#fff"/>
+<path d="M-34 -76C-20 -84 20 -84 34 -76L40 -58C20 -66 -20 -66 -40 -58Z" fill="url(#titan_grenade-g18)"/>
+<g clip-path="url(#titan_grenade-c19)"><path d="M10 -90L50 -90L50 -50L10 -50Z" fill="#a04c3c"/></g>
+<path d="M-34 -76C-20 -84 20 -84 34 -76L40 -58C20 -66 -20 -66 -40 -58Z" fill="none" stroke="#2a1a2e" stroke-width="7.8"/>
+<path d="M-30 -90L-58 -88" fill="none" stroke="#2a1a2e" stroke-width="26.799999999999997"/>
+<path d="M-30 -90L-58 -88" fill="none" stroke="#d2323c" stroke-width="10"/>
+<circle cx="-86" cy="-86" r="26" fill="none" stroke="#2a1a2e" stroke-width="29"/><circle cx="-86" cy="-86" r="26" fill="none" stroke="#e8404a" stroke-width="13"/>
+<path d="M-104 -98C-100 -106 -94 -110 -86 -112" fill="none" stroke="#ffb0a0" stroke-width="5"/>
+</g>
+</svg>

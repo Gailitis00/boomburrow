@@ -343,4 +343,87 @@ export default {
       });
     },
   },
+
+  /** A horseshoe magnet wrapped around a bomb; sparks jump between the poles. Only from chests. */
+  magnet_bomb: {
+    meta: { name: 'Magnet Bomb', tier: 'epic', tip: '110,-30', size: 0.43, thrown: true },
+    draw(a) {
+      at(a, 34, -26, () => {
+        a.glow(30, 0, 108, '#5ab8ff', a.match ? 0.4 : 0.75);
+        // the magnet, open to the right, with silver poles
+        a.part('M104 -92L10 -92C-46 -92 -92 -52 -92 0C-92 52 -46 92 10 92L104 92L104 46L12 46C-20 46 -42 26 -42 0C-42 -26 -20 -46 12 -46L104 -46Z', C.RED, { shade: ['M110 70L10 70C-34 70 -66 50 -78 14L-100 14L-100 100L110 100Z', 'M110 -56L12 -56C-20 -56 -42 -40 -50 -10L-36 -10L-20 -40L110 -40Z'], shadeColor: C.RED_DARK, light: ['M-74 -14C-70 -44 -44 -72 -8 -77', 'M10 -78L34 -78'], lightWidth: 10 });
+        for (const s of [-1, 1]) {
+          a.part(`M58 ${s * 69 - 27}L106 ${s * 69 - 27}C112 ${s * 69 - 27} 114 ${s * 69 - 23} 114 ${s * 69 - 18}L114 ${s * 69 + 18}C114 ${s * 69 + 23} 112 ${s * 69 + 27} 106 ${s * 69 + 27}L58 ${s * 69 + 27}Z`, C.STEEL, { shade: [`M54 ${s * 69 + 6}L120 ${s * 69 + 6}L120 ${s * 69 + 34}L54 ${s * 69 + 34}Z`], shadeColor: C.STEEL_DARK, light: [`M70 ${s * 69 - 15}L94 ${s * 69 - 15}`], lightWidth: 6 });
+          a.detail(() => a.rivet(-28 + (s > 0 ? 0 : 4), s * 68, 8, C.STEEL));
+        }
+        // sparks between the poles
+        a.group('arc', () => {
+          a.part('M80 -40L98 -40L90 -14L108 -12L88 12L104 16L84 42L74 42L82 20L68 16L84 -8L68 -12Z', ['#ffffff', '#5ac8ff'], { line: 5 });
+        }, 'data-pivot="88,0"');
+        // the bomb core
+        ball(a, 8, 0, 45, C.IRON, C.IRON_DARK);
+        a.part(round(12, 0, 23), C.GOLD, { line: 5, shade: ['M30 -26C32 6 10 20 -14 12L-14 30L40 30L40 -26Z'], shadeColor: C.GOLD_DARK });
+        a.group('core', () => { a.glow(12, 0, 34, '#5ac8ff', 0.9); a.part(round(12, 0, 14), ['#ffffff', '#7ad8ff', '#2f8ee8'], { line: 4.5 }); }, 'data-pivot="12,0"');
+      });
+    },
+  },
+
+  /** A ray gun out of an old space film: a round tank, cooling fins and a glowing dish. Only from chests. */
+  swap_ray: {
+    meta: { name: 'Swap Ray', tier: 'epic', muzzle: '178,-34', size: 0.62 },
+    draw(a) {
+      a.glow(178, -34, 66, '#c06aff', a.match ? 0.55 : 0.9);
+      // fin on the back, grip, trigger
+      a.part('M-66 -44C-84 -64 -102 -92 -98 -106C-72 -106 -36 -88 -22 -70Z', C.TEAL, { shade: ['M-70 -40L-92 -80L-20 -62L-20 -40Z'], shadeColor: C.TEAL_DARK });
+      a.line('M26 0C34 22 20 32 4 30', INK, a.match ? 21 : 18); a.line('M26 0C34 22 20 32 4 30', '#f2a933', 7);
+      a.part('M-34 -8L14 -8L2 54C1 60 -3 62 -8 62L-34 60C-41 59 -44 54 -42 47Z', C.IRON, { shade: ['M-6 -12L20 -12L8 68L-18 68Z'], shadeColor: C.IRON_DARK });
+      a.detail(() => a.line('M-32 18L-10 20M-35 34L-13 36', '#8d8fb4', 6));
+      // barrel and cooling rings
+      a.part('M54 -48L150 -44L150 -24L54 -20Z', C.STEEL, { shade: ['M50 -32L156 -32L156 -14L50 -14Z'], shadeColor: C.STEEL_DARK });
+      for (const [x, h] of [[76, 34], [104, 28], [130, 22]]) a.part(`M${x - 7} ${-34 - h}C${x - 7} ${-39 - h} ${x + 7} ${-39 - h} ${x + 7} ${-34 - h}L${x + 7} ${-34 + h}C${x + 7} ${-29 + h} ${x - 7} ${-29 + h} ${x - 7} ${-34 + h}Z`, C.TEAL, { line: 5, shade: [`M${x - 12} -28L${x + 12} -28L${x + 12} 12L${x - 12} 12Z`], shadeColor: C.TEAL_DARK });
+      // the round body, with a window
+      a.part('M-74 -36C-74 -72 -36 -88 0 -86C38 -84 66 -62 66 -34C66 -6 38 14 0 16C-36 18 -74 0 -74 -36Z', C.VIOLET, { shade: ['M48 -84C56 -30 10 -10 -80 -22L-80 24L74 24L74 -84Z'], shadeColor: C.VIOLET_DARK, light: ['M-56 -42C-52 -60 -34 -70 -14 -72'], lightWidth: 9 });
+      a.part(round(6, -36, 27), C.GOLD, { shade: ['M28 -66C30 -28 6 -14 -24 -24L-24 -4L40 -4L40 -66Z'], shadeColor: C.GOLD_DARK });
+      a.part(round(6, -36, 17), ['#e8fff8', '#4af0d8', '#1f9ea8'], { line: 5 });
+      a.group('swirl', () => a.line('M6 -36C10 -42 16 -36 11 -30C4 -24 -5 -30 -3 -39', '#ffffff', 5), 'data-pivot="6,-36"');
+      a.part('M50 -56L68 -56L68 -12L50 -12Z', C.GOLD, { shade: ['M46 -30L72 -30L72 -6L46 -6Z'], shadeColor: C.GOLD_DARK, line: 6 });
+      // the dish at the tip
+      a.group('dish', () => {
+        a.part('M146 -40C150 -62 164 -84 184 -90L184 22C164 16 150 -6 146 -28Z', C.VIOLET, { shade: ['M142 -26L190 -26L190 28L142 28Z'], shadeColor: C.VIOLET_DARK });
+        a.part('M184 -92C198 -92 204 -62 204 -34C204 -6 198 24 184 24C172 24 166 -6 166 -34C166 -62 172 -92 184 -92Z', ['#ffe0ff', '#d07aff', '#7a3ad0'], { line: 6 });
+        a.part('M186 -56C194 -56 196 -44 196 -34C196 -24 194 -12 186 -12C179 -12 176 -24 176 -34C176 -44 179 -56 186 -56Z', ['#f4fffc', '#5af0dc'], { line: 4 });
+      }, 'data-pivot="184,-34"');
+    },
+  },
+
+  /** Dark iron, gold bands and a crack that shows what is inside. Too heavy to run from. Only from chests. */
+  titan_grenade: {
+    meta: { name: 'Titan Grenade', tier: 'epic', tip: '110,-30', size: 0.46, thrown: true },
+    draw(a) {
+      at(a, 38, -30, () => {
+        a.glow(0, 8, 118, '#ff5a2a', a.match ? 0.35 : 0.6);
+        // cap and lever
+        a.part('M-36 -108L36 -108L42 -66L-42 -66Z', C.IRON, { shade: ['M8 -112L48 -112L48 -62L8 -62Z'], shadeColor: C.IRON_DARK });
+        a.part('M-24 -128L40 -128C82 -126 106 -92 108 -40L86 -36C80 -76 62 -98 34 -100L-24 -100Z', C.GOLD, { shade: ['M60 -130L120 -80L120 -30L82 -30C78 -70 62 -94 42 -104Z'], shadeColor: C.GOLD_DARK, light: ['M-10 -118L24 -118'], lightWidth: 6 });
+        // the body
+        a.part(round(0, 8, 88), ['#6a6790', '#46436c', '#2c2848'], { shade: ['M54 -76C64 26 -2 62 -92 42L-92 106L98 106L98 -76Z'], shadeColor: '#28233f', light: ['M-66 -8C-64 -32 -54 -46 -40 -54'], lightWidth: 12, line: 7 });
+        // cracks, with the red core behind them
+        a.group('cracks', () => {
+          a.glow(4, 8, 64, '#ff4a2a', 0.9);
+          const d = 'M10 -58L-8 -34L14 -12L-10 12L16 36L2 66M14 -12L34 -20M-10 12L-34 4M16 36L36 44M-8 -34L-28 -42';
+          a.line(d, INK, a.match ? 23 : 21); a.line(d, '#ff4a2a', 12); a.line(d, '#ffd24a', 5);
+        }, 'data-pivot="0,8"');
+        // gold bands with rivets, bent around the ball
+        for (const s of [-1, 1]) {
+          const way = s > 0 ? [1, 0] : [0, 1];
+          a.part(`M${s * 4} -80A40 88 0 0 ${way[0]} ${s * 4} 96A68 88 0 0 ${way[1]} ${s * 4} -80Z`, C.GOLD, { shade: [s > 0 ? 'M0 26L80 -24L100 110L0 110Z' : 'M-100 44L0 34L0 110L-100 110Z'], shadeColor: C.GOLD_DARK });
+          for (const [x, y] of [[50, -42], [58, 8], [50, 58]]) a.rivet(s * x, y, 7, C.STEEL);
+        }
+        a.part('M-34 -76C-20 -84 20 -84 34 -76L40 -58C20 -66 -20 -66 -40 -58Z', C.GOLD, { shade: ['M10 -90L50 -90L50 -50L10 -50Z'], shadeColor: C.GOLD_DARK, line: 5 });
+        // the heavy red pin
+        rod(a, 'M-30 -90L-58 -88', '#d2323c', 10); a.add(`<circle cx="-86" cy="-86" r="26" fill="none" stroke="${INK}" stroke-width="${a.match ? 29 : 25}"/><circle cx="-86" cy="-86" r="26" fill="none" stroke="#e8404a" stroke-width="13"/>`);
+        a.line('M-104 -98C-100 -106 -94 -110 -86 -112', '#ffb0a0', 5);
+      });
+    },
+  },
 };

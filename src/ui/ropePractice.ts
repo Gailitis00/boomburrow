@@ -1,4 +1,4 @@
-/** The panels of the practice levels: sliders for the numbers of the grappling hook, the oil barrel, the meteor shower and the backflip. */
+/** The panels of the practice levels: sliders for the numbers of the grappling hook, the oil barrel, the meteor shower and the backflip, and the wind for the chest weapons. */
 import { ROPE, ROPE_DEFAULTS, resetRope, type RopeSettings } from '../physics/ropeSettings';
 import { BARREL, BARREL_DEFAULTS, resetBarrel, type BarrelSettings } from '../physics/barrelSettings';
 import { JUMP, JUMP_DEFAULTS, resetJump, type JumpSettings } from '../physics/jumpSettings';
@@ -84,28 +84,37 @@ async function copyChanges(now: object, defaults: object): Promise<void> {
 
 export function barrelPanel(b: Battle, restart: () => void, leave: () => void): HTMLElement {
   const rows: (() => void)[] = [];
-  const spar = h('input', { type: 'checkbox', onchange: (e: Event) => { b.sparring = (e.target as HTMLInputElement).checked; (e.target as HTMLElement).blur(); } });
   return h('div', { class: 'rope-panel' },
     h('details', {},
       h('summary', {}, 'Tune the barrel'),
       ...BARREL_SLIDERS.map((s) => slider(BARREL, s, rows)),
       h('div', { class: 'btn-row' }, btn('Copy changes', () => void copyChanges(BARREL, BARREL_DEFAULTS)), btn('Defaults', () => { resetBarrel(); for (const r of rows) r(); }))),
-    h('label', { class: 'check' }, spar, 'Dummies fight back'),
+    fightBack(b),
     h('div', { class: 'btn-row' }, btn('Restart level', restart), btn('Leave', leave, 'red')));
 }
 
+function windSlider(b: Battle): HTMLElement {
+  const wind = { wind: 0 };
+  const row = slider(wind, ['wind', 'Wind', -1, 1, 0.1, (v) => (v ? `${v < 0 ? '←' : '→'} ${Math.abs(v)}` : 'none')], []);
+  row.addEventListener('input', () => { b.wind = b.steadyWind = wind.wind; });
+  return row;
+}
+const fightBack = (b: Battle): HTMLElement => h('label', { class: 'check' },
+  h('input', { type: 'checkbox', onchange: (e: Event) => { b.sparring = (e.target as HTMLInputElement).checked; (e.target as HTMLElement).blur(); } }), 'Dummies fight back');
+
+export function specialPanel(b: Battle, restart: () => void, leave: () => void): HTMLElement {
+  return h('div', { class: 'rope-panel' }, windSlider(b), fightBack(b), h('div', { class: 'btn-row' }, btn('Restart level', restart), btn('Leave', leave, 'red')));
+}
+
 export function meteorPanel(b: Battle, restart: () => void, leave: () => void): HTMLElement {
-  const rows: (() => void)[] = [], wind = { wind: 0 };
-  const windRow = slider(wind, ['wind', 'Wind', -1, 1, 0.1, (v) => (v ? `${v < 0 ? '←' : '→'} ${Math.abs(v)}` : 'none')], []);
-  windRow.addEventListener('input', () => { b.wind = b.steadyWind = wind.wind; });
-  const spar = h('input', { type: 'checkbox', onchange: (e: Event) => { b.sparring = (e.target as HTMLInputElement).checked; (e.target as HTMLElement).blur(); } });
+  const rows: (() => void)[] = [];
   return h('div', { class: 'rope-panel' },
-    windRow,
+    windSlider(b),
     h('details', {},
       h('summary', {}, 'Tune the meteors'),
       ...METEOR_SLIDERS.map((s) => slider(METEOR, s, rows)),
       h('div', { class: 'btn-row' }, btn('Copy changes', () => void copyChanges(METEOR, METEOR_DEFAULTS)), btn('Defaults', () => { resetMeteor(); for (const r of rows) r(); }))),
-    h('label', { class: 'check' }, spar, 'Dummies fight back'),
+    fightBack(b),
     h('div', { class: 'btn-row' }, btn('Restart level', restart), btn('Leave', leave, 'red')));
 }
 

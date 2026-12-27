@@ -30,6 +30,9 @@ export interface ChestDef {
   list: ChestLine[];
 }
 
+/** Weapons that come from chests and nowhere else. */
+const CHEST_ONLY = ['magnet_bomb', 'swap_ray', 'titan_grenade'];
+
 export const CHESTS = {
   /** the Chest Island opens and keys start to drop at this level */
   unlockLevel: 4,
@@ -49,21 +52,21 @@ export const CHESTS = {
       name: 'COMMON', hint: 'Get a key from bot matches', second: 0.3,
       list: [
         { kind: 'coins', min: 40, max: 90, weight: 50 }, { kind: 'gems', min: 1, max: 1, weight: 20 },
-        { kind: 'weapon', ids: ['molotov', 'poison_grenade', 'dynamite'], weight: 22 }, { kind: 'exclusive', id: 'mask_fizzwick', weight: 8 },
+        { kind: 'weapon', ids: ['molotov', 'poison_grenade', 'dynamite', ...CHEST_ONLY], weight: 22 }, { kind: 'exclusive', id: 'mask_fizzwick', weight: 8 },
       ],
     },
     rare: {
       name: 'RARE', hint: 'Get a key from bot matches', second: 0.4,
       list: [
         { kind: 'coins', min: 100, max: 200, weight: 46 }, { kind: 'gems', min: 1, max: 2, weight: 22 },
-        { kind: 'weapon', ids: ['cluster_mortar', 'freeze_orb', 'shock_orb'], weight: 22 }, { kind: 'exclusive', id: 'mask_skarn', weight: 10 },
+        { kind: 'weapon', ids: ['cluster_mortar', 'freeze_orb', 'shock_orb', ...CHEST_ONLY], weight: 22 }, { kind: 'exclusive', id: 'mask_skarn', weight: 10 },
       ],
     },
     epic: {
       name: 'EPIC', hint: 'Get a key from bot matches', second: 0.5,
       list: [
         { kind: 'coins', min: 200, max: 400, weight: 42 }, { kind: 'gems', min: 2, max: 4, weight: 22 },
-        { kind: 'weapon', ids: ['airstrike', 'homing_missile'], weight: 22 }, { kind: 'exclusive', id: 'mask_aurex', weight: 11 },
+        { kind: 'weapon', ids: ['airstrike', 'homing_missile', ...CHEST_ONLY], weight: 22 }, { kind: 'exclusive', id: 'mask_aurex', weight: 11 },
         { kind: 'jackpot', coins: 2000, gems: 10, weight: 3 },
       ],
     },
@@ -71,14 +74,14 @@ export const CHESTS = {
       name: 'BOSS', hint: 'Get a key from bosses 6+', second: 0.6,
       list: [
         { kind: 'coins', min: 250, max: 500, weight: 38 }, { kind: 'gems', min: 2, max: 5, weight: 24 },
-        { kind: 'weapon', ids: ['airstrike', 'homing_missile', 'meteor_shower'], weight: 25 }, { kind: 'exclusive', id: 'mask_abyss', weight: 13 },
+        { kind: 'weapon', ids: ['airstrike', 'homing_missile', 'meteor_shower', ...CHEST_ONLY], weight: 25 }, { kind: 'exclusive', id: 'mask_abyss', weight: 13 },
       ],
     },
     coop: {
       name: 'CO-OP', hint: 'Get a key from co-op bosses', second: 0.6,
       list: [
         { kind: 'coins', min: 300, max: 550, weight: 38 }, { kind: 'gems', min: 3, max: 5, weight: 24 },
-        { kind: 'weapon', ids: ['airstrike', 'cluster_mortar', 'meteor_shower'], weight: 25 }, { kind: 'exclusive', id: 'mask_malgrin', weight: 13 },
+        { kind: 'weapon', ids: ['airstrike', 'cluster_mortar', 'meteor_shower', ...CHEST_ONLY], weight: 25 }, { kind: 'exclusive', id: 'mask_malgrin', weight: 13 },
       ],
     },
   } as Record<ChestId, ChestDef>,

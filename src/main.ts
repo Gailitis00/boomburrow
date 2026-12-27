@@ -20,7 +20,7 @@ import { loadProfile, purgeExpired, saveProfile } from './rpg/profile';
 import { freshTokens, spendBattleToken } from './rpg/tokens';
 import { showLevelUp } from './ui/levelUp';
 import type { Profile } from './data/types';
-import { BACKFLIP_TEST, BARREL_TEST, METEOR_TEST, ROPE_PRACTICE, type BattleSetup } from './game/battle';
+import { BACKFLIP_TEST, BARREL_TEST, METEOR_TEST, ROPE_PRACTICE, SPECIAL_TEST, type BattleSetup } from './game/battle';
 import { startLoop } from './core/loop';
 import { BattleView, type CoopLink } from './ui/battleView';
 import { renderHub } from './ui/hub';
@@ -108,6 +108,8 @@ if (import.meta.env.MODE === 'barrel-test' || new URLSearchParams(location.searc
 if (import.meta.env.MODE === 'backflip-test' || new URLSearchParams(location.search).has('backflip')) startBattle(BACKFLIP_TEST);
 // `npm run build:meteor-test`: the same for the meteor test level
 if (import.meta.env.MODE === 'meteor-test' || new URLSearchParams(location.search).has('meteor')) startBattle(METEOR_TEST);
+// `npm run build:special-test`: the same for the chest weapon test level
+if (import.meta.env.MODE === 'special-test' || new URLSearchParams(location.search).has('specials')) startBattle(SPECIAL_TEST);
 mountTurnPhone();
 // the "turn your phone" notice covers the game, so the battle waits behind it (co-op keeps running: your friend is still playing)
 const waiting = () => heldUpright() && !battleIsCoop;

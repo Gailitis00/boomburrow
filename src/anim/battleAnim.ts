@@ -39,15 +39,16 @@ export class BattleAnimator {
       Object.assign(a, { x: c.x, y: c.y, facing: c.facing, look: c.look });
       a.dusty = !c.climb;
 
-      // walking, on the ground or along a wall
-      s.still = c.grounded && s.grounded && moved > 0.05 && moved < 40 ? 0 : s.still + dt;
-      if (c.grounded && s.still < STILL) playWalk(a); else playIdle(a);
+      // walking, on the ground or along a wall; a magnet drags it off its feet
+      const standing = c.grounded && !c.dragged;
+      s.still = standing && s.grounded && moved > 0.05 && moved < 40 ? 0 : s.still + dt;
+      if (standing && s.still < STILL) playWalk(a); else playIdle(a);
 
       // in the air
       const flipping = c.spin !== undefined, held = !!(c.rope || c.drill || c.climb || c.cling);
       if (held) { cancelAction(a); s.air = 0; }
       else if (c.crouch && c.grounded) { if (!s.crouching) crouch(a, c.crouch.back ? 'backflip' : 'jump'); }
-      else if (!c.grounded) {
+      else if (!standing) {
         if (flipping && !s.flipping) takeOff(a, 'backflip');
         else if ((s.grounded || s.crouching) && c.vy < -150) takeOff(a, 'jump');
         else if (!inAir(a) && s.air > BUMP) takeOff(a, 'fall');
@@ -63,7 +64,7 @@ export class BattleAnimator {
       updateCharacter(a, solid ? 0 : dt, !flipping && s.air > 0.7 && Math.abs(c.vy) < 130);
       // the tuck and the reach for the ground keep time with the turn, however long the flight is
       if (c.flip && c.spin !== undefined) followFlip(a, c.flip.done);
-      Object.assign(s, { x: c.x, y: c.y, hp: c.hp, grounded: c.grounded, flipping, crouching: !!c.crouch });
+      Object.assign(s, { x: c.x, y: c.y, hp: c.hp, grounded: standing, flipping, crouching: !!c.crouch });
     }
   }
 

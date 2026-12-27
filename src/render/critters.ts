@@ -11,6 +11,7 @@ import { climbRotation } from '../physics/character';
 import { drawIcon } from './icons';
 import type { PutDown } from './oilBarrels';
 import { GRIP, drawHeldArt, isLevel } from './heldWeapons';
+import { drawDish } from './specials';
 import { drawWornJetpack, type Motion, type WeaponFx } from './weaponFx';
 import { FOOT, poseBones } from '../anim/characterAnim';
 import type { Pose } from '../anim/characterAnim';
@@ -743,6 +744,7 @@ export function drawHeldWeapon(g: CanvasRenderingContext2D, id: string, charId: 
   const move = fx?.motion(charId, id);
   if (move) { g.rotate(move.turn); g.translate(-s * move.kick, 0); }
   drawHeld(g, id, s, put ? { turn: 0, kick: 0, grow: put.free } : empty ? { turn: 0, kick: 0, empty: true } : move);
+  if (id === 'swap_ray') drawDish(g, id, s, fx?.clock ?? 0);
   if (look.species !== 'mech' && look.species !== 'shadow') {
     g.fillStyle = lit(g, 0, 0, s * 0.32, look.species === 'felid' ? look.body : pawColor(look)); g.strokeStyle = ink; g.lineWidth = s * 0.11;
     g.beginPath(); g.ellipse(0, s * 0.04, s * 0.31, s * 0.27, 0, 0, Math.PI * 2); g.stroke(); g.fill();
