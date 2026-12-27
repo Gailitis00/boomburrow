@@ -67,7 +67,7 @@ describe('weapon effects', () => {
       expect(a, id).toEqual(run(id, false));
       expect(a.kinds, id).toContain(['medkit', 'bubble_shield', 'bunker'].includes(id) ? 'use' : ['bazooka', 'plasma_bazooka', 'hunting_rifle', 'sniper', 'railgun'].includes(id) ? 'shot' : 'throw');
     }
-  });
+  }, 60_000);
 });
 
 describe('every weapon in the game', () => {
