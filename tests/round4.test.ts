@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { newProfile } from '../src/rpg/profile';
-import { CONSOLATION, settleBattle } from '../src/rpg/rewards';
+import { settleBattle } from '../src/rpg/rewards';
 import { Battle } from '../src/game/battle';
 import { arenaReward, BOSSES, BOSS_NODES } from '../src/data/bosses';
 import { getItem } from '../src/data/items';
@@ -11,7 +11,7 @@ import { TerrainMask } from '../src/terrain/mask';
 import { PHYS } from '../src/physics/constants';
 
 describe('round 4', () => {
-  it('losing pays a small consolation and no loot, winning pays the shown arena reward', () => {
+  it('losing pays the loss reward and no loot, winning pays at least the shown arena reward', () => {
     const p = newProfile();
     const b = new Battle({ mode: 'arena', seed: 9, difficulty: 'medium', bots: 2 }, p);
     b.loot = { scrap: 2 };
@@ -19,16 +19,15 @@ describe('round 4', () => {
     b.clock = 300; b.turnNo = 12; b.turnsBy = { [b.localHero()!.id]: 4 }; b.stats.damageDealt = 100;
     const before = { coins: p.coins, xp: p.xp, gems: p.gems };
     const out = settleBattle(p, b);
-    const full = arenaReward('medium', 2);
-    expect(out.coins).toBe(Math.round(full.coins * CONSOLATION.min)); expect(out.xp).toBe(Math.round(full.xp * CONSOLATION.min)); expect(out.gems).toBe(0);
+    expect([out.coins, out.xp]).toEqual([36, 30]); expect(out.gems).toBe(0);
     expect(p.coins).toBe(before.coins + out.coins); expect(p.xp).toBe(before.xp + out.xp); expect(p.materials.scrap ?? 0).toBe(0);
     const w = new Battle({ mode: 'arena', seed: 9, difficulty: 'medium', bots: 2 }, p);
     w.result = 'win';
-    expect(settleBattle(p, w).coins).toBeGreaterThanOrEqual(arenaReward('medium', 2).coins);
+    expect(settleBattle(p, w).coins).toBeGreaterThanOrEqual(arenaReward('medium').coins);
   });
-  it('arena rewards rise with difficulty and bot count', () => {
-    expect(arenaReward('hard', 2).coins).toBeGreaterThan(arenaReward('medium', 2).coins);
-    expect(arenaReward('easy', 3).coins).toBeGreaterThan(arenaReward('easy', 1).coins);
+  it('arena rewards rise with difficulty', () => {
+    expect(arenaReward('hard').coins).toBeGreaterThan(arenaReward('medium').coins);
+    expect(arenaReward('medium').coins).toBeGreaterThan(arenaReward('easy').coins);
   });
   it('15 bosses, each stronger than the last, all with a trophy mask; later ones cannot drown', () => {
     expect(BOSS_NODES.length).toBe(15);

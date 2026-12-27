@@ -1,10 +1,11 @@
 /**
  * Online co-op: the same bosses, tougher (see COOP_BOSS in battle.ts), on their own chain.
- * Rewards are much better: 2.5x coins and XP, double gems, guaranteed rare materials, the boss's trophy
+ * Rewards are much better: 2.5x coins and XP and double gems (REWARDS.coop), guaranteed rare materials, the boss's trophy
  * mask for 48h, and an exclusive co-op mask on the first clear of every third co-op boss.
  */
 import type { Profile, Reward } from './types';
 import { BOSS_NODES } from './bosses';
+import { REWARDS } from './rewardSettings';
 
 export interface CoopNode { id: string; bossId: string; requires?: string; requiredLevel: number; reward: Reward; exclusive?: string }
 
@@ -15,7 +16,7 @@ export const COOP_NODES: CoopNode[] = BOSS_NODES.map((n, i) => {
   const mats: Record<string, number> = { [RARES[i % RARES.length]]: 2 + Math.floor(i / 3), [RARES[(i + 1) % RARES.length]]: 1 + Math.floor(i / 5) };
   return {
     id: `coop:${n.bossId}`, bossId: n.bossId, requires: i > 0 ? `coop:${BOSS_NODES[i - 1].bossId}` : undefined, requiredLevel: n.requiredLevel,
-    reward: { coins: Math.round(n.reward.coins * 2.5), xp: Math.round(n.reward.xp * 2.5), gems: n.reward.gems * 2, materials: mats },
+    reward: { coins: Math.round(n.reward.coins * REWARDS.coop.coins), xp: Math.round(n.reward.xp * REWARDS.coop.xp), gems: Math.round(n.reward.gems * REWARDS.coop.rubies), materials: mats },
     exclusive: EXCLUSIVES[i],
   };
 });

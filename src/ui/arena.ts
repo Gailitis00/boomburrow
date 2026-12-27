@@ -4,6 +4,7 @@
  * and in HTML the header, tokens, tab signs, texts and buttons. Bots are here; Bosses are in bossMap.ts, Co-op in coopLobby.ts.
  */
 import { arenaReward } from '../data/bosses';
+import { REWARDS } from '../data/rewardSettings';
 import { h } from './dom';
 import type { AppCtx } from './context';
 import { portraitURL } from '../render/critters';
@@ -124,7 +125,7 @@ function renderBots(host: HTMLElement, ctx: AppCtx, close: () => void): void {
     const [lo, hi] = BOT_COUNTS[g.id], action = h('div', { class: 'ar-action' });
     const el = h('section', { class: `ar-gate ${g.id}`, 'data-gate': g.id },
       art('ar-passage', g.passage), h('div', { class: 'ar-bars' }, art('', portcullisUrl)), art('ar-arch', archUrl),
-      h('div', { class: 'ar-win' }, h('b', {}, 'WIN'), rewardRow(arenaReward(g.id, lo)), lo === hi ? '' : h('small', {}, `with ${lo} bot${lo > 1 ? 's' : ''}, more with ${hi}`)),
+      h('div', { class: 'ar-win' }, h('b', {}, 'WIN'), rewardRow(arenaReward(g.id)), h('small', {}, `bonus coins up to +${Math.round((REWARDS.performance.max + REWARDS.streak.max) * 100)}%`)),
       art('ar-cloth', g.cloth), h('h2', {}, g.name),
       art('ar-shield', g.shield), h('div', { class: 'ar-bot' }, art('', portraitURL({ body: g.body, belly: '#ffffff', species: 'burrower', size: 15, mask: g.mask }, 280))),
       art('ar-sign-art', signUrl),

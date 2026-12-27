@@ -2,21 +2,22 @@
 import type { Profile, Reward } from '../data/types';
 import type { Battle } from '../game/battle';
 import { arenaReward, BOSS_NODES, BOSSES } from '../data/bosses';
+import { REWARDS } from '../data/rewardSettings';
 import { gainXp } from './progression';
 import { grantTimedMask } from './shop';
 import { dayKey, useBossToken, useCoopToken } from './tokens';
 import { COOP_TROPHY_HOURS, coopNode } from '../data/coop';
 
-/** Extra coins on top of a win. */
-export interface Bonus { id: 'streak' | 'first'; coins: number }
-
 export interface Payout {
   win: boolean;
-  /** everything earned, bonuses included */
+  /** everything earned: baseCoins + performanceCoins + streakCoins */
   coins: number;
-  /** coins before the bonuses */
   baseCoins: number;
-  bonuses: Bonus[];
+  /** bonuses of a bot match won */
+  performanceCoins: number;
+  streakCoins: number;
+  /** what a loss would have paid before the loss rules cut it (the same as baseCoins when they didn't, and for a win) */
+  uncutCoins: number;
   gems: number;
   xp: number;
   /** materials found in supply crates (only kept on a win) */
@@ -26,88 +27,61 @@ export interface Payout {
   maskHours: number;
   levelsGained: number;
   firstClear: boolean;
-  /** a boss beaten before: half rewards, no gems */
-  repeat?: boolean;
+  /** a boss already beaten today: everything is multiplied by REWARDS.bosses.repeatShare */
+  repeat: boolean;
   /** co-op exclusive mask won for good */
   exclusive?: string | null;
   /** the player gave up */
   forfeit?: boolean;
-  /** which reward rule decided a loss (always 'normal' for a win) */
+  /** which rule decided the payout */
   reason: RewardReason;
 }
 
-export type RewardReason = 'normal' | 'too short' | 'effort scaled' | 'forfeit 50%' | 'safety net' | 'daily cap';
+export type RewardReason = 'normal' | 'boss repeat' | 'too short' | 'effort scaled' | 'forfeit 50%' | 'safety net' | 'daily cap';
 
-/**
- * Rules for what a loss or a forfeit pays, so rewards come from playing and not from giving up fast.
- * The "normal loss reward" is the consolation share below.
- */
-export const LOSS_RULES = {
-  /** a loss or forfeit pays nothing before this many turns in the match (everyone's turns)... */
-  minMatchTurns: 3,
-  /** ...or before this many seconds of match time */
-  minSeconds: 60,
-  /** the full loss reward needs this many of the player's own turns... */
-  fullTurns: 3,
-  /** ...and at least this much damage dealt; fewer turns pay turns / fullTurns of it */
-  fullDamage: 1,
-  /** lasted the turns but dealt no damage: this share of the loss reward */
-  noDamageShare: 0.5,
-  /** a forfeit pays at most this share of the normal loss reward */
-  forfeitShare: 0.5,
-  /** after this many short losses in a row, losses pay nothing... */
-  safetyLosses: 5,
-  /** ...where short means under this many seconds; a win or a match this long ends the run */
-  safetySeconds: 120,
-  /** this many losses a day pay coins; after that a loss gives XP only */
-  dailyPaidLosses: 20,
-};
+/** Was this boss (solo or co-op node) already beaten today? */
+export const bossWonToday = (p: Profile, nodeId: string, now = Date.now()): boolean => p.bossDay?.day === dayKey(now) && p.bossDay.won.includes(nodeId);
 
-/** Beating a boss again pays this share of coins and XP (and no gems). */
-export const REPEAT_FACTOR = 0.5;
+/** What beating a boss again on the same day pays. */
+export function repeatReward(r: Reward): Reward {
+  const k = REWARDS.bosses.repeatShare, materials: Record<string, number> = {};
+  for (const [m, n] of Object.entries(r.materials)) { const left = Math.floor(n * k); if (left) materials[m] = left; }
+  return { ...r, coins: Math.round(r.coins * k), xp: Math.round(r.xp * k), gems: Math.floor(r.gems * k), materials };
+}
+export const REPEAT_NOTE = `Beaten today: ${Math.round(REWARDS.bosses.repeatShare * 100)}% of the reward until tomorrow. The mask is the same.`;
 
-/** Each win in a row adds this much, from the second win up to STREAK_MAX of them. */
-export const STREAK_STEP = 0.1, STREAK_MAX = 5;
-export const FIRST_WIN_COINS = 100;
-/** A defeat pays this share of the win's coins and XP: the more of the enemy's health is gone, the more. */
-export const CONSOLATION = { min: 0.15, max: 0.35 };
-/** Share of the enemy team's health that was taken off, 0 to 1. */
-function enemyWorn(b: Battle): number {
-  const foes = b.chars.filter((c) => c.team === 'enemy' && !c.totem);
-  const max = foes.reduce((n, c) => n + c.stats.maxHp, 0), left = foes.reduce((n, c) => n + (c.alive ? Math.max(0, c.hp) : 0), 0);
-  return max ? 1 - left / max : 0;
+/** Turns the player on this screen has had. */
+const ownTurns = (b: Battle): number => b.turnsBy[b.localHeroId] ?? 0;
+
+/** The performance bonus of a won bot match, as a share of the win coins (0 to REWARDS.performance.max). */
+export function performanceShare(b: Battle): number {
+  const R = REWARDS.performance, bots = b.chars.filter((c) => c.team === 'enemy'), turns = Math.max(1, ownTurns(b));
+  const health = bots.reduce((n, c) => n + c.stats.maxHp, 0) / Math.max(1, bots.length);
+  const damage = Math.min(1, b.stats.damageDealt / Math.max(1, health) / turns / R.fullDamagePace);
+  const knockouts = Math.min(1, b.stats.kills / turns / R.fullKnockoutPace);
+  return R.max * (R.damageWeight * damage + (1 - R.damageWeight) * knockouts);
 }
 
-/** Win streak and first win of the day. Also moves both counters on. */
-function winBonuses(p: Profile, coins: number, now: number, streak = true): Bonus[] {
-  const out: Bonus[] = [], today = dayKey(now);
-  const n = streak ? ++p.streak.wins : 0;
-  if (n > 1) {
-    const share = Math.min(STREAK_MAX, n) * STREAK_STEP;
-    out.push({ id: 'streak', coins: Math.round(coins * share) });
-  }
-  if (p.streak.lastWin !== today) out.push({ id: 'first', coins: FIRST_WIN_COINS });
-  p.streak.lastWin = today;
-  return out;
-}
+/** The win streak bonus as a share of the win coins, after `before` wins in a row. */
+export const streakShare = (before: number): number => Math.min(REWARDS.streak.max, before * REWARDS.streak.step);
 
-/** Applies LOSS_RULES to a loss: scales out.coins and out.xp and says which rule decided. */
+/** Applies REWARDS.losses to a loss: scales out.coins and out.xp and says which rule decided. */
 function lossRules(p: Profile, b: Battle, out: Payout, now: number): void {
-  const R = LOSS_RULES, g = (p.lossGuard ??= { shortRun: 0, day: '', paid: 0 });
+  const R = REWARDS.losses, g = (p.lossGuard ??= { shortRun: 0, day: '', paid: 0 });
   const today = dayKey(now);
   if (g.day !== today) { g.day = today; g.paid = 0; }
-  const secs = b.clock, hero = b.localHero();
-  const myTurns = hero ? b.turnsBy[hero.id] ?? 0 : 0;
-  const safetyOn = g.shortRun >= R.safetyLosses;
-  g.shortRun = secs < R.safetySeconds ? g.shortRun + 1 : 0;
+  const secs = b.clock, turns = ownTurns(b);
+  const safetyOn = g.shortRun >= R.safetyLosses, short = secs < R.safetySeconds;
+  // once the safety net is on, giving up late doesn't count as playing a full match
+  const stillOn = safetyOn && (short || b.forfeited);
+  if (short) g.shortRun++; else if (!stillOn) g.shortRun = 0;
   let share = 1;
   if (b.turnNo < R.minMatchTurns || secs < R.minSeconds) { share = 0; out.reason = 'too short'; }
-  else if (safetyOn && secs < R.safetySeconds) { share = 0; out.reason = 'safety net'; }
+  else if (stillOn) { share = 0; out.reason = 'safety net'; }
   else {
-    if (myTurns < R.fullTurns) { share = Math.min(1, myTurns / R.fullTurns); out.reason = 'effort scaled'; }
-    else if (b.stats.damageDealt < R.fullDamage) { share = R.noDamageShare; out.reason = 'effort scaled'; }
-    if (b.forfeited && share > R.forfeitShare) { share = R.forfeitShare; out.reason = 'forfeit 50%'; }
-    else if (b.forfeited) out.reason = 'forfeit 50%';
+    share = Math.min(1, turns / R.fullTurns, b.stats.damageDealt < R.fullDamage ? R.noDamageShare : 1);
+    if (share < 1) out.reason = 'effort scaled';
+    if (b.forfeited) { share = Math.min(share, R.forfeitShare); out.reason = 'forfeit 50%'; }
   }
   out.coins = Math.round(out.coins * share);
   out.xp = Math.round(out.xp * share);
@@ -116,47 +90,51 @@ function lossRules(p: Profile, b: Battle, out: Payout, now: number): void {
   }
 }
 
-export function rewardFor(b: Battle): Reward {
-  if (b.setup.coop && b.setup.bossId) {
-    const node = coopNode(b.setup.bossId);
-    if (node) return node.reward;
-  }
-  if (b.setup.mode === 'boss' && b.setup.nodeId) {
-    const node = BOSS_NODES.find((n) => n.id === b.setup.nodeId);
-    if (node) return node.reward;
-  }
-  const bots = Math.max(1, b.chars.filter((c) => c.team === 'enemy' && !c.ai?.bossId).length);
-  return arenaReward(b.setup.difficulty, bots);
+/** The boss or co-op node this battle was fought for. */
+function nodeOf(b: Battle): { id: string; reward: Reward } | undefined {
+  const { bossId, nodeId, coop } = b.setup;
+  if (!bossId) return undefined;
+  return coop ? coopNode(bossId) : BOSS_NODES.find((n) => (nodeId ? n.id === nodeId : n.bossId === bossId));
+}
+
+/** Coins, XP, gems and boss materials before the bonuses and the loss rules. */
+function baseReward(b: Battle, win: boolean, repeat: boolean): Reward {
+  const node = nodeOf(b);
+  if (!node) return win ? arenaReward(b.setup.difficulty) : { ...REWARDS.bots[b.setup.difficulty].loss, gems: 0, materials: {} };
+  // a loss against a boss already beaten today counts from the smaller reward too, or losing would pay more than winning
+  const r = repeat ? repeatReward(node.reward) : node.reward, k = REWARDS.bosses.lossShare;
+  return win ? r : { coins: Math.round(r.coins * k), xp: Math.round(r.xp * k), gems: 0, materials: {} };
 }
 
 export function settleBattle(p: Profile, b: Battle, now = Date.now()): Payout {
-  const win = b.result === 'win';
-  const r = rewardFor(b);
-  // a defeat still pays a little
-  const share = win ? 1 : CONSOLATION.min + (CONSOLATION.max - CONSOLATION.min) * enemyWorn(b);
+  const win = b.result === 'win', node = nodeOf(b), coop = !!b.setup.coop && !!b.setup.bossId;
+  const repeat = !!node && bossWonToday(p, node.id, now);
+  const r = baseReward(b, win, repeat);
   const out: Payout = {
-    win, coins: Math.round(r.coins * share), gems: win ? r.gems : 0, xp: Math.round(r.xp * share),
-    baseCoins: 0, bonuses: [], reason: 'normal', forfeit: !win && b.forfeited,
+    win, coins: r.coins, baseCoins: r.coins, performanceCoins: 0, streakCoins: 0, uncutCoins: r.coins, gems: r.gems, xp: r.xp,
+    reason: win && repeat ? 'boss repeat' : 'normal', forfeit: !win && b.forfeited, repeat,
     materials: win ? { ...b.loot } : {}, mask: null, maskHours: b.setup.coop ? COOP_TROPHY_HOURS : 24, levelsGained: 0, firstClear: false,
   };
-  const coop = !!b.setup.coop && !!b.setup.bossId;
-  // a boss you have already beaten pays half and no gems (its mask is still yours for the day)
-  const nodeKey = coop ? coopNode(b.setup.bossId!)?.id : b.setup.mode === 'boss' ? b.setup.nodeId : undefined;
-  const repeat = !!nodeKey && (p.progress[nodeKey] ?? 0) > 0;
-  if (repeat) { out.coins = Math.round(out.coins * REPEAT_FACTOR); out.xp = Math.round(out.xp * REPEAT_FACTOR); out.gems = 0; }
-  out.repeat = repeat;
   // co-op wins pay guaranteed rare materials on top of what the crates gave
-  if (win && coop) for (const [m, n] of Object.entries(r.materials)) { const k = repeat ? Math.floor(n * REPEAT_FACTOR) : n; if (k) out.materials[m] = (out.materials[m] ?? 0) + k; }
-  if (win) out.coins += Math.round(b.stats.damageDealt * 0.08 * (repeat ? REPEAT_FACTOR : 1));
-  if (!win) lossRules(p, b, out, now);
-  else if (p.lossGuard) p.lossGuard.shortRun = 0;
-  out.baseCoins = out.coins;
-  if (win) {
-    // a streak only grows and pays in bot matches: bosses pay well enough already
-    const bots = b.setup.mode !== 'boss' && !b.setup.coop;
-    out.bonuses = winBonuses(p, out.baseCoins, now, bots);
-    for (const q of out.bonuses) out.coins += q.coins;
-  } else p.streak.wins = 0; // any loss, a forfeit too, ends the streak
+  for (const [m, n] of Object.entries(r.materials)) out.materials[m] = (out.materials[m] ?? 0) + n;
+  if (!win) {
+    lossRules(p, b, out, now);
+    out.baseCoins = out.coins;
+    p.streak.wins = 0; // any loss, a forfeit too, ends the streak
+  } else {
+    if (p.lossGuard) p.lossGuard.shortRun = 0;
+    if (node) {
+      const today = dayKey(now);
+      if (p.bossDay?.day !== today) p.bossDay = { day: today, won: [] };
+      if (!repeat) p.bossDay!.won.push(node.id);
+    } else {
+      // the bonuses are for bot matches only, and boss wins leave the streak as it is
+      out.performanceCoins = Math.round(r.coins * performanceShare(b));
+      out.streakCoins = Math.round(r.coins * streakShare(p.streak.wins));
+      out.coins += out.performanceCoins + out.streakCoins;
+      p.streak.wins++;
+    }
+  }
   p.coins += out.coins;
   p.gems += out.gems;
   for (const [m, n] of Object.entries(out.materials)) p.materials[m] = (p.materials[m] ?? 0) + n;

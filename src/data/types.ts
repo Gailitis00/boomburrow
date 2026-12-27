@@ -421,8 +421,10 @@ export interface Profile {
   stats: ProfileStats;
   /** arena tokens: battle tokens (1 per fight, refill 1 per 15 min, max 10), boss tokens (1 a day) */
   tokens: { battle: number; boss: number; battleAt: number; day: string; /** co-op boss wins left today */ coop: number };
-  /** wins in a row, and the local day of the last win ("2026-12-21") */
-  streak: { wins: number; lastWin: string };
+  /** bot matches won in a row */
+  streak: { wins: number };
+  /** bosses beaten on that local day ("2026-12-21"), by node id: beating one again the same day pays less */
+  bossDay?: { day: string; won: string[] };
   /** anti-farming: short losses in a row, and losses that paid coins today */
   lossGuard?: { shortRun: number; day: string; paid: number };
   /** level-up not yet shown on the main menu */

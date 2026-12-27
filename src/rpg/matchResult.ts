@@ -13,6 +13,8 @@ export interface MatchResult {
   /** a mask lent for some hours, and one that is kept */
   mask: { id: string; hours: number } | null;
   exclusive: string | null;
+  /** where the coins came from; adds up to `coins` */
+  breakdown: { label: string; coins: number }[];
   /** a line under the rewards, such as why a loss paid nothing */
   note?: string;
 }
@@ -37,15 +39,27 @@ export function starGoals(b: Battle): StarGoal[] {
 const REWARD_NOTES: Partial<Record<Payout['reason'], string>> = {
   'too short': 'No reward: the match was too short',
   'effort scaled': 'Smaller reward: last longer and land a hit for the full amount',
-  'forfeit 50%': 'Forfeit: half the usual reward',
+  'forfeit 50%': 'Forfeit: at most half of a loss reward',
   'safety net': 'No reward: too many quick losses in a row. Win or play a longer match',
   'daily cap': 'Daily limit of rewarded losses reached: XP only',
 };
+
+/** The coins, part by part: base, performance and streak, or what a loss was worth and what the rules took off. */
+function breakdown(b: Battle, pay: Payout): MatchResult['breakdown'] {
+  const boss = !!b.setup.bossId;
+  if (!pay.win) {
+    const cut = pay.coins - pay.uncutCoins, base = { label: boss ? 'Boss loss' : 'Base', coins: pay.uncutCoins };
+    return cut ? [base, { label: CUTS[pay.reason] ?? 'Reduced', coins: cut }] : [base];
+  }
+  if (boss) return [{ label: pay.repeat ? 'Boss beaten again today' : 'First win today', coins: pay.baseCoins }];
+  return [{ label: 'Base', coins: pay.baseCoins }, { label: 'Performance', coins: pay.performanceCoins }, { label: 'Win streak', coins: pay.streakCoins }];
+}
+const CUTS: Partial<Record<Payout['reason'], string>> = { 'too short': 'Too short', 'effort scaled': 'Low effort', 'forfeit 50%': 'Forfeit', 'safety net': 'Quick losses', 'daily cap': 'Daily limit' };
 
 export function matchResult(b: Battle, pay: Payout): MatchResult {
   return {
     win: pay.win, coins: pay.coins, xp: pay.xp, stars: starGoals(b), gems: pay.gems, materials: pay.materials,
     mask: pay.mask ? { id: pay.mask, hours: pay.maskHours } : null, exclusive: pay.exclusive ?? null,
-    note: REWARD_NOTES[pay.reason],
+    breakdown: breakdown(b, pay), note: REWARD_NOTES[pay.reason],
   };
 }

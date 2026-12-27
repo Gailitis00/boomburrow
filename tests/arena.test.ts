@@ -5,7 +5,8 @@ import { getItem } from '../src/data/items';
 import { newProfile } from '../src/rpg/profile';
 import { mapPoint, nodeUnlocked } from '../src/ui/bossMap';
 import { inkPixels, MAP_INK } from '../src/render/inkPortrait';
-import { repeatReward, trophyTime } from '../src/ui/arenaParts';
+import { trophyTime } from '../src/ui/arenaParts';
+import { repeatReward } from '../src/rpg/rewards';
 
 describe('treasure map on the war table', () => {
   it('puts the near edge at full size and the far edge smaller', () => {
@@ -41,9 +42,10 @@ describe('wanted poster', () => {
     expect(trophyTime(p, 'mask_moss', now)).toBe('Owned: 23h 30m left');
     expect(trophyTime(p, 'mask_moss', now + 48 * 3600_000)).toBe('Worn for 24 hours after victory');
   });
-  it('halves coins and XP and drops the gems for a boss you already beat', () => {
+  it('a boss beaten again the same day pays a quarter', () => {
     const r = repeatReward(BOSS_NODES[1].reward);
-    expect([r.coins, r.xp, r.gems]).toEqual([225, 100, 0]);
+    expect(repeatReward(BOSS_NODES[14].reward)).toEqual({ coins: 183, xp: 120, gems: 1, materials: {} });
+    expect([r.coins, r.xp, r.gems]).toEqual([80, 53, 0]);
   });
   it('has a trophy and weapons with names for every boss', () => {
     for (const b of Object.values(BOSSES)) { expect(getItem(b.maskId)?.name).toBeTruthy(); for (const w of b.weapons) expect(getItem(w)?.name).toBeTruthy(); }
