@@ -265,7 +265,7 @@ export interface Character {
   /** backflip spin angle in radians while airborne (undefined = not flipping) */
   spin?: number;
   /** path of a backflip until it lands: way (screen direction), seconds in the air, LEFT/RIGHT held this tick */
-  flip?: { dir: -1 | 1; t: number; steer: -1 | 0 | 1 };
+  flip?: { dir: -1 | 1; t: number; steer: -1 | 0 | 1; /** share of the turning done, 0 to 1 */ done: number; /** full turns, chosen at the launch */ turns: number };
   /** bogling water escape already used this battle */
   swimUsed?: boolean;
   /** clinging to a wall (felid), -1/1 = wall side */

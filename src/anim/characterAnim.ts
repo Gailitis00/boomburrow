@@ -13,7 +13,7 @@
  * All lengths are in template units, all angles in radians, and "forward" is the way the character faces.
  */
 import type { CharacterLook } from '../data/types';
-import { JUMP_PACE } from '../physics/jumpSettings';
+import { JUMP, JUMP_PACE, flipAngle } from '../physics/jumpSettings';
 
 // ---------------------------------------------------------------- template points
 
@@ -170,7 +170,7 @@ export function playIdle(c: AnimatedCharacter): void { c.walking = false; }
 export function playWalk(c: AnimatedCharacter): void { if (!c.walking) { c.walking = true; if (c.walkMix < 0.05) c.walkPhase = 0; } }
 /** Returns false if the character is already in the air. */
 export function playJump(c: AnimatedCharacter): boolean { return startAction(c, 'jump'); }
-/** One full turn backwards. The character lands (and its x ends up) FLIP_BACK units behind where it started. */
+/** Backwards through the air, turning JUMP.backflipTurns times. The character lands (and its x ends up) FLIP_BACK units behind where it started. */
 export function playBackflip(c: AnimatedCharacter): boolean { return startAction(c, 'backflip'); }
 /** `push` is the direction the hit throws the character in on screen: 1 right, -1 left. Left out, it is thrown backwards. */
 export function playDamage(c: AnimatedCharacter, amount: number, push: 1 | -1 = c.facing === 1 ? -1 : 1): void {
@@ -247,7 +247,8 @@ function actionStretch(a: Action): number {
     : [[land + JUMP_PACE.squash * 0.45, down, outQuad], [land + JUMP_PACE.squash, down + 0.03], [end, 1, outBack]];
   return track(a.t, [
     [0, a.fromSy], [launch, flip ? 0.77 : 0.82, outQuad], [launch + 0.07, flip ? 1.24 : 1.22, outQuad],
-    [lerp(launch, land, 0.5), flip ? 0.96 : 1.05], [land - 0.05, flip ? 1.2 : 1.13, inQuad],
+    // a backflip pulls itself into a ball for the fast part of the turn
+    ...(flip ? [[lerp(launch, land, 0.32), 0.84], [lerp(launch, land, 0.66), 0.84]] : [[lerp(launch, land, 0.5), 1.05]]) as Key[], [land - 0.05, flip ? 1.2 : 1.13, inQuad],
     ...landing,
   ]);
 }
@@ -301,8 +302,9 @@ function actionPose(p: Pose, a: Action, low: number): void {
   // knees come up after the launch and reach for the ground before the landing
   const tuck = track(t, [[launch, 0], [lerp(launch, land, 0.3), 1], [lerp(launch, land, 0.62), 1], [land - 0.03, 0]]);
   const hang = track(t, [[launch, 0], [launch + 0.07, 1, outQuad], [lerp(launch, land, 0.35), 0]]);
-  add(p.footNear, tuck * 9, -tuck * 17 + hang * 5, hang * 0.5 - tuck * 0.35);
-  add(p.footFar, -tuck * 7, -tuck * 19 + hang * 5, hang * 0.5 - tuck * 0.25);
+  const knees = flip ? tuck * 1.4 : tuck;
+  add(p.footNear, tuck * 9, -knees * 17 + hang * 5, hang * 0.5 - tuck * 0.35);
+  add(p.footFar, -tuck * 7, -knees * 19 + hang * 5, hang * 0.5 - tuck * 0.25);
   // hands: down in the crouch, thrown up at the launch, floating down again, dropped by the landing
   const hands = track(t, [[0, 0], [launch, 6, outQuad], [launch + 0.12, -20, outQuad], [land - 0.05, -13], ...(fall ? [[land + 0.07, 5, outQuad], [land + 0.24, -3], [end, 0]] : [[land + 0.05, 6, outQuad], [end, 0, outBack]]) as Key[]]);
   add(p.handFront, flip ? tuck * 9 : 0, hands, hands * 0.018);
@@ -310,9 +312,9 @@ function actionPose(p: Pose, a: Action, low: number): void {
   p.weapon += hands * 0.006;
   p.tail += track(t, [[0, 0], [launch, -0.12, outQuad], [launch + 0.12, -0.32, outQuad], [land - 0.05, 0.28], ...(fall ? [[land + 0.1, -0.15, outQuad], [land + 0.3, 0.06], [end, 0]] : [[land + 0.06, -0.15, outQuad], [end, 0, outBack]]) as Key[]]);
   if (flip) {
-    // leans in before the throw, turns once, and is upright again just before the feet touch
+    // leans in before the throw, turns, and is upright again just before the feet touch
     p.lean += track(t, [[0, 0], [launch, 0.13, outQuad], [launch + 0.1, 0], [land, 0], [land + 0.06, 0.06, outQuad], [end, 0]]);
-    p.spin -= Math.PI * 2 * track(t, [[launch, 0], [land - 0.05, 1]]);
+    p.spin -= flipAngle(clamp01((t - launch) / (land - 0.05 - launch)), JUMP.backflipTurns);
     if (t < land) p.x -= FLIP_BACK * track(t, [[launch, 0], [land, 1, (v) => lerp(v, outQuad(v), 0.5)]]);
   } else p.lean += track(t, [[0, 0], [launch, 0.05, outQuad], [launch + 0.1, -0.06], [land, 0.04], [end, 0]]);
 }

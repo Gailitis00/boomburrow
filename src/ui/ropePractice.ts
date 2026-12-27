@@ -59,6 +59,7 @@ const FLIP_SLIDERS: Slider<keyof JumpSettings>[] = [
   ['backflipUpSpeed', 'Up speed', 260, 600, 5, (v) => `${v} (${Math.round((v * v) / 1800)} px high)`],
   ['backflipBackSpeed', 'Back speed', 0, 200, 1, String],
   ['backflipAirControl', 'Air control', 0, 1, 0.05, (v) => `${Math.round(v * 100)}%`],
+  ['backflipTurns', 'Turns', 1, 3, 1, String],
 ];
 
 const btn = (label: string, fn: () => void, cls = '') => h('button', { class: `btn small ${cls}`, onclick: (e: Event) => { (e.currentTarget as HTMLElement).blur(); fn(); } }, label);

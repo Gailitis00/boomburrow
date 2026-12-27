@@ -23,14 +23,24 @@ export interface JumpSettings {
   backflipBackSpeed: number;
   /** holding left or right in the air changes the backward speed by up to this share */
   backflipAirControl: number;
+  /** full turns in the air. Only for show; a flight too short for them (a low ceiling, a high ledge) gets fewer */
+  backflipTurns: number;
 }
 
 export const JUMP_DEFAULTS: Readonly<JumpSettings> = {
   backflipUpSpeed: 340,
   backflipBackSpeed: 54,
   backflipAirControl: 0.2,
+  backflipTurns: 2,
 };
 
 /** The values in use. Only the test level changes them, and it puts the defaults back when you leave. */
 export const JUMP: JumpSettings = { ...JUMP_DEFAULTS };
+
+/** A turn of a backflip never takes less than this, in seconds, or it is only a blur. */
+const FASTEST_TURN = 0.2;
+/** How many full turns fit into a flight of `time` seconds. */
+export const flipTurns = (time: number): number => Math.max(1, Math.min(JUMP.backflipTurns, Math.floor(time / FASTEST_TURN)));
+/** Angle of a backflip at `done` (0 to 1) of its time: slow out of the launch, fast while tucked, slow into the landing. */
+export const flipAngle = (done: number, turns: number): number => turns * (Math.PI * 2 * done - 0.35 * Math.sin(Math.PI * 2 * done));
 export const resetJump = (): void => { Object.assign(JUMP, JUMP_DEFAULTS); };

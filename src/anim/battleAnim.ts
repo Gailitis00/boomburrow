@@ -62,7 +62,7 @@ export class BattleAnimator {
       // flying, gliding and hanging at the top of a long flight look calm, not like a leap
       updateCharacter(a, solid ? 0 : dt, !flipping && s.air > 0.7 && Math.abs(c.vy) < 130);
       // the tuck and the reach for the ground keep time with the turn, however long the flight is
-      if (c.flip && c.spin !== undefined) followFlip(a, c.spin / (Math.PI * 2));
+      if (c.flip && c.spin !== undefined) followFlip(a, c.flip.done);
       Object.assign(s, { x: c.x, y: c.y, hp: c.hp, grounded: c.grounded, flipping, crouching: !!c.crouch });
     }
   }
