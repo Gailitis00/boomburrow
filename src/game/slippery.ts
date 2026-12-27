@@ -2,7 +2,7 @@
 import type { Battle } from './battle';
 import type { Character } from '../data/types';
 import { walk } from '../physics/character';
-import { PHYS } from '../physics/constants';
+import { PACE } from '../core/pace';
 
 /** px/s and px/s²: top speed, speeding up, and slowing down on the ink and next to it */
 const SLIP = { top: 125, push: 240, onInk: 55, offInk: 420, landing: 0.8, fastest: 220 };
@@ -26,7 +26,7 @@ export function stepSlide(b: Battle, c: Character, dir: -1 | 0 | 1, dt: number):
   else v = Math.sign(v) * Math.max(0, Math.abs(v) - (ink ? SLIP.onInk : SLIP.offInk) * dt);
   if (Math.abs(v) < 1) { c.slide = undefined; return; }
   const facing = c.facing, way = v > 0 ? 1 : -1;
-  const moved = walk(c, b.terrain, way, (dt * Math.abs(v)) / (PHYS.WALK_SPEED * c.stats.mobility));
+  const moved = walk(c, b.terrain, way, (dt * Math.abs(v)) / (PACE.walk.speed * c.stats.mobility));
   c.facing = dir || facing;
   c.slide = moved && c.grounded ? v : undefined;
 }

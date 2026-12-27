@@ -1,4 +1,5 @@
 import { clamp, lerp } from '../math/vec';
+import { PACE } from '../core/pace';
 
 /** World camera: centre position + zoom, with smooth follow and manual pan override. */
 export class Camera {
@@ -13,6 +14,12 @@ export class Camera {
   ty = 0;
   /** seconds remaining during which manual pan wins over auto-follow */
   manualT = 0;
+  /** how tightly it follows */
+  grip = PACE.camera.follow;
+  /** swinging on a rope: the automatic zoom comes back slowly, so it doesn't pump */
+  calm = false;
+  /** on its way to another character: where from, and how far (0 to 1) */
+  private trip: { x: number; y: number; u: number } | null = null;
   viewW = 1280;
   viewH = 720;
 
@@ -25,7 +32,12 @@ export class Camera {
     this.tx = x; this.ty = y;
   }
 
+  /** Go to what is followed in one smooth move of PACE.camera.turn seconds. */
+  travel(): void { if (this.manualT <= 0) this.trip = { x: this.x, y: this.y, u: 0 }; }
+  stopTravel(): void { this.trip = null; }
+
   pan(dxScreen: number, dyScreen: number): void {
+    this.trip = null;
     this.tx -= dxScreen / this.zoom; this.ty -= dyScreen / this.zoom;
     this.x = this.tx; this.y = this.ty;
     this.stayInside();
@@ -40,12 +52,22 @@ export class Camera {
   update(dt: number): void {
     this.manualT = Math.max(0, this.manualT - dt);
     if (this.targetZoom < this.minZoom) this.targetZoom = this.minZoom;
-    const k = 1 - Math.pow(0.002, dt);
-    // out quickly, back in slowly
-    this.auto = lerp(this.auto, this.autoZoom, 1 - Math.exp(-dt * (this.autoZoom < this.auto ? 3 : 1.2)));
-    this.zoom = lerp(this.zoom, Math.max(this.minZoom, this.targetZoom * this.auto), k);
-    this.x = lerp(this.x, this.tx, k * 0.8);
-    this.y = lerp(this.y, this.ty, k * 0.8);
+    const soon = (rate: number) => 1 - Math.exp(-dt * rate);
+    // 95% of a zoom is done in PACE.camera.zoom seconds
+    const fast = 3 / PACE.camera.zoom;
+    if (this.calm) this.auto = lerp(this.auto, this.autoZoom, soon(this.autoZoom < this.auto ? 3 : 1.2));
+    else this.auto = lerp(this.auto, this.autoZoom, soon(fast * 2));
+    this.zoom = lerp(this.zoom, Math.max(this.minZoom, this.targetZoom * this.auto), soon(fast));
+    if (this.trip) {
+      const t = this.trip;
+      t.u = Math.min(1, t.u + dt / PACE.camera.turn);
+      const e = (1 - Math.cos(Math.PI * t.u)) / 2;
+      this.x = lerp(t.x, this.tx, e); this.y = lerp(t.y, this.ty, e);
+      if (t.u >= 1) this.trip = null;
+    } else {
+      this.x = lerp(this.x, this.tx, soon(this.grip));
+      this.y = lerp(this.y, this.ty, soon(this.grip));
+    }
     this.stayInside();
     this.tx = clamp(this.tx, -200, this.worldW + 200);
     this.ty = clamp(this.ty, -400, this.worldH + 100);

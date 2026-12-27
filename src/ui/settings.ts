@@ -8,6 +8,7 @@ import { ACTIONS, DEFAULT_KEYS, keyLabel, rebind, RESERVED, type Action } from '
 import { clear } from './dom';
 import { BACKFLIP_TEST, BARREL_TEST, METEOR_TEST, ROPE_PRACTICE } from '../game/battle';
 import { adminPanel } from './admin';
+import { PACE, SPEED_RANGE, setGameSpeed } from '../core/pace';
 
 export function openSettings(ctx: AppCtx): void {
   const m = modal('Settings', () => ctx.refresh(), 'settings');
@@ -17,6 +18,7 @@ export function openSettings(ctx: AppCtx): void {
       h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: p.settings.sound, onchange: (e: Event) => { p.settings.sound = (e.target as HTMLInputElement).checked; synth.enabled = p.settings.sound; ctx.save(); } }), 'Sound effects'),
       h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: p.settings.debug, onchange: (e: Event) => { p.settings.debug = (e.target as HTMLInputElement).checked; ctx.save(); } }), 'Debug overlay on by default'),
     ),
+    speedSlider(ctx),
     h('div', { class: 'btn-row' }, h('button', { class: 'btn green', onclick: () => { m.close(); ctx.startBattle(ROPE_PRACTICE); } }, 'Rope practice'), h('small', {}, 'Learn the grappling hook. No enemies, and it costs no token.')),
     h('div', { class: 'btn-row' }, h('button', { class: 'btn green', onclick: () => { m.close(); ctx.startBattle(BARREL_TEST); } }, 'Barrel test'), h('small', {}, 'Oil barrels with slopes, water and dummies. It costs no token.')),
     h('div', { class: 'btn-row' }, h('button', { class: 'btn green', onclick: () => { m.close(); ctx.startBattle(METEOR_TEST); } }, 'Meteor test'), h('small', {}, 'Meteor Shower on a hill, oil, metal and a cave. It costs no token.')),
@@ -38,6 +40,16 @@ export function openSettings(ctx: AppCtx): void {
       return b;
     })(),
   );
+}
+
+/** Everything at once, faster or slower. Kept with the save. */
+function speedSlider(ctx: AppCtx): HTMLElement {
+  const say = () => `${Math.round(PACE.gameSpeed * 100)}%`, shown = h('b', {}, say());
+  const input = h('input', {
+    type: 'range', min: SPEED_RANGE.min, max: SPEED_RANGE.max, step: 0.05, value: PACE.gameSpeed, 'aria-label': 'Game speed',
+    oninput: () => { setGameSpeed(Number(input.value)); shown.textContent = say(); ctx.profile.settings.gameSpeed = PACE.gameSpeed; ctx.save(); },
+  });
+  return h('div', { class: 'btn-row' }, h('label', { class: 'check' }, 'Game speed ', input, shown), h('small', {}, 'Movement, shots, bots and menus together. Online co-op always runs at 100%.'));
 }
 
 /** Rebinding grid. Pressing a key already in use swaps the two bindings. Esc cancels. */

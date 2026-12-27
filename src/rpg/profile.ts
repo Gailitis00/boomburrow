@@ -136,7 +136,7 @@ export function sanitize(s: AnyObj, now = Date.now()): Profile {
       quickBar: (Array.isArray(s.loadout?.quickBar) ? s.loadout.quickBar : d.loadout.quickBar).filter((id: unknown) => typeof id === 'string' && !!inv[id as string] && !inv[id as string].replacedBy && getItem(id as string)?.category === 'weapon').slice(0, 7), // QUICKBAR_MAX (rpg/shop.ts)
     },
     progress,
-    settings: { sound: s.settings?.sound !== false, debug: !!s.settings?.debug, keys: sanitizeKeys(s.settings?.keys), ...(s.settings?.allBosses ? { allBosses: true } : {}), ...(Array.isArray(s.settings?.hints) ? { hints: s.settings.hints.filter((id: unknown) => typeof id === 'string') } : {}) },
+    settings: { sound: s.settings?.sound !== false, debug: !!s.settings?.debug, keys: sanitizeKeys(s.settings?.keys), ...(s.settings?.allBosses ? { allBosses: true } : {}), ...(Number.isFinite(s.settings?.gameSpeed) ? { gameSpeed: s.settings.gameSpeed } : {}), ...(Array.isArray(s.settings?.hints) ? { hints: s.settings.hints.filter((id: unknown) => typeof id === 'string') } : {}) },
     stats: Object.fromEntries(Object.keys(d.stats).map((k) => [k, Math.max(0, num(s.stats?.[k], 0))])) as unknown as Profile['stats'],
     tokens: s.tokens && typeof s.tokens === 'object'
       ? { battle: Math.max(0, Math.min(99, Math.floor(num(s.tokens.battle, 10)))), boss: Math.max(0, Math.min(9, Math.floor(num(s.tokens.boss, 1)))), battleAt: num(s.tokens.battleAt, Date.now()), day: typeof s.tokens.day === 'string' ? s.tokens.day : '', coop: Math.max(0, Math.min(9, Math.floor(num(s.tokens.coop, 1)))) }

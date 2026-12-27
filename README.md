@@ -47,6 +47,7 @@ Requires Node 18+. Testing aid: `?speed=4` in the URL runs 4 simulation steps pe
 src/
   main.ts                 app entry: profile, hub <-> battle switching, fixed-step loop
   core/loop.ts            fixed timestep accumulator (dt clamped, capped catch-up)
+  core/pace.ts            ONE place for every speed and duration (walk, jumps, turns, camera, bots, menus, hit-stop) and `gameSpeed`
   core/input.ts           keyboard + mouse state (presses/releases per frame)
   math/vec.ts, rng.ts     pure helpers, seeded PRNG, value noise
   physics/constants.ts    ONE place for gravity, wind, drag, DT, walk speed, rope tuning...
@@ -142,6 +143,8 @@ interface Profile { version; level; xp; statPoints; allocated; race; races; achi
 **Meteor Shower.** Five burning rocks fall one after another on a 240 px wide area. All its numbers are in one object, `METEOR_DEFAULTS` in `src/physics/meteorSettings.ts` (count, spread, damage, crater, delay, warning, wind, embers, shake, slow motion); uses, level and price are with the other weapons in `src/data/items.ts`. The rules are in `src/game/meteorShower.ts`: `meteorSpot` refuses a spot with a roof over its middle or over more than half of it, each meteor gets its own part of the area, and embers go out when the next turn starts (`emberTurns` keeps them longer). Its price (49,800 coins) follows the economy calculator: 480 minutes of play, the lower Epic target, at 6,225 coins an hour. Test level: Settings > Meteor test, `?meteor` in the address, or `npm run build:meteor-test` for a single file (`dist-meteor/index.html`).
 
 **Backflip.** Its numbers are in `JUMP_DEFAULTS` in `src/physics/jumpSettings.ts` (`backflipUpSpeed`, `backflipBackSpeed`, `backflipAirControl`). A wall behind only holds the character until it is above the edge, then the drift carries it onto the ledge. The turn is timed to end right before the landing. Settings > Backflip test (or `?backflip` in the URL, or `npm run build:backflip-test` for one file) opens a level with ledges of 1, 1.5 and 2 character heights and a low ceiling, with sliders for the three numbers.
+
+**Pace.** Every speed and duration of movement, turns, the camera, bots, damage numbers, menus and hit-stop is in `PACE_DEFAULTS` in `src/core/pace.ts`. `gameSpeed` (1.0) speeds everything up or down together; Settings has a slider for it (online co-op always runs at 1.0). Jumps, falls and shots run faster along the *same* path, so ranges, jump heights and the AI's aim do not depend on it. A turn ends when you stand still for half a second after your shot; keep moving and you have the full 3 seconds. A jump pressed just before landing, or just after an edge, still counts. A hit of 50 or more stops time for 0.15 s and the hit that ends the fight runs in slow motion (not in online co-op). The debug overlay shows how long the last turn took.
 
 **Barrel test.** Settings > Barrel test (or `?barrels` in the URL, or `npm run build:barrel-test` for one file) opens a level with a hill, three barrels in a row, floating oil and three dummies that come back when knocked out. It has sliders for the barrel's numbers and a switch that makes the dummies fight back.
 

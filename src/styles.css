@@ -236,12 +236,12 @@ details.admin summary { cursor: pointer; font-family: var(--serif); letter-spaci
 .admin-uses { font: inherit; font-size: 12px; background: rgba(0,0,0,.4); color: var(--text); border: 1px solid var(--line); border-radius: 3px; }
 
 /* level-up screen: a parchment card with a red ribbon, so it stands out from the dark UI */
-.lv-back { position: fixed; inset: 0; z-index: 20; background: rgba(4,3,2,.78); display: flex; align-items: center; justify-content: center; animation: lv-fade .25s ease-out; }
+.lv-back { position: fixed; inset: 0; z-index: 20; background: rgba(4,3,2,.78); display: flex; align-items: center; justify-content: center; animation: lv-fade var(--menu-open, .18s) ease-out; }
 @keyframes lv-fade { from { opacity: 0; } }
 @keyframes lv-pop { from { transform: scale(.85); opacity: 0; } }
 .lv-card { position: relative; width: min(760px, 94vw); margin-top: 40px; padding: 64px 40px 28px; text-align: center; color: #4a3420;
   background: radial-gradient(ellipse at 50% 30%, #fbf3df, #efe0bd 60%, #e0cb9c); border: 3px solid #8a5a2a; border-radius: 10px;
-  box-shadow: 0 0 0 2px #2a1a0a, 0 0 60px rgba(255,200,90,.35), 0 30px 70px rgba(0,0,0,.8); animation: lv-pop .3s cubic-bezier(.2,1.4,.4,1); }
+  box-shadow: 0 0 0 2px #2a1a0a, 0 0 60px rgba(255,200,90,.35), 0 30px 70px rgba(0,0,0,.8); animation: lv-pop var(--menu-open, .18s) cubic-bezier(.2,1.4,.4,1); }
 .lv-ribbon { position: absolute; top: -34px; left: 50%; transform: translateX(-50%); width: 76%; height: 76px; display: flex; align-items: center; justify-content: center;
   background: linear-gradient(#d8463a, #a3241c 55%, #7a160f); border: 3px solid #4a0c06; border-radius: 6px; box-shadow: inset 0 3px 0 rgba(255,255,255,.25), 0 6px 14px rgba(0,0,0,.5);
   clip-path: polygon(0 0, 100% 0, 96% 50%, 100% 100%, 0 100%, 4% 50%); }
@@ -376,3 +376,11 @@ details.admin summary { cursor: pointer; font-family: var(--serif); letter-spaci
 .target-turn { position: fixed; z-index: 5; width: 46px; height: 46px; margin: -23px 0 0 -23px; padding: 0; display: flex; align-items: center; justify-content: center; border-radius: 50%; border: 3px solid #2a1a2e; background: #ffd23a; color: #2a1a2e; }
 .target-turn.left svg { transform: scaleX(-1); }
 @media (max-height: 500px) { .target-hint { bottom: 80px; font-size: 12px; } }
+
+/* popups open and close quickly; the times are in src/core/pace.ts */
+.modal-back { animation: lv-fade var(--menu-open, .18s) ease-out; transition: opacity var(--menu-close, .15s) ease-in; }
+.modal-back > .modal { animation: menu-pop var(--menu-open, .18s) cubic-bezier(.2, 1.5, .4, 1); transition: transform var(--menu-close, .15s) ease-in; }
+.modal-back.out { opacity: 0; pointer-events: none; }
+.modal-back.out > .modal { transform: scale(.94); }
+@keyframes menu-pop { from { transform: scale(.9); } }
+@media (prefers-reduced-motion: reduce) { .modal-back, .modal-back > .modal { animation: none; transition: none; } }

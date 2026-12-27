@@ -20,6 +20,7 @@ import { showLevelUp } from './ui/levelUp';
 import type { Profile } from './data/types';
 import { BACKFLIP_TEST, BARREL_TEST, METEOR_TEST, ROPE_PRACTICE, type BattleSetup } from './game/battle';
 import { startLoop } from './core/loop';
+import { PACE, PACE_DEFAULTS, setGameSpeed } from './core/pace';
 import { BattleView, type CoopLink } from './ui/battleView';
 import { renderHub } from './ui/hub';
 import { showMapTest } from './ui/mapTest';
@@ -34,6 +35,7 @@ const g = canvas.getContext('2d')!;
 
 let profile: Profile = loadProfile();
 synth.enabled = profile.settings.sound;
+setGameSpeed(profile.settings.gameSpeed);
 let battle: BattleView | null = null;
 let battleIsCoop = false;
 let hubDirty = true;
@@ -57,7 +59,7 @@ const ctx: AppCtx = {
   save: () => saveProfile(profile),
   refresh: () => { if (!battle) showHub(); },
   startBattle,
-  replaceProfile: (p) => { profile = p; synth.enabled = p.settings.sound; saveProfile(p); showHub(); },
+  replaceProfile: (p) => { profile = p; synth.enabled = p.settings.sound; setGameSpeed(p.settings.gameSpeed); saveProfile(p); showHub(); },
 };
 
 // `npm run build:maps-test` (or ?maps in the address): pick one of the "giant object" maps and play it
@@ -113,14 +115,14 @@ const waiting = () => heldUpright() && !battleIsCoop;
 const speed = Math.max(1, Math.min(8, Number(new URLSearchParams(location.search).get('speed')) || 1));
 startLoop(
   (dt) => { if (waiting()) return; for (let i = 0; i < speed; i++) battle?.update(dt); },
-  (frameDt) => {
+  (frameDt, gameDt) => {
     // the screen's pixel scale can change without a resize event (Windows display scaling, moving to another monitor)
     const dpr = window.devicePixelRatio || 1;
     if (canvas.width !== Math.floor(window.innerWidth * dpr) || canvas.height !== Math.floor(window.innerHeight * dpr)) resize();
     if (battle && waiting()) return;
     if (battle) {
       battle.frame(frameDt);
-      battle.render(g, frameDt);
+      battle.render(g, gameDt);
     } else if (hubDirty) {
       // the menu is an SVG over the canvas: clear what the last battle left once, then stay idle
       hubDirty = false;
@@ -128,6 +130,8 @@ startLoop(
       g.fillStyle = '#141a33'; g.fillRect(0, 0, canvas.width, canvas.height);
     }
   },
+  // online co-op always runs at the normal speed: both games have to play the same steps in the same time
+  () => (battleIsCoop && battle ? PACE_DEFAULTS.gameSpeed : PACE.gameSpeed),
 );
 
 // handy for debugging from the console

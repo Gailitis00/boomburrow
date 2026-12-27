@@ -272,6 +272,12 @@ export interface Character {
   cling?: -1 | 1;
   /** Felid climbing mode: stuck to a surface. (px,py) = contact point, (nx,ny) = surface normal pointing out of the ground */
   climb?: { px: number; py: number; nx: number; ny: number; d: number };
+  /** bending the knees before a jump: seconds left, and whether it is a backflip */
+  crouch?: { t: number; back: boolean };
+  /** seconds left in which a jump still works after walking off an edge */
+  late?: number;
+  /** walking speed right now as a share of the full speed, negative to the left (speeds up and slows down quickly) */
+  walkV?: number;
   /** time of the last jump press (double-tap detection) and where the character stood */
   lastJumpAt?: number;
   jumpFrom?: { x: number; y: number; grounded: boolean };
@@ -417,7 +423,7 @@ export interface Profile {
   loadout: { mask: string | null; artifact: string | null; quickBar: string[] };
   /** node id -> times beaten */
   progress: Record<string, number>;
-  settings: { sound: boolean; debug: boolean; keys: Record<string, string>; /** admin: every boss open, whatever your level */ allBosses?: boolean; /** weapons whose first-time hint has been read */ hints?: string[] };
+  settings: { sound: boolean; debug: boolean; keys: Record<string, string>; /** admin: every boss open, whatever your level */ allBosses?: boolean; /** weapons whose first-time hint has been read */ hints?: string[]; /** how fast everything plays (core/pace.ts), 1 when left out */ gameSpeed?: number };
   stats: ProfileStats;
   /** arena tokens: battle tokens (1 per fight, refill 1 per 15 min, max 10), boss tokens (1 a day) */
   tokens: { battle: number; boss: number; battleAt: number; day: string; /** co-op boss wins left today */ coop: number };

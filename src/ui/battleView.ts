@@ -20,6 +20,8 @@ import type { CoopSession, NetMsg } from '../net/coop';
 import { EMPTY_INPUT, LocalTicks, RemoteTicks, TickControl, type TickCmd, type TickInput } from '../net/lockstep';
 import type { Character, WeaponSpec } from '../data/types';
 import { PHYS } from '../physics/constants';
+import { PACE } from '../core/pace';
+import { HIT_DELAY } from '../render/weaponFx';
 import { ROPE, resetRope } from '../physics/ropeSettings';
 import { resetJump } from '../physics/jumpSettings';
 import { backflipPanel, barrelPanel, meteorPanel, ropePanel } from './ropePractice';
@@ -67,6 +69,10 @@ export class BattleView {
   private beforeTarget = 'bazooka';
   /** slow motion: part of a simulation step saved up */
   private slowed = 0;
+  /** time stands still for a moment on a big hit (after `wait`), or runs slowly on the last one; seconds */
+  private punch: { final: boolean; wait: number; left: number } | null = null;
+  /** the debug panel's stopwatch, in seconds of game time */
+  private watch = { clock: 0, turnNo: 0, began: 0, over: 0, turn: 0, gap: 0 };
   private settled = false;
   private openModal: { close: () => void } | null = null;
   /** codes bound to each action (binding + fixed alternates) */
@@ -412,12 +418,44 @@ export class BattleView {
     const b = this.battle;
     if (this.net) { this.netUpdate(dt); return; }
     if (this.paused || this.openModal) return;
-    // the last meteor hits in slow motion: the same steps, only fewer of them a second
-    if (lastImpact(b) && (this.slowed += METEOR.slowMotion) < 1) return;
-    this.slowed = 0;
+    this.stepPunch(dt);
+    // slow motion: the same steps, only fewer of them a second
+    if ((this.slowed += this.timeScale()) < 1) return;
+    this.slowed -= 1;
     if (b.isPlayerTurn()) this.held(this.input, this.k, dt);
     b.update(dt);
     this.afterTick();
+  }
+
+  /** How fast the fight runs right now: stopped by a big hit, slow on the last hit and the last meteor. Never in online co-op. */
+  private timeScale(): number {
+    const p = this.punch;
+    if (this.net) return 1;
+    if (p && p.wait <= 0) return p.final ? PACE.impact.finalSpeed : 0;
+    return lastImpact(this.battle) ? METEOR.slowMotion : 1;
+  }
+
+  private stepPunch(dt: number): void {
+    const b = this.battle, hit = b.punch;
+    b.punch = null;
+    // the flash and the first frame of the blast are up when time stops; a swung weapon has come down
+    if (hit && (hit.final || !this.punch) && !lastImpact(b)) this.punch = { final: hit.final, wait: hit.melee ? HIT_DELAY : 0.03, left: hit.final ? PACE.impact.finalTime : PACE.impact.stop };
+    const p = this.punch;
+    if (!p) return;
+    if (p.wait > 0) p.wait -= dt;
+    else if ((p.left -= dt) <= 0) this.punch = null;
+  }
+
+  /** For the debug panel: how long the last turn took, and how long nobody could do anything between two turns. */
+  private stopwatch(dt: number): void {
+    const b = this.battle, w = this.watch;
+    w.clock += dt;
+    if (b.turnNo !== w.turnNo) {
+      if (w.turnNo) { w.turn = w.clock - w.began; w.gap = w.over ? w.clock - w.over : 0; }
+      w.turnNo = b.turnNo; w.began = w.clock; w.over = 0;
+    }
+    // from the moment the shot has landed
+    if (!w.over && (b.phase === 'settle' || b.phase === 'retreat') && !b.projectiles.length) w.over = w.clock;
   }
 
   /** Co-op: play ticks (waiting for the friend's controls on their turn) and send ours. */
@@ -510,7 +548,7 @@ export class BattleView {
     b.sounds.length = 0;
     if (b.phase === 'over' && !this.settled) {
       this.settled = true;
-      setTimeout(() => this.results(), 1200);
+      setTimeout(() => this.results(), (PACE.impact.results * 1000) / PACE.gameSpeed);
     }
   }
 
@@ -544,12 +582,12 @@ export class BattleView {
   }
 
   render(g: CanvasRenderingContext2D, frameDt: number): void {
-    if ((!this.paused && !this.openModal) || this.net) this.renderer.update(!this.net && lastImpact(this.battle) ? frameDt * METEOR.slowMotion : frameDt);
+    if ((!this.paused && !this.openModal) || this.net) { this.renderer.update(frameDt * this.timeScale()); this.stopwatch(frameDt); }
     this.renderer.cam.resize(this.canvas.clientWidth || window.innerWidth, this.canvas.clientHeight || window.innerHeight);
     g.save();
     g.setTransform(1, 0, 0, 1, 0, 0);
     g.scale(this.canvas.width / (this.canvas.clientWidth || window.innerWidth), this.canvas.height / (this.canvas.clientHeight || window.innerHeight));
-    this.renderer.draw(g, { debug: this.debug, mouseWorld: this.input.mouse.inside ? this.mouseWorld() : null, fps: this.fps, target: this.targeting.mark, nextHook: this.hookMode() && this.input.mouse.inside && !this.shootsFromRope() ? this.mouseAngle() : null, barrel: !this.paused && !this.openModal && this.barrelMode() ? barrelSpot(this.battle, this.battle.current()!) : null });
+    this.renderer.draw(g, { debug: this.debug, mouseWorld: this.input.mouse.inside ? this.mouseWorld() : null, fps: this.fps, watch: this.watch, target: this.targeting.mark, nextHook: this.hookMode() && this.input.mouse.inside && !this.shootsFromRope() ? this.mouseAngle() : null, barrel: !this.paused && !this.openModal && this.barrelMode() ? barrelSpot(this.battle, this.battle.current()!) : null });
     g.restore();
     this.hud.update(frameDt);
     this.updateDock();

@@ -34,9 +34,9 @@
 .ar-gate { position: absolute; top: 246px; width: 260px; height: 262px; }
 .ar-gate.easy { left: 140px; } .ar-gate.medium { left: 510px; } .ar-gate.hard { left: 880px; }
 .ar-passage, .ar-arch { position: absolute; left: 0; top: 0; width: 260px; height: 262px; pointer-events: none; }
-.ar-passage { filter: brightness(.8); transition: filter .25s; }
+.ar-passage { filter: brightness(.8); transition: filter .18s; }
 .ar-bars { position: absolute; inset: 0; clip-path: path("M36 262V107.3A94 73.3 0 0 1 224 107.3V262Z"); pointer-events: none; }
-.ar-bars img { position: absolute; left: 0; top: -100px; width: 260px; height: 362px; transition: transform .35s cubic-bezier(.3,1.4,.5,1); }
+.ar-bars img { position: absolute; left: 0; top: -100px; width: 260px; height: 362px; transition: transform .2s cubic-bezier(.3,1.4,.5,1); }
 .ar-gate:has(.ar-btn:hover) .ar-bars img, .ar-gate:has(.ar-btn:focus-visible) .ar-bars img { transform: translateY(-36px); }
 .ar-gate.on .ar-bars img, .ar-gate.on:has(.ar-btn:hover) .ar-bars img { transform: translateY(-98px); }
 .ar-gate:has(.ar-btn:hover) .ar-passage { filter: brightness(1.12); }

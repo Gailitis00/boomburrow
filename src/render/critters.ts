@@ -711,6 +711,7 @@ export function drawCritterBody(g: CanvasRenderingContext2D, look: CharacterLook
   // one key light for the whole figure: highlight upper-left (in world space), shade lower-right
   const flip = Math.sign(m.a) || 1;
   lg.globalCompositeOperation = 'source-atop';
+  if (pose.anim && pose.anim.flash > 0) { lg.fillStyle = `rgba(255,255,255,${pose.anim.flash})`; lg.fillRect(-s * 4, -s * 6, s * 8, s * 9); }
   if (pose.anim && pose.anim.red > 0) { lg.fillStyle = `rgba(255,42,36,${pose.anim.red})`; lg.fillRect(-s * 4, -s * 6, s * 8, s * 9); }
   const lx = -s * 0.7 * flip, ly = -s * 2.0;
   const light = lg.createRadialGradient(lx, ly, s * 0.2, lx, ly, s * 3.2);
@@ -740,7 +741,9 @@ export function drawHeldWeapon(g: CanvasRenderingContext2D, id: string, charId: 
   if (fx) fx.drawMove(g, charId, s);
   g.translate(GRIP.x * s, GRIP.y * s);
   if (!isLevel(id)) g.rotate(-aim);
-  const move = fx?.motion(charId, id);
+  const move = fx?.motion(charId, id), swap = fx?.swapOf(charId) ?? 1;
+  if (swap < 0.02) { g.restore(); return; }
+  if (swap !== 1) g.scale(swap, swap);
   if (move) { g.rotate(move.turn); g.translate(-s * move.kick, 0); }
   drawHeld(g, id, s, put ? { turn: 0, kick: 0, grow: put.free } : empty ? { turn: 0, kick: 0, empty: true } : move);
   if (look.species !== 'mech' && look.species !== 'shadow') {
@@ -774,7 +777,7 @@ export function drawCharacter(g: CanvasRenderingContext2D, c: Character, t: numb
     }
     // a running drill shakes and points where it digs
     const aim = c.drill ? (c.facing === 1 ? -c.drill.angle : c.drill.angle - Math.PI) + Math.sin(t * 90) * 0.05 : c.aimAngle;
-    drawHeldWeapon(g, it!.id, c.id, s, aim, look, fx, !!c.rope, put);
+    drawHeldWeapon(g, fx?.inHand(c.id) ?? it!.id, c.id, s, c.drill ? aim : aim + (fx?.swayOf(c.id) ?? 0), look, fx, !!c.rope, put);
   }
   g.restore();
 }

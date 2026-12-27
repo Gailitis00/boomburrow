@@ -3,6 +3,7 @@
  * group, each picture is cropped once, and every frame they are drawn with the pose's transforms.
  */
 import type { CharacterLook } from '../data/types';
+import { PACE } from '../core/pace';
 import { getItem } from '../data/items';
 import { drawMask, shade } from '../render/critters';
 import { drawIcon } from '../render/icons';
@@ -220,7 +221,7 @@ export function drawAnimatedCharacter(g: CanvasRenderingContext2D, c: AnimatedCh
   const rig = rigOf(c.look);
   if (!rig?.ready) return false;
   g.save(); toTemplate(g, c);
-  if (pose.red <= 0) drawLayers(g, rig, pose);
+  if (pose.red <= 0 && pose.flash <= 0) drawLayers(g, rig, pose);
   else {
     // tinted: draw it whole on its own sheet first, so the colour lands on the character only
     const m = g.getTransform(), k = Math.hypot(m.a, m.b), side = Math.ceil((256 + PAD * 2) * k);
@@ -232,7 +233,8 @@ export function drawAnimatedCharacter(g: CanvasRenderingContext2D, c: AnimatedCh
     sg.setTransform(k, 0, 0, k, (PAD - pose.x) * k, (PAD - pose.y) * k);
     drawLayers(sg, rig, pose);
     sg.setTransform(1, 0, 0, 1, 0, 0); sg.globalCompositeOperation = 'source-atop';
-    sg.fillStyle = `rgba(255,42,36,${pose.red})`; sg.fillRect(0, 0, side, side);
+    if (pose.red > 0) { sg.fillStyle = `rgba(255,42,36,${pose.red})`; sg.fillRect(0, 0, side, side); }
+    if (pose.flash > 0) { sg.fillStyle = `rgba(255,255,255,${pose.flash})`; sg.fillRect(0, 0, side, side); }
     sg.globalCompositeOperation = 'source-over';
     g.drawImage(sc, 0, 0, side, side, pose.x - PAD, pose.y - PAD, side / k, side / k);
   }
@@ -275,11 +277,12 @@ function drawDust(g: CanvasRenderingContext2D, e: Extract<Effect, { kind: 'dust'
 
 /** A damage number at the origin, `px` high. */
 export function drawDamageNumber(g: CanvasRenderingContext2D, text: string, age: number, life: number, px: number, color = '#ff5a48'): void {
-  // jumps up, bounces once, drifts and fades
-  const t = age, up = t < 0.22 ? 1 - (1 - t / 0.22) ** 2 : 1 - Math.abs(Math.sin((t - 0.22) * 9)) * 0.28 * Math.exp(-(t - 0.22) * 5);
-  const size = t < 0.12 ? 0.4 + 0.85 * (t / 0.12) : 1 + 0.25 * Math.exp(-(t - 0.12) * 12);
-  g.globalAlpha = Math.min(1, (life - t) / 0.35);
-  g.translate(0, (-up - t * 0.22) * px); g.scale(size, size);
+  if (age >= life) return;
+  // jumps up, bounces once, then stands still to be read. All of the movement fits in PACE.numbers.damage
+  const t = Math.min(1, age / PACE.numbers.damage), up = t < 0.4 ? 1 - (1 - t / 0.4) ** 2 : 1 - Math.sin(((t - 0.4) / 0.6) * Math.PI) * 0.22;
+  const size = t < 0.25 ? 0.4 + 0.95 * (t / 0.25) : 1 + 0.35 * (1 - (t - 0.25) / 0.75) ** 3;
+  g.globalAlpha = Math.min(1, (life - age) / 0.12);
+  g.translate(0, (-up - t * 0.15) * px); g.scale(size, size);
   g.font = `${px}px "Lilita One", "Arial Rounded MT Bold", Arial, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
   g.lineWidth = px * 0.24; g.strokeText(text, 0, 0);
   g.fillStyle = color; g.fillText(text, 0, 0);

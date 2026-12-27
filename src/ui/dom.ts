@@ -1,4 +1,5 @@
 /** Minimal DOM helpers (no framework). Text is always set via textContent. */
+import { PACE } from '../core/pace';
 type Child = Node | string | number | null | undefined | false;
 type Attrs = Record<string, string | number | boolean | EventListener | undefined> & { style?: string };
 
@@ -33,7 +34,15 @@ export function toast(msg: string, kind: 'ok' | 'bad' | 'info' = 'info'): void {
 /** Modal with a title and close button. Returns { root, body, close }. */
 export function modal(title: string, onClose?: () => void, cls = ''): { root: HTMLElement; body: HTMLElement; close: () => void } {
   const body = h('div', { class: 'modal-body' });
-  const close = () => { root.remove(); document.removeEventListener('keydown', esc); onClose?.(); };
+  let closed = false;
+  const close = () => {
+    if (closed) return;
+    closed = true;
+    document.removeEventListener('keydown', esc);
+    root.classList.add('out');
+    setTimeout(() => root.remove(), (PACE.menu.close * 1000) / PACE.gameSpeed);
+    onClose?.();
+  };
   const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.stopPropagation(); close(); } };
   const root = h('div', { class: 'modal-back' },
     h('div', { class: `modal ${cls}` },

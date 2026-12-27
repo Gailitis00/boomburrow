@@ -4,7 +4,7 @@
   --ars-bg: rgba(42, 26, 46, .75);
   position: fixed; left: 50%; top: 50%; z-index: 30;
   transform: translate(-50%, -50%) scale(.96); opacity: 0;
-  transition: opacity .15s ease-out, transform .15s ease-out;
+  transition: opacity var(--menu-close, .15s) ease-out, transform var(--menu-close, .15s) ease-out;
   padding: 10px 12px 12px; border-radius: 12px;
   background: var(--ars-bg); border: 1.5px solid rgba(120, 92, 128, .55);
   backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
@@ -12,7 +12,7 @@
   color: #fff; font-family: var(--sans); user-select: none;
 }
 .ars.in { opacity: 1; transform: translate(-50%, -50%) scale(1); }
-.ars-shade { position: fixed; inset: 0; z-index: 29; background: rgba(42, 26, 46, .12); backdrop-filter: blur(2px); -webkit-backdrop-filter: blur(2px); opacity: 0; transition: opacity .15s ease-out; }
+.ars-shade { position: fixed; inset: 0; z-index: 29; background: rgba(42, 26, 46, .12); backdrop-filter: blur(2px); -webkit-backdrop-filter: blur(2px); opacity: 0; transition: opacity var(--menu-close, .15s) ease-out; }
 .ars-shade.in { opacity: 1; }
 .ars-groups { display: flex; align-items: flex-start; }
 .ars-group + .ars-group { margin-left: 10px; padding-left: 10px; border-left: 1px solid rgba(255, 255, 255, .12); }

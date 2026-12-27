@@ -88,6 +88,7 @@ export class Synth {
       case 'swing': this.noise(0.18, 0.3, 3000); this.tone(500, 0.15, 'sine', 0.1, 200); break;
       case 'hurt': this.tone(420, 0.12, 'square', 0.12, 260); break;
       case 'jump': this.tone(300, 0.15, 'sine', 0.2, 600); break;
+      case 'land': this.tone(130, 0.07, 'triangle', 0.22, 62); this.noise(0.06, 0.2, 650); break;
       case 'splash': this.noise(0.6, 0.5, 900); this.tone(200, 0.3, 'sine', 0.2, 80); break;
       case 'heal': [523, 659, 784].forEach((f, i) => this.tone(f, 0.18, 'sine', 0.2, undefined, i * 0.08)); break;
       case 'shield': this.tone(220, 0.4, 'triangle', 0.25, 660); break;

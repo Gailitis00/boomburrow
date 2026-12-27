@@ -7,6 +7,7 @@ import type { Battle } from '../game/battle';
 import type { Character, CharacterLook } from '../data/types';
 import { getItem } from '../data/items';
 import { PHYS } from '../physics/constants';
+import { PACE } from '../core/pace';
 import { drawCritterBody } from '../render/critters';
 import { lookReady } from '../render/svgCritters';
 import { iconURL } from '../render/icons';
@@ -55,7 +56,7 @@ interface CardState {
   c: Character;
   el: HTMLElement; pic: HTMLImageElement; fill: HTMLElement; ghost: HTMLElement; hpText: HTMLElement;
   arm: HTMLElement; armFill: HTMLElement; armText: HTMLElement; dmg: HTMLElement; heal: HTMLElement;
-  lastHp: number; ghostHp: number; hold: number; armMax: number;
+  lastHp: number; ghostHp: number; hold: number; /** HP the light part has to lose */ drain: number; armMax: number;
   dmgSum: number; healSum: number; chipTurn: number;
   faceDone: boolean; faceWait: number; sig: string;
 }
@@ -135,7 +136,7 @@ export class BattleHud {
         h('div', { class: 'hc-top' }, h('b', { class: 'hc-name' }, c.name), dmg, heal),
         h('div', { class: 'hc-hp' }, ghost, fill, hpText),
         arm));
-    s = { c, el, pic, fill, ghost, hpText, arm, armFill, armText, dmg, heal, lastHp: c.hp, ghostHp: c.hp, hold: 0, armMax: 0, dmgSum: 0, healSum: 0, chipTurn: this.b.turnNo, faceDone: false, faceWait: 0, sig: '' };
+    s = { c, el, pic, fill, ghost, hpText, arm, armFill, armText, dmg, heal, lastHp: c.hp, ghostHp: c.hp, hold: 0, drain: 0, armMax: 0, dmgSum: 0, healSum: 0, chipTurn: this.b.turnNo, faceDone: false, faceWait: 0, sig: '' };
     this.cards.set(c.id, s);
     (c.team === 'player' ? this.left : this.right).append(el);
     return s;
@@ -154,14 +155,14 @@ export class BattleHud {
       const d = hp - s.lastHp;
       if (Math.abs(d) >= 0.5) {
         if (s.chipTurn !== b.turnNo) { s.dmgSum = 0; s.healSum = 0; s.chipTurn = b.turnNo; }
-        if (d < 0) { s.dmgSum -= d; this.chip(s.dmg, `-${Math.round(s.dmgSum)}`); s.hold = 0.45; s.ghostHp = Math.max(s.ghostHp, s.lastHp); }
+        if (d < 0) { s.dmgSum -= d; this.chip(s.dmg, `-${Math.round(s.dmgSum)}`); s.hold = PACE.numbers.hpBar * 0.3; s.drain = Math.max(s.ghostHp, s.lastHp) - hp; s.ghostHp = Math.max(s.ghostHp, s.lastHp); }
         else { s.healSum += d; this.chip(s.heal, `+${Math.round(s.healSum)}`); s.ghostHp = hp; }
         s.lastHp = hp;
       }
-      // lost HP drains slowly: the light part waits a moment, then shrinks
+      // the light part of lost HP waits a moment, then shrinks
       if (s.ghostHp > hp) {
         if (s.hold > 0) s.hold -= dt;
-        else s.ghostHp = Math.max(hp, s.ghostHp - Math.max(max * 0.25, (s.ghostHp - hp) * 3) * dt);
+        else s.ghostHp = Math.max(hp, s.ghostHp - (s.drain / (PACE.numbers.hpBar * 0.7)) * dt);
       } else s.ghostHp = hp;
       const f = hp / max;
       s.fill.style.width = `${f * 100}%`;
@@ -210,7 +211,7 @@ export class BattleHud {
     const b = this.b, cur = b.current();
     const timed = b.phase === 'aim' || b.phase === 'retreat';
     const left = timed ? Math.max(0, b.timer) : 0;
-    const frac = b.phase === 'aim' ? left / PHYS.TURN_TIME : b.phase === 'retreat' ? left / PHYS.RETREAT_TIME : 0;
+    const frac = b.phase === 'aim' ? left / PHYS.TURN_TIME : b.phase === 'retreat' ? left / PACE.turn.runAway : 0;
     const secs = timed && left > 0 ? Math.ceil(left) : 0;
     const urgent = b.phase === 'aim' && secs > 0 && secs <= 5;
     this.ring.setAttribute('stroke-dashoffset', String(RING_C * (1 - Math.max(0, Math.min(1, frac)))));
@@ -249,7 +250,7 @@ export class BattleHud {
     if (!bn) return;
     this.banner.textContent = bn.text;
     this.banner.style.setProperty('--banner-color', bn.color);
-    this.banner.style.setProperty('--banner-time', `${Math.max(1.3, bn.t)}s`);
+    this.banner.style.setProperty('--banner-time', `${Math.max(PACE.turn.banner, bn.t) / PACE.gameSpeed}s`);
     this.banner.classList.remove('go'); void this.banner.offsetWidth; this.banner.classList.add('go');
   }
 

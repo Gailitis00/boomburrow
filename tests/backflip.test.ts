@@ -22,6 +22,7 @@ function leap({ b, c }: ReturnType<typeof at>, back: boolean, hold: -1 | 0 | 1 =
   const x0 = c.x, y0 = c.y;
   let top = y0, air = 0, upright = 0, spun = 0;
   b.jump(back);
+  for (let k = 0; k < 20 && c.grounded; k++) { if (hold) b.move(hold, DT); b.update(DT); } // bends its knees first
   while (!c.grounded && air < 4) {
     if (hold) b.move(hold, DT);
     b.update(DT); air += DT; top = Math.min(top, c.y);

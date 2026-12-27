@@ -3,20 +3,21 @@
  * Only pictures: it reads what the battle reports in `weaponEvents` and never changes the fight.
  */
 import type { Character } from '../data/types';
+import { PACE } from '../core/pace';
 import type { WeaponEvent } from '../game/battle';
 import { GRIP, drawHeldArt, drawLoose, drawShotArt, isThrown, shotLength, weaponEnd } from './heldWeapons';
 
 type G = CanvasRenderingContext2D;
 const INK = '#2a1a2e';
 /** Seconds each part of a swing takes: lift, slam, hold, back to the aim. */
-const SWING = { lift: 0.07, slam: 0.09, hold: 0.13, back: 0.16 };
+const SWING = { lift: 0.05, slam: 0.06, hold: 0.1, back: 0.12 };
 const SWING_TIME = SWING.lift + SWING.slam + SWING.hold + SWING.back;
 const RAISED = -1.9, DOWN = 0.45;
 /** The sparks of a melee hit wait for the weapon to come down. */
-const HIT_DELAY = SWING.lift + SWING.slam;
+export const HIT_DELAY = SWING.lift + SWING.slam;
 const SHOT_TIME = 0.8, IMPACT_TIME = 0.34, BLAST_TIME = 0.55, PUFF_TIME = 0.45, BEAM_TIME = 0.4;
 /** A throw: the arm swings, stays empty, and takes out the next one. */
-const THROW = { swing: 0.12, empty: 0.7, grow: 0.2 };
+const THROW = { swing: 0.1, empty: 0.45, grow: 0.12 };
 const USE_TIME = 0.8, WRECK_TIME = 1.3;
 const THROW_TIME = THROW.empty + THROW.grow;
 
@@ -81,9 +82,40 @@ export class WeaponFx {
   /** rock thrown out by a meteor */
   private rocks: { x: number; y: number; vx: number; vy: number; a: number; spin: number; t: number; size: number }[] = [];
   private count = 0;
+  /** what each character is seen holding: the weapon, the one it replaces, how long ago, and how the weapon swings after the aim */
+  private hands = new Map<string, { id: string; old: string; t: number; aim: number; facing: number; sway: number; speed: number }>();
+
+  /** Notice weapon switches and quick aiming. */
+  private watchHands(chars: Character[], dt: number): void {
+    for (const c of chars) {
+      let h = this.hands.get(c.id);
+      if (!h) this.hands.set(c.id, h = { id: c.weaponId, old: c.weaponId, t: 9, aim: c.aimAngle, facing: c.facing, sway: 0, speed: 0 });
+      h.t += dt;
+      if (h.id !== c.weaponId) { h.old = h.id; h.id = c.weaponId; h.t = 0; }
+      if (dt <= 0) continue;
+      // it follows the aim at once, runs a little ahead while the aim moves, and springs back past it on a stop
+      const max = PACE.weapon.overshoot, rate = h.facing === c.facing ? (c.aimAngle - h.aim) / dt : 0, to = Math.max(-max, Math.min(max, rate * 0.03));
+      for (let left = dt; left > 0; left -= 1 / 120) { const s = Math.min(left, 1 / 120); h.speed += ((to - h.sway) * 1400 - h.speed * 34) * s; h.sway += h.speed * s; }
+      h.aim = c.aimAngle; h.facing = c.facing;
+    }
+  }
+
+  /** The weapon to draw in a hand: the old one until it has shrunk away. */
+  inHand(charId: string): string | undefined { const h = this.hands.get(charId); return h && (h.t < PACE.weapon.switch * 0.4 ? h.old : h.id); }
+  /** Its size during a switch: the old one shrinks, the new one pops in a little too big. */
+  swapOf(charId: string): number {
+    const h = this.hands.get(charId), u = h ? h.t / PACE.weapon.switch : 1;
+    if (u >= 1) return 1;
+    if (u < 0.4) return 1 - (u / 0.4) ** 2;
+    const v = (u - 0.4) / 0.6 - 1;
+    return 1 + 3 * v ** 3 + 2 * v ** 2;
+  }
+  /** Radians on top of the aim. */
+  swayOf(charId: string): number { return this.hands.get(charId)?.sway ?? 0; }
 
   /** Take the battle's new events and move everything on. */
   update(events: WeaponEvent[], chars: Character[], dt: number, flying: Flying[] = []): void {
+    this.watchHands(chars, dt);
     for (const m of this.moves.values()) m.t += dt;
     for (const [id, m] of this.moves) if (m.t > (m.kind === 'swing' ? SWING_TIME : m.kind === 'throw' ? THROW_TIME : m.kind === 'use' ? USE_TIME : SHOT_TIME)) this.moves.delete(id);
     for (const i of this.impacts) i.t += dt;
