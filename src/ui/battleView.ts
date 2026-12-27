@@ -584,6 +584,7 @@ export class BattleView {
       this.onExit(null, false);
       return;
     }
+    b.forfeited = true;
     for (const c of b.alive('player')) { c.hp = 0; c.alive = false; }
     b.endTurn();
   }

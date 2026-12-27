@@ -66,6 +66,7 @@ export function logMatch(p: Profile, b: Battle, pay: Payout, before: MatchBefore
   const bossNo = bossId ? (coop ? COOP_NODES.indexOf(coopNode(bossId)!) : BOSS_NODES.findIndex((n) => n.id === b.setup.nodeId || n.bossId === bossId)) + 1 : 0;
   matchEnd({
     mode: matchMode(b), map: b.map?.name ?? (bossId ? BOSSES[bossId]?.name ?? '' : 'generated'), race: getRace(p.race).name, win: pay.win,
+    result: pay.win ? 'win' : pay.forfeit ? 'forfeit' : 'loss', rewardReason: pay.reason,
     coinsTotal: pay.coins, coinsBase: pay.baseCoins - perf, coinsPerformance: perf, coinsStreakBonus: streak, coinsOtherBonus: other,
     xp: pay.xp, rubies: pay.gems, materials: { ...pay.materials },
     damageDealt: Math.round(b.stats.damageDealt), damageTaken: Math.round(b.stats.damageTaken), shots: b.stats.shots, knockouts: b.stats.kills,

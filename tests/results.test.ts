@@ -9,6 +9,8 @@ const DAY = 24 * 3600_000, NOON = new Date(2026, 11, 24, 12).getTime();
 function over(result: 'win' | 'lose', p = newProfile(), stats: Partial<Battle['stats']> = {}, bots = 2) {
   const b = new Battle({ mode: 'arena', seed: 9, difficulty: 'medium', bots }, p);
   Object.assign(b.stats, stats); b.result = result;
+  // a full, played match (short losses pay nothing, see LOSS_RULES)
+  b.clock = 300; b.turnNo = 12; b.turnsBy = { [b.localHero()!.id]: 4 }; b.stats.damageDealt ||= 100;
   if (result === 'win') for (const c of b.chars) if (c.team === 'enemy') { c.hp = 0; c.alive = false; }
   return b;
 }

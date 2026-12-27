@@ -57,3 +57,6 @@
 @keyframes rs-pulse { to { scale: 1.035; } }
 @keyframes rs-glow { from { filter: drop-shadow(0 0 2px #ff8a3c); } to { scale: 1.03; filter: drop-shadow(0 0 9px #ff8a3c) drop-shadow(0 0 4px #ffc640); } }
 @media (prefers-reduced-motion: reduce) { .rs-rays img, .rs-pile, .rs-shine::before, .rs-btn.main:not(:disabled) { animation: none; } }
+
+/* why a loss paid little or nothing */
+.rs-note { position: absolute; display: flex; align-items: center; justify-content: center; text-align: center; opacity: 0; font-weight: 800; font-size: 17px; color: #8a2f1c; }
