@@ -1,5 +1,5 @@
 """
-The Chest Island of the main menu: src/assets/chests/island.svg, in the menu's own 1920x1080 units.
+The Chest Island of the main menu: src/assets/chests/island.svg, in 1920x1080 units (PLACE in chestIsland.ts puts it in its spot).
 Run: python3 tools/chests/island.py
 src/ui/chestIsland.ts puts the parts into the menu scene and moves them: #ci-lit and
 #ci-shine (everything that glows), .ci-chain and #ci-padlock.
