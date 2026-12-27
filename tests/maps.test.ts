@@ -1,7 +1,7 @@
 /** The hand-made maps: fair starts, every place reachable, and the same ground every time. */
 import { describe, expect, it } from 'vitest';
 import { MAPS, getMap, mapForSeed, mapSpawns, START_GAP, mapTerrain, type GameMap } from '../src/maps';
-import { HARD } from '../src/terrain/mask';
+import { HARD, TerrainMask } from '../src/terrain/mask';
 import { findGroundY } from '../src/terrain/collision';
 import { BOSSES } from '../src/data/bosses';
 import { Battle } from '../src/game/battle';
@@ -69,33 +69,31 @@ describe.each(MAPS.map((m) => [m.name, m] as const))('%s', (_n, m) => {
 });
 
 describe('maps in battle', () => {
-  it('lets you destroy everything on the giant object maps', () => {
-    const giant = MAPS.filter((m) => m.ink);
-    expect(giant).toHaveLength(3);
-    for (const m of giant) expect(mapTerrain(m).data.includes(HARD), m.name).toBe(false);
+  it('lets you destroy everything on every map', () => {
+    expect(MAPS).toHaveLength(3);
+    for (const m of MAPS) expect(mapTerrain(m).data.includes(HARD), m.name).toBe(false);
   });
-  const castle = getMap('castle-arena')!, sky = getMap('floating-islands')!;
-  it('keeps metal and old stone when something explodes', () => {
-    const t = mapTerrain(castle), hard = t.data.reduce((n, v) => n + (v === HARD ? 1 : 0), 0);
-    expect(hard).toBeGreaterThan(1000);
-    expect(t.carveCircle(1200, 930, 60)).toBeGreaterThan(0);
-    expect(t.data.reduce((n, v) => n + (v === HARD ? 1 : 0), 0)).toBe(hard);
-    expect(t.isSolid(1200, 960)).toBe(true); expect(t.isSolid(1200, 900)).toBe(false);
+  const cove = getMap('shipwreck-cove')!, drill = getMap('giant-drill-mine')!;
+  it('keeps hard ground (solid.png) when something explodes', () => {
+    const t = new TerrainMask(200, 200);
+    t.data.fill(HARD, 100 * 200, 120 * 200); t.data.fill(1, 120 * 200);
+    expect(t.carveCircle(100, 120, 40)).toBeGreaterThan(0);
+    expect(t.isSolid(100, 110)).toBe(true); expect(t.isSolid(100, 130)).toBe(false);
   });
   it('sets off barrels and mines, once', () => {
-    const b = fight(castle), n = b.hazards.length, h = b.hazards[0], hero = b.hero()!;
+    const b = fight(cove), n = b.hazards.length, h = b.hazards[0], hero = b.hero()!;
     hero.x = h.x + 40; hero.y = h.y; const hp = hero.hp;
     b.explode(undefined, h.x + 10, h.y - 10, { damage: 0, radius: 10, spec: b.weaponSpec(hero)!, isSub: true });
     run(b, 0.5);
     expect(b.hazards).toHaveLength(n - 1); expect(hero.hp).toBeLessThan(hp);
-    const s = fight(sky), mine = s.hazards.find((x) => x.kind === 'mine')!, me = s.hero()!;
+    const s = fight(drill), mine = s.hazards.find((x) => x.kind === 'mine')!, me = s.hero()!;
     me.x = mine.x; me.y = mine.y; const full = me.hp;
     run(s, 1.2);
-    expect(s.hazards).toHaveLength(1); expect(me.hp).toBeLessThan(full);
+    expect(s.hazards).toHaveLength(drill.hazards.barrels.length + drill.hazards.mines.length - 1); expect(me.hp).toBeLessThan(full);
   });
-  it('kills whoever falls off the islands, and nothing splashes', () => {
-    const b = fight(sky), c = b.hero()!;
-    c.x = 1500; c.y = 1000; c.grounded = false; b.sounds.length = 0;
+  it('kills whoever falls into the pit of the Giant Drill Mine, and nothing splashes', () => {
+    const b = fight(drill), c = b.hero()!;
+    c.x = 830; c.y = 1000; c.grounded = false; b.sounds.length = 0;
     run(b, 2);
     expect(c.alive).toBe(false); expect(b.sounds).not.toContain('splash');
   });
@@ -106,7 +104,7 @@ describe('maps in battle', () => {
     }
   });
   it('restores hazards and ground from a co-op state', () => {
-    const a = fight(castle, 5), b = fight(castle, 5);
+    const a = fight(cove, 5), b = fight(cove, 5);
     a.explode(undefined, a.hazards[0].x, a.hazards[0].y - 12, { damage: 10, radius: 40, spec: a.weaponSpec(a.hero()!)!, isSub: true });
     run(a, 0.5);
     b.loadState(a.saveState());

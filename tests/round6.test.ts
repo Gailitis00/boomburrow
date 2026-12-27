@@ -11,8 +11,8 @@ import { getItem, ITEMS } from '../src/data/items';
 import { PHYS } from '../src/physics/constants';
 import { findGroundY } from '../src/terrain/collision';
 
-const startTurn = () => {
-  const b = new Battle({ mode: 'boss', seed: 3, difficulty: 'easy', bossId: 'scientist' }, newProfile());
+const startTurn = (seed = 3) => {
+  const b = new Battle({ mode: 'boss', seed, difficulty: 'easy', bossId: 'scientist' }, newProfile());
   let t = 0;
   while (!b.isPlayerTurn() && t < 30) { b.update(PHYS.DT); t += PHYS.DT; }
   return b;
@@ -61,7 +61,7 @@ describe('round 6 weapons and rules', () => {
     expect(lost).toBeLessThanOrEqual(48);
   });
   it('drill tunnels forward on its own for 5 seconds and can be steered', () => {
-    const b = startTurn();
+    const b = startTurn(0); // a start with solid ground to dig through
     const hero = give(b, 'drill');
     const x0 = hero.x, y0 = hero.y, carves = b.terrainEvents.length;
     expect(b.fire(1)).toBe(true);
@@ -114,7 +114,7 @@ describe('round 8', () => {
     const pg = getItem('poison_grenade')!.weapon!;
     expect(pg.cloud!.turns).toBe(6);
     for (const id of ['poison_grenade', 'toxic_cluster', 'plague_mortar']) expect(getItem(id)!.weapon!.cloud!.damage).toBe(50);
-    const b = new Battle({ mode: 'arena', seed: 8, mapId: 'floating-islands', difficulty: 'easy', bots: 1 }, newProfile());
+    const b = new Battle({ mode: 'arena', seed: 8, mapId: 'giant-drill-mine', difficulty: 'easy', bots: 1 }, newProfile());
     const hero = heroTurn(b);
     b.skipTurn();
     b.clouds.push({ x: hero.x, y: hero.y - 12, r: 80, turns: 6, damage: 50, ownerId: '' });
@@ -165,7 +165,7 @@ describe('round 8', () => {
     expect(m.statPoints).toBe(4);
   });
   it('the rock drill falls when there is no ground under it', () => {
-    const b = new Battle({ mode: 'arena', seed: 11, mapId: 'old-mine', difficulty: 'easy', bots: 1 }, newProfile());
+    const b = new Battle({ mode: 'arena', seed: 11, mapId: 'shipwreck-cove', difficulty: 'easy', bots: 1 }, newProfile());
     const c = heroTurn(b);
     // lift the hero into open sky and start drilling sideways
     c.x = 1300; c.y = 200; c.grounded = false;
@@ -239,7 +239,7 @@ describe('round 10', () => {
 
 describe('round 11', () => {
   it('after throwing a grenade you can still move until it goes off', () => {
-    const b = new Battle({ mode: 'arena', seed: 9, mapId: 'giant-treehouse', difficulty: 'easy', bots: 1 }, newProfile());
+    const b = new Battle({ mode: 'arena', seed: 9, mapId: 'shipwreck-cove', difficulty: 'easy', bots: 1 }, newProfile());
     let t = 0;
     while (!(b.isPlayerTurn() && b.current()!.grounded) && t < 30) { b.update(PHYS.DT); t += PHYS.DT; }
     const c = b.current()!;

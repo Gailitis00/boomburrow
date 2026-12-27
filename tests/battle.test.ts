@@ -35,7 +35,7 @@ import { ITEMS, isWeapon } from '../src/data/items';
 describe('every weapon in the catalog fires and resolves', () => {
   for (const w of ITEMS.filter(isWeapon).filter((x) => x.weapon.kind !== 'grapple')) {
     it(w.id, () => {
-      const b = new Battle({ mode: 'boss', seed: 3, difficulty: 'easy', bossId: 'scientist' }, newProfile());
+      const b = new Battle({ mode: 'boss', seed: 0, difficulty: 'easy', bossId: 'scientist' }, newProfile());
       let t = 0;
       while (!b.isPlayerTurn() && t < 30) { b.update(PHYS.DT); t += PHYS.DT; }
       expect(b.isPlayerTurn()).toBe(true);
@@ -45,8 +45,8 @@ describe('every weapon in the catalog fires and resolves', () => {
       expect(b.selectWeapon(w.id)).toBe(true);
       const boss = b.enemiesOf(hero)[0];
       b.setAim(0.6, boss.x > hero.x ? 1 : -1);
-      // this boss stands under a roof, so what falls from the sky is called onto the roof
-      if (w.weapon.targeted) expect(meteorSpot(b, boss.x, boss.y - boss.look.size).ok).toBe(false);
+      // this boss stands in the open, so what falls from the sky can be called right onto it
+      if (w.weapon.targeted) expect(meteorSpot(b, boss.x, boss.y - boss.look.size).ok).toBe(true);
       expect(b.fire(0.7, { x: boss.x, y: w.weapon.targeted ? 0 : boss.y })).toBe(true);
       expect(hero.ammo[w.id]).toBe(1);
       t = 0;

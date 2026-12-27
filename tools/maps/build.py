@@ -10,8 +10,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).parent))
 import kit
 from kit import P, W, H, SKY_TOP, SKY_H, svg
 ROOT = pathlib.Path(__file__).resolve().parents[2]
-IDS = ['snowy-village', 'frozen-lake', 'pirate-beach', 'market-square', 'castle-arena', 'pirate-ship-battle', 'the-workshop', 'mountain-pass',
-       'ice-caves', 'floating-islands', 'giant-treehouse', 'skull-island', 'old-mine', 'shipwreck-cove', 'yeti-woods', 'giant-drill-mine']
+IDS = ['shipwreck-cove', 'yeti-woods', 'giant-drill-mine']
 
 def raster(jobs):
     """[(svg text, w, h)] -> RGBA arrays, drawn by Chrome."""
