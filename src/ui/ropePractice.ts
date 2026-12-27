@@ -1,8 +1,9 @@
-/** The panels of the practice levels: sliders for the numbers of the grappling hook, the oil barrel and the backflip. */
+/** The panels of the practice levels: sliders for the numbers of the grappling hook, the oil barrel, the meteor shower and the backflip. */
 import { ROPE, ROPE_DEFAULTS, resetRope, type RopeSettings } from '../physics/ropeSettings';
 import { BARREL, BARREL_DEFAULTS, resetBarrel, type BarrelSettings } from '../physics/barrelSettings';
 import { JUMP, JUMP_DEFAULTS, resetJump, type JumpSettings } from '../physics/jumpSettings';
 import { BACKFLIP_SPOTS } from '../terrain/backflipLevel';
+import { METEOR, METEOR_DEFAULTS, resetMeteor, type MeteorSettings } from '../physics/meteorSettings';
 import type { Battle } from '../game/battle';
 import { h, toast } from './dom';
 
@@ -36,6 +37,22 @@ const BARREL_SLIDERS: Slider<keyof BarrelSettings>[] = [
   ['hammerKnock', 'Hammer hit', 200, 900, 20, String],
   ['meleeKnock', 'Wrench hit', 0.3, 1.7, 0.1, (v) => `${Math.round(v * 100)}%`],
   ['friction', 'Ground friction', 0, 1000, 10, String],
+];
+
+const METEOR_SLIDERS: Slider<keyof MeteorSettings>[] = [
+  ['count', 'Meteors', 1, 15, 1, String],
+  ['spread', 'Spread', 60, 800, 20, px],
+  ['damage', 'Damage each', 5, 100, 5, String],
+  ['crater', 'Crater', 10, 120, 2, px],
+  ['radius', 'Blast radius', 20, 120, 2, px],
+  ['delay', 'Between meteors', 0.05, 1.5, 0.05, (v) => `${v} s`],
+  ['warning', 'Warning', 0.4, 4, 0.1, (v) => `${v} s`],
+  ['knockback', 'Knockback', 0, 900, 20, String],
+  ['wind', 'Wind push', 0, 1, 0.05, (v) => `${Math.round(v * 100)}%`],
+  ['burnDamage', 'Burn damage', 0, 40, 1, (v) => `${v} a turn`],
+  ['emberTurns', 'Embers last', 0, 5, 1, (v) => `${v} turns`],
+  ['shakeGrow', 'Shake grows', 0, 10, 0.5, String],
+  ['slowMotion', 'Last hit speed', 0.1, 1, 0.05, (v) => `${Math.round(v * 100)}%`],
 ];
 
 const FLIP_SLIDERS: Slider<keyof JumpSettings>[] = [
@@ -72,6 +89,21 @@ export function barrelPanel(b: Battle, restart: () => void, leave: () => void): 
       h('summary', {}, 'Tune the barrel'),
       ...BARREL_SLIDERS.map((s) => slider(BARREL, s, rows)),
       h('div', { class: 'btn-row' }, btn('Copy changes', () => void copyChanges(BARREL, BARREL_DEFAULTS)), btn('Defaults', () => { resetBarrel(); for (const r of rows) r(); }))),
+    h('label', { class: 'check' }, spar, 'Dummies fight back'),
+    h('div', { class: 'btn-row' }, btn('Restart level', restart), btn('Leave', leave, 'red')));
+}
+
+export function meteorPanel(b: Battle, restart: () => void, leave: () => void): HTMLElement {
+  const rows: (() => void)[] = [], wind = { wind: 0 };
+  const windRow = slider(wind, ['wind', 'Wind', -1, 1, 0.1, (v) => (v ? `${v < 0 ? '←' : '→'} ${Math.abs(v)}` : 'none')], []);
+  windRow.addEventListener('input', () => { b.wind = b.steadyWind = wind.wind; });
+  const spar = h('input', { type: 'checkbox', onchange: (e: Event) => { b.sparring = (e.target as HTMLInputElement).checked; (e.target as HTMLElement).blur(); } });
+  return h('div', { class: 'rope-panel' },
+    windRow,
+    h('details', {},
+      h('summary', {}, 'Tune the meteors'),
+      ...METEOR_SLIDERS.map((s) => slider(METEOR, s, rows)),
+      h('div', { class: 'btn-row' }, btn('Copy changes', () => void copyChanges(METEOR, METEOR_DEFAULTS)), btn('Defaults', () => { resetMeteor(); for (const r of rows) r(); }))),
     h('label', { class: 'check' }, spar, 'Dummies fight back'),
     h('div', { class: 'btn-row' }, btn('Restart level', restart), btn('Leave', leave, 'red')));
 }

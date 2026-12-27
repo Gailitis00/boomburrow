@@ -28,6 +28,8 @@ export class Camera {
   pan(dxScreen: number, dyScreen: number): void {
     this.tx -= dxScreen / this.zoom; this.ty -= dyScreen / this.zoom;
     this.x = this.tx; this.y = this.ty;
+    this.stayInside();
+    this.tx = this.x; this.ty = this.y; // no way to wind up past the edge
     this.manualT = 4;
   }
 
@@ -44,12 +46,16 @@ export class Camera {
     this.zoom = lerp(this.zoom, Math.max(this.minZoom, this.targetZoom * this.auto), k);
     this.x = lerp(this.x, this.tx, k * 0.8);
     this.y = lerp(this.y, this.ty, k * 0.8);
-    // clamp to world (allow some sky above)
+    this.stayInside();
+    this.tx = clamp(this.tx, -200, this.worldW + 200);
+    this.ty = clamp(this.ty, -400, this.worldH + 100);
+  }
+
+  /** the view never leaves the map (some sky above is allowed) */
+  private stayInside(): void {
     const hw = this.viewW / 2 / this.zoom, hh = this.viewH / 2 / this.zoom;
     this.x = clamp(this.x, Math.min(hw, this.worldW / 2), Math.max(this.worldW - hw, this.worldW / 2));
     this.y = clamp(this.y, Math.min(-200 + hh, this.worldH / 2), Math.max(this.worldH - hh + 40, this.worldH / 2));
-    this.tx = clamp(this.tx, -200, this.worldW + 200);
-    this.ty = clamp(this.ty, -400, this.worldH + 100);
   }
 
   screenToWorld(sx: number, sy: number): { x: number; y: number } {

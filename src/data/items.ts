@@ -5,6 +5,7 @@
 import type { Item, StatBlock, WeaponSpec } from './types';
 import { RECIPES } from './recipes';
 import { BARREL } from '../physics/barrelSettings';
+import { METEOR_DEFAULTS } from '../physics/meteorSettings';
 
 const W = (spec: Partial<WeaponSpec> & Pick<WeaponSpec, 'kind'>): WeaponSpec => ({
   damage: 0, radius: 0, speed: 900, windFactor: 0, gravityFactor: 1, knockback: 200,
@@ -111,11 +112,15 @@ export const ITEMS: Item[] = [
     description: 'Crafted. Bigger blast, less wind drift.',
     weapon: W({ kind: 'rocket', damage: 90, radius: 62, speed: 1050, windFactor: 0.6, knockback: 420, uses: 3 }) },
   { id: 'homing_missile', name: 'Homing Missile', category: 'weapon', subCategory: 'long_range', cost: { coins: 520 }, requiredLevel: 4, stats: {}, icon: 'weapon', color: '#ff8a3a',
-    description: 'Locks onto the nearest enemy after a short boost. The further it flies, the harder it hits (up to +60%).',
+    description: 'Double-click a spot and it finds its own way there. The further it flies, the harder it hits (up to +60%).',
     weapon: W({ kind: 'homing', damage: 55, radius: 40, speed: 700, windFactor: 0.3, knockback: 300, uses: 3, rangeBonus: 0.6, rangeByPath: true }) },
   { id: 'airstrike', name: 'Airstrike', category: 'weapon', subCategory: 'long_range', cost: { coins: 650 }, requiredLevel: 5, stats: {}, icon: 'weapon', color: '#7a8aa0',
-    description: 'Click a spot: five bombs drop from the sky.',
+    description: 'Double-click a spot: planes fly over and drop five bombs on it. Can\u2019t reach under a ceiling.',
     weapon: W({ kind: 'airstrike', damage: 34, radius: 32, speed: 0, windFactor: 0.5, knockback: 220, count: 5, targeted: true, uses: 3 }) },
+  { id: 'meteor_shower', name: 'Meteor Shower', category: 'weapon', subCategory: 'long_range', cost: { coins: 49800 }, requiredLevel: 15, stats: {}, icon: 'weapon', color: '#ff7a2a',
+    description: 'Mark an area and choose a side: five burning meteors flatten it, set everyone they hit on fire, and light oil. Wind does not affect them. Can\u2019t reach under a ceiling. Once per battle.',
+    weapon: W({ kind: 'meteors', damage: METEOR_DEFAULTS.damage, radius: METEOR_DEFAULTS.radius, speed: METEOR_DEFAULTS.speed, windFactor: METEOR_DEFAULTS.wind, gravityFactor: 0, knockback: METEOR_DEFAULTS.knockback,
+      count: METEOR_DEFAULTS.count, targeted: true, uses: 1, maxUses: 1, status: { id: 'burning', turns: 1, value: METEOR_DEFAULTS.burnDamage } }) },
 
   // ---------------- Masks ----------------
   { id: 'gas_mask', name: 'Gas Mask', category: 'mask', cost: { coins: 200 }, requiredLevel: 1,
@@ -202,7 +207,7 @@ export const ITEMS: Item[] = [
     passiveEffect: { id: 'freeze_resist', value: 1, text: 'Cannot be frozen' } },
 
   // Workbench-crafted masks (combine two masks)
-  { id: 'plague_visage', name: 'Plague Visage', category: 'mask', cost: {}, requiredLevel: 4, shopHidden: true,
+  { id: 'plague_visage', name: 'Plague Visage', category: 'mask', rarity: 'legendary', cost: {}, requiredLevel: 4, shopHidden: true,
     stats: { hp: 40, armor: 3 }, icon: 'mask_plague', color: '#3c3a34', description: 'Beaked leather mask, filters and herbs sewn in.',
     passiveEffect: { id: 'poison_immune', value: 1, text: 'Immune to poison' } },
   { id: 'warlord_helm', name: 'Warlord Helm', category: 'mask', cost: {}, requiredLevel: 6, shopHidden: true,
@@ -248,6 +253,19 @@ export const ITEMS: Item[] = [
 
 // ---------------- catalog rules applied once at load ----------------
 
+/** An upgraded weapon has as many uses as the weapon it is made from: an unlimited one (Bazooka) stays unlimited (Plasma Launcher). */
+for (let changed = true; changed;) {
+  changed = false;
+  for (const r of RECIPES) {
+    const from = ITEMS.find((i) => i.id === r.inputs[0])?.weapon, to = ITEMS.find((i) => i.id === r.output);
+    if (from?.uses === -1 && to?.weapon && to.weapon.uses !== -1) {
+      to.weapon.uses = -1;
+      to.description = `${to.description.replace(/\s*$/, '')} Never runs out.`;
+      changed = true;
+    }
+  }
+}
+
 /** Every limited weapon can be bought up to this many times; each purchase adds one use per battle. */
 export const MAX_BUY_USES = 4;
 
@@ -259,7 +277,8 @@ export const startUses = (it: Item | undefined): number => (it?.weapon?.uses ===
 
 /** Shop prices were too low: weapons x2.5, masks and artifacts x3 (rounded to 10). */
 const PRICE_MULT: Record<string, number> = { weapon: 2.5, mask: 3, artifact: 3 };
-const NEW_PRICED = new Set(['hammer', 'dynamite', 'drill', 'molotov', 'oil_barrel']);
+const NEW_PRICED = new Set(['hammer', 'dynamite', 'drill', 'molotov', 'oil_barrel',
+  'meteor_shower']); // from the economy calculator: 480 minutes of play (Epic) at 6,225 coins an hour
 for (const it of ITEMS) {
   const m = PRICE_MULT[it.category];
   if (m && it.cost.coins && !NEW_PRICED.has(it.id)) it.cost = { ...it.cost, coins: Math.round((it.cost.coins * m) / 10) * 10 };

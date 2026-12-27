@@ -106,6 +106,12 @@ export class Synth {
       case 'barrel_clang': this.tone(240, 0.3, 'triangle', 0.34, 205); this.tone(655, 0.22, 'triangle', 0.14, 610); this.noise(0.06, 0.45, 2200); break;
       case 'barrel_whoosh': this.sweep(0.5, 0.8, 260, 1500); break;
       case 'barrel_boom': this.sweep(0.3, 0.9, 400, 2600); this.noise(1.1, 1, 520, 0.05); this.tone(75, 0.75, 'sine', 0.8, 26, 0.05); this.noise(0.25, 0.5, 3200, 0.05); [0.28, 0.41, 0.57].forEach((d, i) => this.tone(900 - i * 190, 0.12, 'triangle', 0.08, 700 - i * 170, d)); break;
+      case 'meteor_rumble': this.noise(2.4, 1.1, 150); this.tone(46, 2.2, 'sawtooth', 0.35, 30); this.tone(62, 1.8, 'sine', 0.6, 38, 0.15); [0.3, 0.8, 1.25].forEach((d) => this.noise(0.6, 0.5, 260, d)); break;
+      case 'meteor_whistle': { const f = 420 + Math.random() * 160; this.tone(f, 1.5, 'sine', 0.13, f * 3.6); this.tone(f * 1.01, 1.5, 'triangle', 0.06, f * 3.7); this.noise(1.4, 0.12, 1800, 0.1); break; }
+      case 'meteor_boom': this.noise(1.2, 1.2, 420); this.tone(68, 0.95, 'sine', 0.95, 22); this.noise(0.18, 0.7, 3600); [0.22, 0.36, 0.55, 0.7].forEach((d) => this.noise(0.09, 0.28, 900 + Math.random() * 700, d)); break;
+      case 'fire_crackle': this.noise(2.6, 0.22, 420, 0.5); for (let i = 0; i < 26; i++) this.noise(0.02 + Math.random() * 0.035, 0.2 + Math.random() * 0.35, 2500 + Math.random() * 4000, 0.5 + Math.random() * 2.3); break;
+      case 'radio': this.noise(0.05, 0.35, 5200); [0.04, 0.17].forEach((d) => { this.tone(1480, 0.085, 'square', 0.13, 1470, d); this.tone(1110, 0.085, 'triangle', 0.1, 1105, d); }); this.noise(0.12, 0.25, 4200, 0.27); break;
+      case 'planes': [92, 97, 139].forEach((f) => this.tone(f * 1.25, 2.6, 'sawtooth', 0.13, f * 0.8)); this.sweep(2.6, 0.5, 180, 700); break;
       case 'bounce': this.tone(180, 0.06, 'sine', 0.15); break;
       case 'phase': this.tone(110, 0.8, 'sawtooth', 0.25, 55); break;
       case 'win': [523, 659, 784, 1046].forEach((f, i) => this.tone(f, 0.3, 'triangle', 0.25, undefined, i * 0.12)); break;

@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-120 -246 239 302" stroke-linejoin="round" stroke-linecap="round" data-weapon="meteor_shower" data-tier="epic" data-pivot="0,0" data-angle="0" data-muzzle="70,-50" data-size="0.5" data-thrown="1" data-level="1">
+<title>Meteor Shower</title>
+<defs><radialGradient id="meteor_shower-r0"><stop offset="0" stop-color="#ff8a2a" stop-opacity="0.5"/><stop offset=".45" stop-color="#ff8a2a" stop-opacity="0.23"/><stop offset="1" stop-color="#ff8a2a" stop-opacity="0"/></radialGradient><linearGradient id="meteor_shower-g1" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#ff8a2a"/><stop offset="0.50" stop-color="#f2542a"/><stop offset="1.00" stop-color="#c22a34"/></linearGradient><linearGradient id="meteor_shower-g2" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#8d7490"/><stop offset="0.50" stop-color="#5b4666"/><stop offset="1.00" stop-color="#3a2c4c"/></linearGradient><clipPath id="meteor_shower-c3"><path d="M-82 -10L-60 -56L-20 -62L8 -84L58 -62L66 -24L86 4L68 48L28 60L4 82L-46 66L-60 28Z"/></clipPath></defs>
+<g id="meteor_shower-flame" data-part="flame" data-pivot="0,-50">
+<circle cx="0" cy="-100" r="150" fill="url(#meteor_shower-r0)"/>
+<path d="M-98 -44C-112 -92 -96 -128 -112 -166C-90 -158 -76 -146 -68 -130C-60 -168 -30 -196 -20 -238C10 -212 18 -184 20 -156C34 -166 42 -182 42 -200C74 -172 70 -140 74 -120C88 -126 98 -136 104 -150C118 -104 108 -84 98 -40C90 20 44 48 0 48C-46 48 -88 16 -98 -44Z" fill="url(#meteor_shower-g1)"/>
+<path d="M-98 -44C-112 -92 -96 -128 -112 -166C-90 -158 -76 -146 -68 -130C-60 -168 -30 -196 -20 -238C10 -212 18 -184 20 -156C34 -166 42 -182 42 -200C74 -172 70 -140 74 -120C88 -126 98 -136 104 -150C118 -104 108 -84 98 -40C90 20 44 48 0 48C-46 48 -88 16 -98 -44Z" fill="none" stroke="#2a1a2e" stroke-width="9.3"/>
+<path d="M-84 -44C-92 -80 -84 -100 -84 -120C-70 -110 -60 -100 -56 -92C-46 -130 -22 -150 -12 -186C6 -160 8 -136 8 -112C24 -118 34 -132 38 -144C54 -122 54 -104 56 -84C68 -88 78 -96 84 -104C92 -80 88 -60 84 -40C78 10 40 36 0 36C-40 36 -76 8 -84 -44Z" fill="#ffc23a"/>
+</g>
+<g transform="translate(0 -44)">
+<path d="M-82 -10L-60 -56L-20 -62L8 -84L58 -62L66 -24L86 4L68 48L28 60L4 82L-46 66L-60 28Z" fill="url(#meteor_shower-g2)"/>
+<g clip-path="url(#meteor_shower-c3)"><path d="M-90 20L-50 34L-18 22L20 36L46 6L58 -60L100 -60L100 100L-90 100Z" fill="#2f2342"/><path d="M-68 -12L-51 -45L-17 -50L10 -70L40 -57" fill="none" stroke="#d9c2d6" stroke-width="9" opacity=".9"/></g>
+<path d="M-82 -10L-60 -56L-20 -62L8 -84L58 -62L66 -24L86 4L68 48L28 60L4 82L-46 66L-60 28Z" fill="none" stroke="#2a1a2e" stroke-width="9.3"/>
+<path d="M-46 -22C-42 -36 -22 -38 -16 -26C-14 -14 -36 -6 -46 -22Z" fill="#2f2342"/><path d="M-42 -18C-34 -10 -20 -12 -16 -22" fill="none" stroke="#a88fae" stroke-width="5"/>
+<path d="M76 4L48 -10L28 8L2 2L-14 26L-52 28M28 8L38 32L26 50M2 2L4 -26L24 -42L20 -72M-14 26L-24 46L-14 68" fill="none" stroke="#ff5a1e" stroke-width="15"/>
+<path d="M76 4L48 -10L28 8L2 2L-14 26L-52 28M28 8L38 32L26 50M2 2L4 -26L24 -42L20 -72M-14 26L-24 46L-14 68" fill="none" stroke="#ffae2e" stroke-width="8.5"/>
+<path d="M76 4L48 -10L28 8L2 2L-14 26L-52 28M28 8L38 32L26 50M2 2L4 -26L24 -42L20 -72M-14 26L-24 46L-14 68" fill="none" stroke="#fff3b0" stroke-width="3.5"/>
+<path d="M-82 -10L-60 -56L-20 -62L8 -84L58 -62L66 -24L86 4L68 48L28 60L4 82L-46 66L-60 28Z" fill="none"/>
+<path d="M-82 -10L-60 -56L-20 -62L8 -84L58 -62L66 -24L86 4L68 48L28 60L4 82L-46 66L-60 28Z" fill="none" stroke="#2a1a2e" stroke-width="9.3"/>
+</g>
+</svg>

@@ -54,6 +54,7 @@ export type WeaponKind =
   | 'rocket' // wind-affected, explodes on impact
   | 'homing'
   | 'airstrike' // targeted: drops bombs on a clicked x
+  | 'meteors' // targeted: Meteor Shower (game/meteorShower.ts), numbers in physics/meteorSettings.ts
   | 'jetpack' // utility: flight fuel this turn
   | 'heal'
   | 'shield'
@@ -104,7 +105,7 @@ export interface WeaponSpec {
   piercing?: boolean;
   /** power fixed (bullets, melee) instead of charged */
   fixedPower?: boolean;
-  /** needs a click target (airstrike) */
+  /** something falls from the sky on a spot the player clicks (game/targeting.ts) */
   targeted?: boolean;
   /** molotov: burning patches left on the ground */
   fire?: { patches: number; spread: number; dps: number; secs: number };
@@ -142,6 +143,8 @@ export interface Item {
   /** main colour used by icons and in-world drawing */
   color: string;
   weapon?: WeaponSpec;
+  /** a special item with a dark red tile */
+  rarity?: 'legendary';
   /** not sold in the shop (crafted, found or boss reward only) */
   shopHidden?: boolean;
   /** boss trophy masks: hours the reward lasts */
@@ -411,7 +414,7 @@ export interface Profile {
   loadout: { mask: string | null; artifact: string | null; quickBar: string[] };
   /** node id -> times beaten */
   progress: Record<string, number>;
-  settings: { sound: boolean; debug: boolean; keys: Record<string, string>; /** admin: every boss open, whatever your level */ allBosses?: boolean };
+  settings: { sound: boolean; debug: boolean; keys: Record<string, string>; /** admin: every boss open, whatever your level */ allBosses?: boolean; /** weapons whose first-time hint has been read */ hints?: string[] };
   stats: ProfileStats;
   /** arena tokens: battle tokens (1 per fight, refill 1 per 15 min, max 10), boss tokens (1 a day) */
   tokens: { battle: number; boss: number; battleAt: number; day: string; /** co-op boss wins left today */ coop: number };

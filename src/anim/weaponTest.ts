@@ -8,13 +8,14 @@ import { createHero } from '../game/factory';
 import { newProfile } from '../rpg/profile';
 import { drawCharacter } from '../render/critters';
 import { drawShotArt, hasHeldArt, preloadHeldWeapons } from '../render/heldWeapons';
-import { WeaponFx, drawBubble, drawFlying, drawPellet, insideBarrel, type Flying } from '../render/weaponFx';
+import { WeaponFx, drawBubble, drawFlying, drawPellet, drawPlanes, insideBarrel, type Flying } from '../render/weaponFx';
+import { PLANE_Y } from '../game/airRaid';
 import { BattleAnimator } from './battleAnim';
 
 const INK = '#2a1a2e', AIMS = [60, 30, 0, -30];
 const GROUPS: [string, string[]][] = [
   ['Special', ['grenade', 'grapple', 'bunker', 'dynamite', 'oil_barrel', 'drill', 'cluster_mortar', 'freeze_orb', 'shock_orb', 'jetpack', 'bubble_shield', 'medkit', 'poison_grenade', 'toxic_cluster', 'plague_mortar', 'frost_mortar', 'storm_orb']],
-  ['Long range', ['bazooka', 'hunting_rifle', 'sniper', 'molotov', 'homing_missile', 'airstrike', 'plasma_bazooka', 'railgun']],
+  ['Long range', ['bazooka', 'hunting_rifle', 'sniper', 'molotov', 'homing_missile', 'airstrike', 'plasma_bazooka', 'railgun', 'meteor_shower']],
   ['Close range', ['wrench', 'heavy_wrench', 'shotgun', 'sawed_off', 'dragon_shotgun', 'hammer']],
 ];
 const kindOf = (id: string) => getItem(id)!.weapon!.kind;
@@ -81,13 +82,17 @@ function useWeapon(s: Stage): void {
   s.used = 0;
   if (isSelf(s.id)) { if (spec.kind !== 'jetpack' && spec.kind !== 'drill') s.events.push({ kind: spec.kind === 'barrel' ? 'throw' : 'use', charId: c.id, weaponId: s.id }); return; }
   if (spec.kind === 'grapple') return;
-  const thrown = isLobbed(s.id) || ['homing', 'airstrike', 'dynamite'].includes(spec.kind);
+  const thrown = isLobbed(s.id) || ['homing', 'airstrike', 'meteors', 'dynamite'].includes(spec.kind);
   s.events.push({ kind: thrown ? 'throw' : 'shot', charId: c.id, weaponId: s.id });
   const add = (o: Partial<Shot>) => { const p = { id: shotCount++, weaponId: s.id, x: Math.cos(a) * (size + 8), y: -size - Math.sin(a) * (size + 8), vx: 0, vy: 0, age: 0, travelled: 0, pull: 0, end: s.foe ? s.foe.x - size * 0.8 : 600, ...o }; s.shots.push({ ...p, ox: p.x, oy: p.y }); };
   if (spec.kind === 'airstrike') {
     const x = s.foe?.x ?? 70;
-    s.events.push({ kind: 'flyover', x });
     for (let i = 0; i < 5; i++) add({ x: x + (i - 2) * 30, y: -60 - i * 45, vy: 260, pull: 500, end: 1e4 });
+    return;
+  }
+  if (spec.kind === 'meteors') { // three are enough to fill the picture
+    const x = s.foe?.x ?? 70;
+    for (const [i, dx] of [0, -45, 40].entries()) add({ x: x + dx - 130 - i * 80, y: -300 - i * 180, vx: 190, vy: 430, end: 1e4 });
     return;
   }
   if (spec.kind === 'dynamite') { add({ x: s.foe ? s.foe.x - 26 : 22, y: -3, end: 1e4 }); return; } // in a match it lands at your own feet
@@ -142,7 +147,7 @@ function step(dt: number): void {
 }
 
 function draw(s: Stage): void {
-  const g = s.canvas.getContext('2d')!, z = s.id === 'airstrike' && s.foe ? Math.min(1.15, Number(zoom.value)) : Number(zoom.value), ground = s.h * 0.72, x = s.foe ? Math.max(38 * z, s.w / 2 - (s.foe.x / 2) * z) : s.w * 0.4;
+  const g = s.canvas.getContext('2d')!, z = (s.id === 'airstrike' || s.id === 'meteor_shower') && s.foe ? Math.min(1.15, Number(zoom.value)) : Number(zoom.value), ground = s.h * 0.72, x = s.foe ? Math.max(38 * z, s.w / 2 - (s.foe.x / 2) * z) : s.w * 0.4;
   g.fillStyle = '#9bdcf5'; g.fillRect(0, 0, s.w, s.h);
   g.fillStyle = '#c4ecf9'; g.beginPath(); g.ellipse(s.w * 0.5, s.h, s.w * 0.8, s.h * 0.62, 0, 0, Math.PI * 2); g.fill();
   g.fillStyle = '#7cc142'; g.fillRect(0, ground, s.w, s.h); g.fillStyle = '#4f9a48'; g.fillRect(0, ground + 14 * z, s.w, s.h);
@@ -155,7 +160,9 @@ function draw(s: Stage): void {
   drawRope(g, s);
   if (kindOf(s.id) === 'shield' && s.used < 1.6) { g.save(); g.translate(0, -s.hero.look.size); drawBubble(g, s.hero.look.size * 1.7, time); g.restore(); }
   s.fx.drawTrails(g);
-  for (const p of s.shots) if (!insideBarrel(s.id, s.hero.look.size, p.travelled) ) { if (kindOf(s.id) !== 'pellets') { drawFlying(g, p); continue; } g.save(); g.translate(p.x, p.y); g.rotate(Math.atan2(p.vy, p.vx)); drawPellet(g, s.id, getItem(s.id)!.weapon!.count! > 7); g.restore(); }
+  if (s.id === 'airstrike' && s.used < 2.2) drawPlanes(g, (s.foe?.x ?? 70) - 80 + 260 * s.used + 420 * Math.max(0, s.used - 0.5) ** 2, PLANE_Y, 1, Math.max(0, s.used - 0.7), time);
+  // bombs start higher up here: they show once they are under the planes
+  for (const p of s.shots) if (!(s.id === 'airstrike' && p.y < PLANE_Y) && !insideBarrel(s.id, s.hero.look.size, p.travelled) ) { if (kindOf(s.id) !== 'pellets') { drawFlying(g, p); continue; } g.save(); g.translate(p.x, p.y); g.rotate(Math.atan2(p.vy, p.vx)); drawPellet(g, s.id, getItem(s.id)!.weapon!.count! > 7); g.restore(); }
   s.fx.drawImpacts(g);
   g.restore();
 }

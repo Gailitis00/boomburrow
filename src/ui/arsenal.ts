@@ -16,7 +16,7 @@ const LAYOUT: { sub: Sub; cols: number; order: string[] }[] = [
     sub: 'special', cols: 4, order: ['grapple', 'grenade', 'bunker', 'drill', 'freeze_orb', 'dynamite', 'cluster_mortar', 'shock_orb',
       'jetpack', 'bubble_shield', 'poison_grenade', 'toxic_cluster', 'frost_mortar', 'storm_orb', 'plague_mortar', 'medkit'],
   },
-  { sub: 'long_range', cols: 2, order: ['bazooka', 'hunting_rifle', 'molotov', 'sniper', 'railgun', 'plasma_bazooka', 'homing_missile', 'airstrike'] },
+  { sub: 'long_range', cols: 2, order: ['bazooka', 'hunting_rifle', 'molotov', 'sniper', 'railgun', 'plasma_bazooka', 'homing_missile', 'airstrike', 'meteor_shower'] },
 ];
 
 export function arsenalWeapons(sub: Sub): Item[] {

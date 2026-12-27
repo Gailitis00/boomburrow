@@ -133,3 +133,7 @@
 /* upright phones: the blacksmith stands under the panel and the room covers the whole window */
 .wbs.tall .wbs-room { left: var(--left); top: var(--top); width: var(--w); height: var(--h); object-fit: cover; }
 .wbs.tall .wbs-smith { left: 380px; top: 720px; }
+/* legendary items: a dark red tile, also while locked; the selected one gets a green ring */
+.wbs-card.legendary, .wbs-card.legendary.sel.locked { background: linear-gradient(#ea6a5c, #8a1a2b 88%); box-shadow: inset 0 -7px 0 #5e0f22, inset 4px 4px 0 #ff9a88; }
+.wbs-card.legendary.sel, .wbs-card.legendary.sel.locked { box-shadow: inset 0 -7px 0 #5e0f22, inset 4px 4px 0 #ff9a88, 0 0 0 5px var(--green); }
+.wbs-card.legendary.locked > .wbs-ic { filter: none; opacity: 1; }
