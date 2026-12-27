@@ -59,8 +59,8 @@ export function openArsenal(host: HTMLElement, o: ArsenalOpts): { close: () => v
         'aria-label': `${it.name}, ${describe(it, ammo)}`, tabindex: -1,
       }, h('img', { src: iconURL(it, 96), alt: '', draggable: 'false' }), h('span', { class: 'ars-n' }, usesText(ammo))) as HTMLButtonElement;
       const cell: Cell = { it, el, col: colBase + (i % lay.cols), row: Math.floor(i / lay.cols), usable };
-      // the info window follows the mouse; a tap on a phone just picks the weapon
-      el.addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse') { focus(cell, false); showTip(e, tip(cell)); } });
+      // the info window follows the mouse (not while the closed panel fades out); a tap on a phone just picks the weapon
+      el.addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse' && !closed) { focus(cell, false); showTip(e, tip(cell)); } });
       el.addEventListener('pointerleave', hideTip);
       el.addEventListener('click', () => pick(cell));
       cells.push(cell);
