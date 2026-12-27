@@ -546,16 +546,6 @@ export function drawMask(g: CanvasRenderingContext2D, maskId: string, s: number,
       for (const ex of [0.05, 0.5]) { const lg = g.createRadialGradient(ex * s - s * 0.05, by - s * 0.38, 1, ex * s, by - s * 0.3, s * 0.2); lg.addColorStop(0, '#e8f0d8'); lg.addColorStop(1, '#3a5040'); g.fillStyle = lg; g.strokeStyle = '#2a2a20'; g.lineWidth = s * 0.07; g.beginPath(); g.arc(ex * s, by - s * 0.3, s * 0.18, 0, Math.PI * 2); g.fill(); g.stroke(); }
       break;
     }
-    case 'mask_plague': {
-      g.fillStyle = metal(-s, by - s, s, by + s * 0.3, '#3c3a34');
-      g.beginPath(); g.ellipse(0, by - s * 0.45, s * 1.02, s * 0.62, 0, Math.PI * 0.95, Math.PI * 0.05); g.lineTo(s * 0.7, by + s * 0.1); g.lineTo(-s * 0.9, by + s * 0.05); g.closePath(); g.fill(); g.stroke(); noShadow();
-      const bk = g.createLinearGradient(s * 0.3, by - s * 0.2, s * 1.6, by + s * 0.3); bk.addColorStop(0, '#6a5a44'); bk.addColorStop(1, '#2a2218');
-      g.fillStyle = bk; g.beginPath(); g.moveTo(s * 0.3, by - s * 0.2); g.quadraticCurveTo(s * 1.3, by - s * 0.05, s * 1.7, by + s * 0.45); g.quadraticCurveTo(s * 1.1, by + s * 0.3, s * 0.35, by + s * 0.25); g.closePath(); g.fill(); g.stroke();
-      g.strokeStyle = 'rgba(0,0,0,0.4)'; g.lineWidth = 1; for (let i = 0; i < 4; i++) { g.beginPath(); g.moveTo(s * (0.5 + i * 0.25), by - s * 0.13 + i * s * 0.06); g.lineTo(s * (0.5 + i * 0.25), by + s * 0.26 + i * s * 0.03); g.stroke(); }
-      for (const ex of [0.02, 0.48]) { const lg = g.createRadialGradient(ex * s - 2, by - s * 0.38, 1, ex * s, by - s * 0.32, s * 0.2); lg.addColorStop(0, '#fff2c0'); lg.addColorStop(1, '#8a4a10'); g.fillStyle = lg; g.strokeStyle = '#8a7a50'; g.lineWidth = s * 0.08; g.beginPath(); g.arc(ex * s, by - s * 0.32, s * 0.19, 0, Math.PI * 2); g.fill(); g.stroke(); }
-      g.fillStyle = '#c8b080'; for (const x of [-0.7, -0.4]) { g.beginPath(); g.arc(x * s, by - s * 0.5, s * 0.06, 0, Math.PI * 2); g.fill(); }
-      break;
-    }
     case 'mask_medic': {
       g.fillStyle = metal(0, by - s * 1.2, 0, by - s * 0.6, '#f2f0ea');
       g.beginPath(); g.ellipse(0, by - s * 0.78, s * 0.9, s * 0.42, 0, Math.PI, 0); g.lineTo(s * 0.98, by - s * 0.66); g.quadraticCurveTo(0, by - s * 0.56, -s * 0.98, by - s * 0.66); g.closePath(); g.fill(); g.stroke(); noShadow();
