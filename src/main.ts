@@ -12,8 +12,10 @@ import './wardrobe.css';
 import './races.css';
 import './shop.css';
 import './arena.css';
+import './chestCave.css';
 import './results.css';
 import './turnPhone.css';
+import { CHESTS } from './data/chestSettings';
 import { loadProfile, purgeExpired, saveProfile } from './rpg/profile';
 import { freshTokens, spendBattleToken } from './rpg/tokens';
 import { showLevelUp } from './ui/levelUp';
@@ -40,7 +42,7 @@ let hubDirty = true;
 preloadSvgCritters();
 // hidden economy logger and its dev panel (Ctrl+Shift+E); turned off with ECON_ENABLED in stats/econ.ts
 econInit();
-installEconPanel();
+installEconPanel((id) => { profile.keys[id]++; saveProfile(profile); toast(`+1 ${CHESTS.chests[id].name} key`, 'ok'); window.dispatchEvent(new Event('chest-keys')); });
 preloadHeldWeapons();
 
 function resize() {
@@ -65,12 +67,12 @@ const MAP_TEST = import.meta.env.MODE === 'maps-test' || new URLSearchParams(loc
 
 function showHub() {
   if (MAP_TEST) { ui.className = 'hub'; showMapTest(ui, (mapId) => { profile.tokens = freshTokens(Date.now()); startBattle({ mode: 'arena', difficulty: 'easy', seed: (Math.random() * 1e9) | 0, bots: 1, mapId }); }); return; }
-  if (purgeExpired(profile)) { saveProfile(profile); toast('A boss trophy mask has expired.', 'info'); }
+  if (purgeExpired(profile)) { saveProfile(profile); toast('A mask or artifact you had for a limited time has expired.', 'info'); }
   clear(ui);
   hubDirty = true;
   ui.className = 'hub';
-  renderHub(ui, ctx);
-  if (profile.pendingLevelUp) showLevelUp(ctx);
+  const ready = renderHub(ui, ctx);
+  if (profile.pendingLevelUp) showLevelUp(ctx, ready); else ready();
 }
 
 function startBattle(setup: BattleSetup, net?: CoopLink) {

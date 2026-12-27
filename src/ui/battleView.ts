@@ -9,6 +9,7 @@ import { h, clear, modal, toast } from './dom';
 import { damageText, statBlockEl } from './widgets';
 import { iconURL } from '../render/icons';
 import { synth } from '../audio/synth';
+import { takeSpecials } from '../rpg/chests';
 import { settleBattle, type Payout } from '../rpg/rewards';
 import { matchResult } from '../rpg/matchResult';
 import { saveProfile } from '../rpg/profile';
@@ -157,6 +158,13 @@ export class BattleView {
     this.card.style.top = `${Math.min(window.innerHeight - 260, Math.max(10, e.clientY - 40))}px`;
     this.ui.append(this.card);
     setTimeout(() => document.addEventListener('mousedown', this.outside, true));
+  }
+
+  private specialsTaken: Record<string, number> = {};
+  /** Single-use weapons are gone the moment they are fired, even if the page is closed mid-fight. */
+  private takeFired(): void {
+    if (this.battle.setup.practice) return;
+    if (takeSpecials(this.profile, this.battle.weaponUses[this.battle.localHeroId] ?? {}, this.specialsTaken)) saveProfile(this.profile);
   }
 
   private disposed = false;
@@ -508,6 +516,7 @@ export class BattleView {
     const b = this.battle;
     for (const s of b.sounds) synth.play(s);
     b.sounds.length = 0;
+    this.takeFired();
     if (b.phase === 'over' && !this.settled) {
       this.settled = true;
       setTimeout(() => this.results(), 1200);
@@ -628,6 +637,7 @@ export class BattleView {
 
   private results(): void {
     if (this.disposed) return;
+    this.takeFired();
     const before = beforeSettle(this.profile);
     const payout = settleBattle(this.profile, this.battle);
     logMatch(this.profile, this.battle, payout, before);

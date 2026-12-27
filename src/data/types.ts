@@ -1,5 +1,6 @@
 // Core data models shared by every system (catalog, combat, AI, RPG, UI).
 
+import type { ChestId } from './chestSettings';
 export type ItemCategory = 'weapon' | 'mask' | 'artifact' | 'material';
 export type WeaponSubCategory = 'close_range' | 'special' | 'long_range';
 
@@ -427,6 +428,12 @@ export interface Profile {
   bossDay?: { day: string; won: string[] };
   /** anti-farming: short losses in a row, and losses that paid coins today */
   lossGuard?: { shortRun: number; day: string; paid: number };
+  /** unopened chest keys by chest */
+  keys: Record<ChestId, number>;
+  /** single-use weapons won from chests: weapon id -> how many are left */
+  specials: Record<string, number>;
+  /** the Chest Island's unlock animation has been shown */
+  chestIslandSeen?: boolean;
   /** level-up not yet shown on the main menu */
   pendingLevelUp?: { from: number; to: number; statPoints: number; hp: number; coins: number; gems: number };
 }

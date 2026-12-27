@@ -83,8 +83,9 @@ export const usesText = (it: Item, p?: Profile): string => {
 /** One mask slot + one held artifact; weapons go on the quick bar. */
 export function equip(p: Profile, id: string): Result {
   const it = getItem(id);
-  if (!it || !owns(p, id)) return fail('You do not own that.');
-  if (p.level < it.requiredLevel) return fail(`Requires level ${it.requiredLevel}.`);
+  const single = !!it && isWeapon(it) && (p.specials[id] ?? 0) > 0; // won from a chest: no level needed
+  if (!it || (!owns(p, id) && !single)) return fail('You do not own that.');
+  if (!single && p.level < it.requiredLevel) return fail(`Requires level ${it.requiredLevel}.`);
   if (it.category === 'mask') { p.loadout.mask = id; return ok(`Wearing ${it.name}.`); }
   if (it.category === 'artifact') { p.loadout.artifact = id; return ok(`Holding ${it.name}.`); }
   if (isWeapon(it)) {
@@ -234,7 +235,15 @@ export function discardCrafted(p: Profile, itemId: string): Result {
 
 /** Boss trophy: the boss's mask for `hours` (re-beating refreshes the timer). */
 export function grantTimedMask(p: Profile, maskId: string, hours = 24, now = Date.now()): void {
-  p.inventory[maskId] = { itemId: maskId, expiresAt: now + hours * 3600_000 };
+  // time collected from chests can already reach further
+  p.inventory[maskId] = { itemId: maskId, expiresAt: Math.max(now + hours * 3600_000, p.inventory[maskId]?.expiresAt ?? 0) };
+}
+
+/** A mask or artifact for `hours`. With `add`, time still left on it is kept and `hours` go on top. One owned for good stays that way. */
+export function grantTimed(p: Profile, id: string, hours: number, now = Date.now(), add = false): void {
+  const had = p.inventory[id];
+  if (had && had.expiresAt === undefined) return;
+  p.inventory[id] = { itemId: id, expiresAt: (add ? Math.max(now, had?.expiresAt ?? 0) : now) + hours * 3600_000 };
 }
 
 // ---------------- Races ----------------

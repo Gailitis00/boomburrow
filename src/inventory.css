@@ -31,3 +31,6 @@
 .inv-slot:active { transform: translateY(3px); }
 .inv-slot.empty { background: #7d4742; box-shadow: inset 5px 5px 0 #5a3036; color: #c98f66; }
 .inv-slot.empty svg { display: block; width: 36px; height: 36px; margin: 0 auto; }
+
+/* single-use copies from chests */
+.inv-single { position: absolute; right: 4px; bottom: 6px; padding: 0 7px 1px; border: 4px solid var(--ink); border-radius: 13px; background: #ffd23a; font-weight: 400; font-size: 17px; line-height: 20px; color: #4c2c33; }

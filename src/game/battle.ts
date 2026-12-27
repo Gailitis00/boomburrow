@@ -79,7 +79,7 @@ export interface Bolt { x0: number; y0: number; x1: number; y1: number; t: numbe
 export type TerrainEvent = { type: 'carve' | 'add'; x: number; y: number; r: number; inner?: number; half?: 'top' | 'bottom' };
 export type SoundEvent = 'boom' | 'small_boom' | 'shoot' | 'gun' | 'swing' | 'hurt' | 'jump' | 'splash' | 'heal' | 'shield' | 'zap' | 'freeze' | 'turn' | 'win' | 'lose' | 'bounce' | 'click' | 'phase' | 'anvil' | 'rope_fire' | 'rope_thunk' | 'rope_creak' | 'rope_whoosh'
   | 'barrel_place' | 'barrel_ping' | 'barrel_clang' | 'barrel_whoosh' | 'barrel_boom' | 'tick'
-  | 'meteor_rumble' | 'meteor_whistle' | 'meteor_boom' | 'fire_crackle' | 'radio' | 'planes';
+  | 'meteor_rumble' | 'meteor_whistle' | 'meteor_boom' | 'fire_crackle' | 'radio' | 'planes' | 'key_turn' | 'chest_open' | 'fanfare';
 
 /** What the renderer needs to show a weapon being used. Pictures only: nothing in the fight reads it. */
 export type WeaponEvent = { kind: 'swing' | 'shot' | 'throw' | 'use'; charId: string; weaponId: string }

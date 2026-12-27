@@ -15,6 +15,8 @@ import { drawHeldArt, isLevel } from '../render/heldWeapons';
 import { SVG_R } from '../render/svgCritters';
 import { iconURL } from '../render/icons';
 import { preloadResultSounds, resultSound } from '../audio/resultSounds';
+import { CHESTS } from '../data/chestSettings';
+import { keyUrl } from '../render/chestKey';
 import { synth } from '../audio/synth';
 import { h } from './dom';
 import { uiPic } from './workbenchParts';
@@ -204,6 +206,7 @@ export function showResults(o: ResultsOptions): ResultsView {
     for (const [id, n] of Object.entries(r.materials)) loot.push(itemTile(id, `+${n}`));
     if (r.exclusive) loot.push(itemTile(r.exclusive, 'NEW!', 140));
     if (r.mask) loot.push(itemTile(r.mask.id, `${r.mask.hours}h`, 140));
+    if (r.key) loot.push(tile('key', img('', keyUrl(r.key)), 'KEY!', CHESTS.chests[r.key].name + ' chest key', 140));
     placeTiles(); placeMoney();
     t = countUp(t, starAt.filter((_s, i) => r.stars[i].earned));
     placeParts(loot.length ? 219 : 278, t - 0.1);

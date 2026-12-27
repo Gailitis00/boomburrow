@@ -112,6 +112,9 @@ export class Synth {
       case 'fire_crackle': this.noise(2.6, 0.22, 420, 0.5); for (let i = 0; i < 26; i++) this.noise(0.02 + Math.random() * 0.035, 0.2 + Math.random() * 0.35, 2500 + Math.random() * 4000, 0.5 + Math.random() * 2.3); break;
       case 'radio': this.noise(0.05, 0.35, 5200); [0.04, 0.17].forEach((d) => { this.tone(1480, 0.085, 'square', 0.13, 1470, d); this.tone(1110, 0.085, 'triangle', 0.1, 1105, d); }); this.noise(0.12, 0.25, 4200, 0.27); break;
       case 'planes': [92, 97, 139].forEach((f) => this.tone(f * 1.25, 2.6, 'sawtooth', 0.13, f * 0.8)); this.sweep(2.6, 0.5, 180, 700); break;
+      case 'key_turn': this.noise(0.04, 0.5, 5200); this.tone(820, 0.06, 'square', 0.1, 700); this.noise(0.05, 0.7, 3200, 0.16); this.tone(420, 0.12, 'triangle', 0.35, 240, 0.16); break;
+      case 'chest_open': this.noise(0.5, 0.7, 900); this.tone(110, 0.4, 'sine', 0.6, 50); [659, 880, 1109, 1319, 1760].forEach((f, i) => this.tone(f, 0.5, 'triangle', 0.16, undefined, 0.08 + i * 0.05)); this.sweep(0.6, 0.35, 900, 5200); break;
+      case 'fanfare': ([[523, 0, 0.16], [523, 0.16, 0.16], [523, 0.32, 0.16], [698, 0.48, 0.5], [622, 0.9, 0.2], [784, 1.1, 1.1]] as const).forEach(([f, d, l]) => { this.tone(f, l + 0.12, 'sawtooth', 0.13, undefined, d); this.tone(f * 1.25, l + 0.12, 'triangle', 0.2, undefined, d); this.tone(f * 1.5, l + 0.12, 'triangle', 0.14, undefined, d); }); break;
       case 'bounce': this.tone(180, 0.06, 'sine', 0.15); break;
       case 'phase': this.tone(110, 0.8, 'sawtooth', 0.25, 55); break;
       case 'win': [523, 659, 784, 1046].forEach((f, i) => this.tone(f, 0.3, 'triangle', 0.25, undefined, i * 0.12)); break;

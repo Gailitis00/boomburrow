@@ -15,6 +15,7 @@ import { damageText, hideTip } from './widgets';
 import { benchIcon } from './workbenchParts';
 import { synth } from '../audio/synth';
 import roomUrl from '../assets/inventory/room.svg?url';
+import { specialCount } from '../rpg/chests';
 import cabinetUrl from '../assets/inventory/cabinet.svg?url';
 
 /** Shelf layout: the cells match the cabinet drawing. CARD_W = width of the details card. */
@@ -80,14 +81,17 @@ export function openInventory(ctx: AppCtx, onClose: (to?: HomeTab) => void): voi
 
   // ---- drawing ----
   const picture = (it: Item) => h('img', { src: benchIcon(it), alt: '', draggable: 'false', style: `--feet:${FEET[it.id] ?? 0.92}` });
-  const uses = (it: Item) => usesText(it, ctx.profile);
+  const uses = (it: Item) => {
+    const single = specialCount(ctx.profile, it.id), extra = `${single} single-use from chests`;
+    return !owns(ctx.profile, it.id) ? extra : usesText(it, ctx.profile) + (single ? ` + ${extra}` : '');
+  };
 
   const weapon = (it: Item, i: number): HTMLElement =>
     h('button', {
       class: `inv-weapon ${it.id === selected ? 'sel' : ''}`, 'data-item': it.id, 'aria-label': `${it.name}, ${uses(it)}`,
       style: `left:${(i % COLS) * CELL_W}px;top:${Math.floor(i / COLS) * CELL_H}px`,
       onclick: () => select(it.id === selected ? null : it.id),
-    }, picture(it));
+    }, picture(it), specialCount(ctx.profile, it.id) ? h('b', { class: 'inv-single', title: 'Single-use, from chests' }, `+${specialCount(ctx.profile, it.id)}`) : '');
 
   const slot = (it: Item | undefined): HTMLElement => {
     if (it) return h('button', { class: `inv-slot ${it.id === selected ? 'sel' : ''}`, 'data-item': it.id, 'aria-label': `Remove ${it.name}`, title: `Remove ${it.name}`, onclick: () => change(it.id, false) }, picture(it));
@@ -116,7 +120,7 @@ export function openInventory(ctx: AppCtx, onClose: (to?: HomeTab) => void): voi
     const p = ctx.profile;
     level.textContent = String(p.level);
     shortestFit(coins, p.coins, 78); shortestFit(gems, p.gems, 54);
-    const weapons = ITEMS.filter((it) => isWeapon(it) && owns(p, it.id)).sort((a, b) => priceValue(a) - priceValue(b));
+    const weapons = ITEMS.filter((it) => isWeapon(it) && (owns(p, it.id) || specialCount(p, it.id) > 0)).sort((a, b) => priceValue(a) - priceValue(b));
     const at = weapons.findIndex((it) => it.id === selected);
     shelves.replaceChildren(...weapons.map(weapon), at >= 0 ? card(weapons[at], at) : '');
     const equipped = p.loadout.quickBar.map((id) => weapons.find((it) => it.id === id)).filter((it) => !!it);

@@ -33,6 +33,8 @@ export function createHero(p: Profile): Character {
   c.artifact = p.loadout.artifact && owns(p, p.loadout.artifact) ? p.loadout.artifact : undefined;
   // per-battle uses: what the player bought (1..4 per limited weapon), unlimited stays unlimited
   for (const id of Object.keys(p.inventory)) { const it = getItem(id); if (isWeapon(it) && owns(p, id)) c.ammo[id] = weaponUses(p, id); }
+  // single-use weapons from chests come on top; BattleView takes the fired ones off the profile
+  for (const [id, n] of Object.entries(p.specials ?? {})) if (c.ammo[id] !== -1) c.ammo[id] = (c.ammo[id] ?? 0) + n;
   c.quickBar = p.loadout.quickBar.filter((id) => c.ammo[id] !== undefined);
   c.weaponId = c.quickBar[0] ?? 'bazooka';
   return c;
