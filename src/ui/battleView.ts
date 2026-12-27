@@ -3,6 +3,7 @@ import { Battle, type BattleSetup } from '../game/battle';
 import { BattleRenderer } from '../render/renderer';
 import { Input } from '../core/input';
 import { getItem, ITEMS, isWeapon } from '../data/items';
+import { craftedClass } from '../data/recipes';
 import type { Profile } from '../data/types';
 import { h, clear, modal, toast } from './dom';
 import { damageText, statBlockEl } from './widgets';
@@ -148,7 +149,7 @@ export class BattleView {
         h('span', {}, 'Crit'), h('b', {}, pct(st.critChance)),
         h('span', {}, 'Mobility'), h('b', {}, pct(st.mobility)),
         ...(c.plating ? [h('span', {}, 'Plating'), h('b', {}, String(Math.round(c.plating)))] : [])),
-      ...gear.map((it) => h('div', { class: 'cc-item' }, h('img', { src: iconURL(it, 64), alt: '' }), h('div', {}, h('b', {}, it.name), statBlockEl(it.stats), it.passiveEffect ? h('small', {}, it.passiveEffect.text) : ''))),
+      ...gear.map((it) => h('div', { class: `cc-item ${craftedClass(it)}` }, h('img', { src: iconURL(it, 64), alt: '' }), h('div', {}, h('b', {}, it.name), statBlockEl(it.stats), it.passiveEffect ? h('small', {}, it.passiveEffect.text) : ''))),
       ...c.passives.filter((pv) => !gear.some((it) => it.passiveEffect?.id === pv.id)).map((pv) => h('div', { class: 'cc-passive' }, '★ ', pv.text ?? pv.id)),
       c.statuses.length ? h('div', { class: 'cc-status' }, ...c.statuses.map((s) => h('span', {}, `${STATUS[s.id] ?? s.id} (${s.turns})`))) : '',
     );

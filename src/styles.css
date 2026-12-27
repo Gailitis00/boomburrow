@@ -344,7 +344,7 @@ details.admin summary { cursor: pointer; font-family: var(--serif); letter-spaci
 .cc-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; border-bottom: 2px solid #c9a66e; padding-bottom: 4px; margin-bottom: 6px; }
 .cc-head b { font: 900 16px var(--serif); color: #7a3a12; } .char-card.foe .cc-head b { color: #a8281c; } .cc-head span { font-weight: 800; }
 .cc-grid { display: grid; grid-template-columns: 1fr auto 1fr auto; gap: 2px 8px; margin-bottom: 6px; } .cc-grid span { color: #7d5c3c; font-weight: 700; } .cc-grid b { text-align: right; }
-.cc-item { display: flex; gap: 8px; align-items: center; padding: 5px 0; border-top: 1px dashed #c9a66e; } .cc-item img { width: 40px; height: 40px; flex: none; }
+.cc-item { display: flex; gap: 8px; align-items: center; padding: 5px 0; border-top: 1px dashed #c9a66e; } .cc-item img { width: 40px; height: 40px; flex: none; } .cc-item.crafted img { filter: drop-shadow(0 0 3px #ff3b30); }
 .cc-item b { display: block; color: #5a2a10; } .cc-item small { display: block; color: #4a2a10; }
 .cc-item .chip { color: #2a5a1a; background: rgba(90,160,60,.18); border-color: rgba(60,120,40,.5); }
 .cc-passive { padding: 3px 0; border-top: 1px dashed #c9a66e; font-weight: 600; }

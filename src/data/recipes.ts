@@ -1,4 +1,4 @@
-import type { Recipe } from './types';
+import type { Item, Recipe } from './types';
 
 /**
  * Workbench recipes. Every upgrade path is a single line, so each item appears in exactly one path.
@@ -26,3 +26,6 @@ export const RECIPES: Recipe[] = [
 ];
 
 export const recipeFor = (outputId: string): Recipe | undefined => RECIPES.find((r) => r.output === outputId);
+
+/** Crafted masks and artifacts get a red glow around their picture: the class that turns it on (`.crafted` in the screens' CSS). */
+export const craftedClass = (it: Item): string => ((it.category === 'mask' || it.category === 'artifact') && recipeFor(it.id) ? 'crafted' : '');
