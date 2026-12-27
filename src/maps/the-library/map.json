@@ -54,6 +54,5 @@
   },
   "ink": "#2a1a2e",
   "inkFloor": { "x0": 1700, "x1": 1826, "y": 1000 },
-  "lampLight": { "x": 1832, "y": 640, "tilt": 16, "floor": 1000 },
-  "preview": true
+  "lampLight": { "x": 1832, "y": 640, "tilt": 16, "floor": 1000 }
 }

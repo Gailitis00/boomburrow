@@ -3,7 +3,6 @@ the edge of a bookshelf stands on the right behind a gap."""
 from big import *
 m = Big('the-library', 'The Library', 2, 'library', 'Shhh. Explosions only.', ink='#2a1a2e')
 m.water, m.wind = None, (0, .2)
-m.preview = True      # only on the map test page until it is approved
 PAGE, PAGE_D, PAGE_L, PAGE_DD = '#f4e6c4', '#d9c09c', '#fff8e2', '#b79a80'
 RED = ('#8a3b50', '#642b44', '#b2606a'); GREEN = ('#4a7358', '#335347', '#74a076'); PLUM = ('#6c5080', '#4d3a63', '#957aa6'); TAN = ('#b07a4c', '#825440', '#d6a870'); OLIVE = ('#8c8848', '#66623c', '#b9b56e')
 GOLD, GOLD_D, GOLD_L = '#e0b04a', '#ab7a36', '#f8dc8c'
