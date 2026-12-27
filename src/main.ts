@@ -1,5 +1,7 @@
 /** App entry: owns the profile, switches between hub and battle, runs the fixed-step loop. */
 import { preloadSvgCritters } from './render/svgCritters';
+import { econInit } from './stats/econ';
+import { installEconPanel } from './ui/econPanel';
 import { preloadHeldWeapons } from './render/heldWeapons';
 import './styles.css';
 import './workbench.css';
@@ -35,6 +37,9 @@ let battle: BattleView | null = null;
 let battleIsCoop = false;
 let hubDirty = true;
 preloadSvgCritters();
+// hidden economy logger and its dev panel (Ctrl+Shift+E); turned off with ECON_ENABLED in stats/econ.ts
+econInit();
+installEconPanel();
 preloadHeldWeapons();
 
 function resize() {

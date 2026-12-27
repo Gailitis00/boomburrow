@@ -5,6 +5,7 @@
  */
 import type { Cost, Item, Profile } from '../data/types';
 import { getItem, isWeapon, maxUses, startUses } from '../data/items';
+import * as econ from '../stats/econ';
 import { RECIPES } from '../data/recipes';
 import { getRace } from '../data/races';
 import { ACHIEVEMENTS, TIER_NAMES } from '../data/achievements';
@@ -62,6 +63,7 @@ export function buy(p: Profile, id: string, pay: Pay = 'coins'): Result {
   if (!canPay(p, price, pay)) return fail(`Not enough ${pay}.`);
   if (pay === 'coins') p.coins -= price;
   else p.gems -= gemPrice(price);
+  econ.purchase({ item: it.name, category: isWeapon(it) ? `weapon (${it.subCategory?.replace('_', ' ')})` : it.category, coins: pay === 'coins' ? price : 0, rubies: pay === 'gems' ? gemPrice(price) : 0, level: p.level });
   if (owns(p, id) && isWeapon(it)) {
     p.inventory[id].uses = weaponUses(p, id) + 1;
     return ok(`${it.name}: now ${usesText(it, p)} per battle.`);
@@ -202,6 +204,9 @@ export function craft(p: Profile, recipeId: string, pay: Pay = 'coins'): Result 
   }
   p.loadout.quickBar = p.loadout.quickBar.filter((id, i, a) => a.indexOf(id) === i);
   p.stats.crafted++;
+  let depth = 0;
+  for (let q = RECIPES.find((x) => x.output === out.id); q && depth < 20; q = RECIPES.find((x) => x.output === q!.inputs[0])) depth++;
+  econ.upgrade({ kind: 'workbench', item: out.name, level: depth, success: true, coins: pay === 'coins' ? r.coins : 0, rubies: pay === 'gems' ? gemPrice(r.coins) : 0, materials: {} });
   if (isWeapon(out) && !p.loadout.quickBar.includes(out.id) && p.loadout.quickBar.length < QUICKBAR_MAX) p.loadout.quickBar.push(out.id);
   return ok(merge ? `Forged ${out.name}! Both originals were melted down.` : `Upgraded to ${out.name}!`);
 }
@@ -286,6 +291,7 @@ export function claimAchievement(p: Profile, id: string): Result & { levelsGaine
   if (!v.ready) return fail(`Progress ${v.value}/${v.goal}.`);
   const r = a.rewards[v.tier!];
   p.coins += r.coins; p.gems += r.gems;
+  econ.income({ source: 'achievement', coins: r.coins, xp: r.xp, rubies: r.gems });
   const levelsGained = gainXp(p, r.xp);
   const lv = { levelsGained };
   p.achievements[id] = v.claimed + 1;

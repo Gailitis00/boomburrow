@@ -1,4 +1,5 @@
 import type { CharacterStats, Profile, StatBlock } from '../data/types';
+import * as econ from '../stats/econ';
 import { getRace } from '../data/races';
 import { getItem, maxUses, startUses } from '../data/items';
 import { forgedStats } from './forge';
@@ -23,6 +24,8 @@ export function gainXp(p: Profile, xp: number): number {
   for (let l = from + 1; l <= lv.level; l++) { const b = levelBonus(l); coins += b.coins; gems += b.gems; }
   const pts = lv.levelsGained * STAT_POINTS_PER_LEVEL;
   p.statPoints += pts; p.coins += coins; p.gems += gems;
+  for (let l = from + 1; l <= lv.level; l++) econ.levelUp(l);
+  econ.income({ source: 'level up bonus', coins, xp: 0, rubies: gems });
   const prev = p.pendingLevelUp;
   p.pendingLevelUp = {
     from: prev?.from ?? from, to: lv.level,

@@ -26,6 +26,8 @@ import { resetBarrel } from '../physics/barrelSettings';
 import { barrelSpot } from '../game/oilBarrels';
 import { openArsenal } from './arsenal';
 import { BattleHud, hudIcon } from './battleHud';
+import { matchStart } from '../stats/econ';
+import { beforeSettle, logMatch } from '../stats/econHooks';
 
 /** What the control code reads: the keyboard, or the friend's controls arriving over the network. */
 interface ControlInput {
@@ -100,6 +102,7 @@ export class BattleView {
     this.dock = h('div', { class: 'dock' });
     this.ui.append(this.dock, this.sideControls());
     this.hud = new BattleHud(this.ui, this.battle);
+    if (!setup.practice) matchStart();
     if (setup.practice === 'barrels') this.ui.append(barrelPanel(this.battle, () => this.onExit(null, true), () => this.onExit(null, false)));
     else if (setup.practice === 'backflip') this.ui.append(backflipPanel(this.battle, () => this.onExit(null, true), () => this.onExit(null, false)));
     else if (setup.practice) this.ui.append(ropePanel(() => this.onExit(null, true), () => this.onExit(null, false)));
@@ -587,7 +590,9 @@ export class BattleView {
 
   private results(): void {
     if (this.disposed) return;
+    const before = beforeSettle(this.profile);
     const payout = settleBattle(this.profile, this.battle);
+    logMatch(this.profile, this.battle, payout, before);
     const p = this.profile, hero = this.battle.localHero(), setup = this.battle.setup;
     // the rewards are the player's from here on, even if the page is closed on this screen
     saveProfile(p);

@@ -1,0 +1,27 @@
+/* Developer economy panel: the same see-through dark style as the battle HUD. */
+.econ {
+  position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 1000;
+  width: min(940px, 96vw); max-height: 90vh; display: flex; flex-direction: column;
+  background: rgba(42, 26, 46, .86); border: 1.5px solid rgba(130, 100, 138, .55); border-radius: 12px;
+  backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); box-shadow: 0 10px 40px rgba(10, 4, 12, .5);
+  color: #fff; font-family: var(--sans, system-ui, sans-serif); font-size: 12.5px; pointer-events: auto;
+}
+.econ-head { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-bottom: 1px solid rgba(255, 255, 255, .1); }
+.econ-head b { font-size: 14px; letter-spacing: .04em; }
+.econ-dev { font-size: 11px; color: rgba(255, 255, 255, .45); }
+.econ-paused { display: none; font-size: 11px; font-weight: 700; color: #ffb35a; }
+.econ.paused .econ-paused { display: inline; }
+.econ-x { margin-left: auto; width: 26px; height: 26px; border-radius: 50%; border: 1px solid rgba(130, 100, 138, .55); background: rgba(84, 62, 90, .6); color: #fff; font-size: 16px; line-height: 1; padding: 0; cursor: pointer; }
+.econ-body { overflow: auto; padding: 4px 14px 10px; }
+.econ-body h4 { margin: 12px 0 5px; font-family: inherit; font-size: 10.5px; letter-spacing: .12em; text-transform: uppercase; color: rgba(255, 255, 255, .5); font-weight: 700; }
+.econ-t { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.econ-t th, .econ-t td { padding: 4px 8px; text-align: right; white-space: nowrap; border-bottom: 1px solid rgba(255, 255, 255, .07); }
+.econ-t th:first-child, .econ-t td:first-child { text-align: left; }
+.econ-t th { font-weight: 600; color: rgba(255, 255, 255, .6); font-size: 11px; }
+.econ-t tbody tr:hover { background: rgba(255, 255, 255, .05); }
+.econ-t .econ-none { text-align: center !important; color: rgba(255, 255, 255, .35); }
+.econ-note { margin: 12px 0 2px; color: rgba(255, 255, 255, .5); font-size: 11px; }
+.econ-foot { display: flex; gap: 8px; padding: 10px 14px; border-top: 1px solid rgba(255, 255, 255, .1); }
+.econ-btn { padding: 7px 14px; border-radius: 8px; border: 1px solid rgba(130, 100, 138, .55); background: rgba(84, 62, 90, .7); color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
+.econ-btn:hover { background: rgba(112, 86, 118, .85); }
+.econ-btn.danger { margin-left: auto; color: #ffb0a8; }

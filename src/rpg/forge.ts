@@ -6,6 +6,7 @@
  * Bonus slots open at +3, +6 and +9; each gets a random bonus that you can reroll for coins and gems.
  */
 import type { PassiveEffect, Profile, StatBlock } from '../data/types';
+import * as econ from '../stats/econ';
 import { getItem } from '../data/items';
 import { owns } from './progression';
 
@@ -87,6 +88,7 @@ export function forgeUpgrade(p: Profile, id: string, rnd = Math.random): ForgeRe
   p.coins -= cost.coins;
   for (const [m, n] of Object.entries(cost.materials)) p.materials[m] -= n;
   const success = rnd() < upgradeChance(tier + 1, o.forgeFails ?? 0);
+  econ.upgrade({ kind: 'forge', item: getItem(id)?.name ?? id, level: success ? tier + 1 : tier, success, coins: cost.coins, rubies: 0, materials: { ...cost.materials } });
   if (!success) { o.forgeFails = (o.forgeFails ?? 0) + 1; return { ok: true, success: false, tier }; }
   o.tier = tier + 1;
   o.forgeFails = 0;
