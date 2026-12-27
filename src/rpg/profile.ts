@@ -139,7 +139,7 @@ export function sanitize(s: AnyObj, now = Date.now()): Profile {
     settings: { sound: s.settings?.sound !== false, debug: !!s.settings?.debug, keys: sanitizeKeys(s.settings?.keys), ...(s.settings?.allBosses ? { allBosses: true } : {}), ...(Array.isArray(s.settings?.hints) ? { hints: s.settings.hints.filter((id: unknown) => typeof id === 'string') } : {}) },
     stats: Object.fromEntries(Object.keys(d.stats).map((k) => [k, Math.max(0, num(s.stats?.[k], 0))])) as unknown as Profile['stats'],
     tokens: s.tokens && typeof s.tokens === 'object'
-      ? { battle: Math.max(0, Math.min(99, Math.floor(num(s.tokens.battle, 10)))), boss: Math.max(0, Math.min(9, Math.floor(num(s.tokens.boss, 1)))), battleAt: num(s.tokens.battleAt, Date.now()), day: typeof s.tokens.day === 'string' ? s.tokens.day : '', coop: Math.max(0, Math.min(9, Math.floor(num(s.tokens.coop, 1)))) }
+      ? { battle: Math.max(0, Math.min(99, Math.floor(num(s.tokens.battle, 10)))), battleAt: num(s.tokens.battleAt, Date.now()), day: typeof s.tokens.day === 'string' ? s.tokens.day : '', coop: Math.max(0, Math.min(9, Math.floor(num(s.tokens.coop, 1)))) }
       : d.tokens,
     streak: { wins: Math.max(0, Math.floor(num(s.streak?.wins, 0))) },
     bossDay: { day: typeof s.bossDay?.day === 'string' ? s.bossDay.day : '', won: Array.isArray(s.bossDay?.won) ? s.bossDay.won.filter((id: unknown) => typeof id === 'string') : [] },

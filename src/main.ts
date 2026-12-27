@@ -74,7 +74,7 @@ function showHub() {
 }
 
 function startBattle(setup: BattleSetup, net?: CoopLink) {
-  // every fight costs a battle token; bosses also need today's boss token (co-op: today's co-op token)
+  // every fight costs a battle token; co-op bosses also need today's co-op token
   const blocked = setup.practice ? null : spendBattleToken(profile, setup.coop ? 'coop' : setup.mode);
   if (blocked) { toast(blocked, 'bad'); net?.session.close(); if (battle) { battle.dispose(); battle = null; } showHub(); return; }
   clear(ui);

@@ -5,7 +5,7 @@ import { arenaReward, BOSS_NODES, BOSSES } from '../data/bosses';
 import { REWARDS } from '../data/rewardSettings';
 import { gainXp } from './progression';
 import { grantTimedMask } from './shop';
-import { dayKey, useBossToken, useCoopToken } from './tokens';
+import { dayKey, useCoopToken } from './tokens';
 import { COOP_TROPHY_HOURS, coopNode } from '../data/coop';
 
 export interface Payout {
@@ -150,7 +150,6 @@ export function settleBattle(p: Profile, b: Battle, now = Date.now()): Payout {
   } else if (win && b.setup.mode === 'boss' && b.setup.bossId) {
     const def = BOSSES[b.setup.bossId];
     if (def) { grantTimedMask(p, def.maskId, 24, now); out.mask = def.maskId; }
-    useBossToken(p, now); // one boss win a day
   }
   out.levelsGained = gainXp(p, out.xp);
   if (win) p.stats.wins++; else p.stats.losses++;

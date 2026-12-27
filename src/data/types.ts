@@ -419,8 +419,8 @@ export interface Profile {
   progress: Record<string, number>;
   settings: { sound: boolean; debug: boolean; keys: Record<string, string>; /** admin: every boss open, whatever your level */ allBosses?: boolean; /** weapons whose first-time hint has been read */ hints?: string[] };
   stats: ProfileStats;
-  /** arena tokens: battle tokens (1 per fight, refill 1 per 15 min, max 10), boss tokens (1 a day) */
-  tokens: { battle: number; boss: number; battleAt: number; day: string; /** co-op boss wins left today */ coop: number };
+  /** arena tokens: battle tokens (1 per fight, refill 1 per 15 min, max 10) */
+  tokens: { battle: number; battleAt: number; day: string; /** co-op boss wins left today */ coop: number };
   /** bot matches won in a row */
   streak: { wins: number };
   /** bosses beaten on that local day ("2026-12-21"), by node id: beating one again the same day pays less */

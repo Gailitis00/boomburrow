@@ -45,5 +45,5 @@ export function fightButton(ctx: AppCtx, mode: 'arena' | 'boss', go: () => void)
   const why = fightBlock(ctx.profile, mode);
   return h('div', { class: 'ar-fight' },
     h('button', { class: 'ar-btn red', disabled: !!why, onclick: () => { if (!fightBlock(ctx.profile, mode)) go(); } }, 'FIGHT'),
-    why ? whyNote(why, mode) : h('div', { class: 'ar-cost' }, mode === 'boss' ? 'Costs 1 battle token. A win uses your boss token for today.' : 'Costs 1 battle token.'));
+    why ? whyNote(why, mode) : h('div', { class: 'ar-cost' }, 'Costs 1 battle token.'));
 }
