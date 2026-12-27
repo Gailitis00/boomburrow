@@ -3,7 +3,6 @@ can lies on a mound next to him, and flower pots, a sunflower, a fence and a rak
 from big import *
 m = Big('garden-shed', 'Garden Shed', 1, 'garden', 'Mind the gnome. He minds you.', ink='#2a1a2e')
 m.water, m.wind = 1112, (.05, .5)
-m.preview = True      # only on the map test page until it is approved
 SOIL, SOIL_D, SOIL_L = '#9a6a4a', '#7a4f42', '#b98658'
 GRASS, GRASS_D, GRASS_L = '#86b84e', '#5c9148', '#b9dc72'
 CLAY, CLAY_D, CLAY_L = '#d98352', '#aa5a48', '#f3ab76'
