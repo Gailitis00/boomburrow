@@ -202,7 +202,7 @@ export const ITEMS: Item[] = [
     passiveEffect: { id: 'freeze_resist', value: 1, text: 'Cannot be frozen' } },
 
   // Workbench-crafted masks (combine two masks)
-  { id: 'plague_visage', name: 'Plague Visage', category: 'mask', cost: {}, requiredLevel: 4, shopHidden: true,
+  { id: 'plague_visage', name: 'Plague Visage', category: 'mask', rarity: 'legendary', cost: {}, requiredLevel: 4, shopHidden: true,
     stats: { hp: 40, armor: 3 }, icon: 'mask_plague', color: '#3c3a34', description: 'Beaked leather mask, filters and herbs sewn in.',
     passiveEffect: { id: 'poison_immune', value: 1, text: 'Immune to poison' } },
   { id: 'warlord_helm', name: 'Warlord Helm', category: 'mask', cost: {}, requiredLevel: 6, shopHidden: true,

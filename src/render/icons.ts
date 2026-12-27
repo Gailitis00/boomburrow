@@ -328,10 +328,16 @@ export function drawIcon(g: G, kind: IconKind, color: string, S: number): void {
 const WEAPONS = import.meta.glob<string>(['../assets/weapons/*.svg', '!../assets/weapons/*.{match,shot,empty}.svg'], { eager: true, query: '?url', import: 'default' });
 export const weaponIcon = (id: string): string | undefined => WEAPONS[`../assets/weapons/${id}.svg`];
 
+/** Masks with a picture of their own, stand included (src/assets/mask-icons/<item id>.svg). */
+const MASK_PICTURES = import.meta.glob<string>('../assets/mask-icons/*.svg', { eager: true, query: '?url', import: 'default' });
+export const maskPicture = (id: string): string | undefined => MASK_PICTURES[`../assets/mask-icons/${id}.svg`];
+
 const cache = new Map<string, string>();
 export function iconURL(it: Pick<Item, 'icon' | 'color'> & { id?: string }, size = 64): string {
   const weapon = it.icon === 'weapon' && it.id ? weaponIcon(it.id) : undefined;
   if (weapon) return weapon;
+  const mask = it.id ? maskPicture(it.id) : undefined;
+  if (mask) return mask;
   const key = `${it.icon}|${it.color}|${size}`;
   const hit = cache.get(key);
   if (hit) return hit;

@@ -65,13 +65,15 @@ export interface Pose {
   red: number;
   /** sweat drop: 0 to 1 through its fall, or -1 for none */
   sweat: number;
+  /** seconds, for the parts of a mask that move by themselves (glowing eyes, embers) */
+  time: number;
 }
 
 const part = (): Part => ({ x: 0, y: 0, r: 0 });
 export const restPose = (): Pose => ({
   x: 0, y: 0, spin: 0, sx: 1, sy: 1, lift: 0, lean: 0, tail: 0,
   handFront: part(), handBack: part(), footNear: part(), footFar: part(), weapon: 0,
-  face: 'normal', red: 0, sweat: -1,
+  face: 'normal', red: 0, sweat: -1, time: 0,
 });
 const add = (p: Part, x: number, y: number, r: number) => { p.x += x; p.y += y; p.r += r; };
 /** Squash or stretch on top of what is there, getting wider as it gets shorter. */
@@ -335,6 +337,7 @@ export function poseOf(c: AnimatedCharacter): Pose {
   p.face = c.lowMix > 0.5 ? (blinking ? 'tiredBlink' : 'tired') : blinking ? 'blink' : 'normal';
   if (c.action) inAirAction(p, c.action, c.lowMix);
   if (c.hit) damage(p, c.hit.t, c.hit.push * c.facing);
+  p.time = c.time;
   return p;
 }
 
