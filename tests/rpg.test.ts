@@ -4,6 +4,7 @@ import { buy, buyState, craft, craftState, equip, compareEquip, gemPrice, grantT
 import { createHero } from '../src/game/factory';
 import { applyXp, computeStats, owns } from '../src/rpg/progression';
 import { ITEMS, getItem, isWeapon, priceValue } from '../src/data/items';
+import { craftedClass } from '../src/data/recipes';
 import { BOSSES, BOSS_NODES } from '../src/data/bosses';
 import * as shop from '../src/rpg/shop';
 
@@ -54,8 +55,11 @@ describe('shop rules', () => {
     expect(buyState(p, getItem('drill')!)).toBe('owned');
     expect('sell' in shop).toBe(false);
   });
-  it('has no rarity except the legendary Plague Visage, materials and boss masks are not for sale', () => {
-    for (const it of ITEMS) expect(it.rarity).toBe(it.id === 'plague_visage' ? 'legendary' : undefined);
+  it('marks the crafted masks and artifacts, not the crafted weapons', () => {
+    expect(ITEMS.filter(craftedClass).map((it) => it.id).sort()).toEqual(['blood_idol', 'plague_visage', 'titan_core', 'warlord_helm']);
+  });
+  it('has no rarity, materials and boss masks are not for sale', () => {
+    for (const it of ITEMS) expect('rarity' in it).toBe(false);
     const p = newProfile(); p.coins = 1e6; p.gems = 1e4; p.level = 20;
     expect(buy(p, 'scrap').ok).toBe(false);
     expect(buy(p, 'mask_nyx').ok).toBe(false);

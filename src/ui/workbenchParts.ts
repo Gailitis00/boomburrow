@@ -2,6 +2,7 @@
 import { h } from './dom';
 import { iconURL } from '../render/icons';
 import type { Item, Profile } from '../data/types';
+import { craftedClass } from '../data/recipes';
 import { canPay, gemPrice, type Pay } from '../rpg/shop';
 import { damageEl, hideTip, showTip, statBlockEl } from './widgets';
 
@@ -17,7 +18,7 @@ export interface CardOpts { selected?: boolean; locked?: boolean; onclick?: () =
 /** Square item card: cream when owned, green when selected, grey with a padlock when locked. */
 export function benchCard(it: Item, o: CardOpts = {}): HTMLElement {
   const el = h(o.onclick ? 'button' : 'div', {
-    class: `wbs-card ${it.rarity ?? ''} ${o.selected ? 'sel' : ''} ${o.locked ? 'locked' : ''}`, 'data-item': it.id,
+    class: `wbs-card ${craftedClass(it)} ${o.selected ? 'sel' : ''} ${o.locked ? 'locked' : ''}`, 'data-item': it.id,
     'aria-label': `${o.label ?? it.name}${o.locked ? ' (locked)' : ''}`, onclick: o.onclick as unknown as EventListener,
   }, h('img', { class: 'wbs-ic', src: benchIcon(it), alt: '', draggable: 'false' }),
   o.locked ? uiPic('ui-lock', 'wbs-lock') : '', o.badge ? h('b', { class: 'wbs-badge' }, o.badge) : '') as HTMLElement;

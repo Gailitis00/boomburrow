@@ -133,5 +133,5 @@
 /* upright phones: the blacksmith stands under the panel and the room covers the whole window */
 .wbs.tall .wbs-room { left: var(--left); top: var(--top); width: var(--w); height: var(--h); object-fit: cover; }
 .wbs.tall .wbs-smith { left: 380px; top: 720px; }
-/* legendary items: a red glow around the item itself, on the same tile as the others */
-.wbs-card.legendary:not(.locked) > .wbs-ic { filter: drop-shadow(0 0 5px #ff3b30c0); }
+/* crafted masks and artifacts: a red glow around the item itself, on the same tile as the others */
+.wbs-card.crafted:not(.locked) > .wbs-ic { filter: drop-shadow(0 0 5px #ff3b30c0); }

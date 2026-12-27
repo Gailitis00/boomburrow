@@ -4,6 +4,7 @@
  * XP and stats. Everything in HTML comes from the profile. Tap an item to put it on, tap it again to take it off.
  */
 import { ITEMS, priceValue } from '../data/items';
+import { craftedClass } from '../data/recipes';
 import { getRace } from '../data/races';
 import type { Item, Profile } from '../data/types';
 import { achievementsReady, allocatePoint, equip, respec, unequip } from '../rpg/shop';
@@ -98,7 +99,7 @@ export function openWardrobe(ctx: AppCtx, onClose: (to?: HomeTab) => void): void
     const p = ctx.profile, on = p.loadout[side] === it.id, at = spot(side, i);
     const until = p.inventory[it.id]?.expiresAt, tier = tierOf(p, it.id);
     const el = h('button', {
-      class: `wr-item ${side} ${it.rarity ?? ''} ${on ? 'on' : ''}`, 'data-item': it.id, 'aria-pressed': String(on), 'aria-label': forgedName(p, it.id),
+      class: `wr-item ${side} ${craftedClass(it)} ${on ? 'on' : ''}`, 'data-item': it.id, 'aria-pressed': String(on), 'aria-label': forgedName(p, it.id),
       style: `left:${at.x}px;top:${at.y}px;--s:${at.s}`, onclick: act(() => (on ? unequip(p, it.id) : equip(p, it.id))),
     },
     h('span', { class: 'wr-pic' }, ...(side === 'mask' ? [art('', mannequinUrl), art('', maskURL(it, 280))] : [art('', iconURL(it, 280))])),

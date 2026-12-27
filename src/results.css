@@ -60,4 +60,4 @@
 
 /* why a loss paid little or nothing */
 .rs-note { position: absolute; display: flex; align-items: center; justify-content: center; text-align: center; opacity: 0; font-weight: 800; font-size: 17px; color: #8a2f1c; }
-.rs-tile.legendary > img { filter: drop-shadow(0 0 3px #ff3b30); }
+.rs-tile.crafted > img { filter: drop-shadow(0 0 3px #ff3b30); }
