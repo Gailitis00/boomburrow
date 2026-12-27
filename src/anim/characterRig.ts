@@ -6,7 +6,7 @@ import type { CharacterLook } from '../data/types';
 import { getItem } from '../data/items';
 import { drawMask, shade } from '../render/critters';
 import { drawIcon } from '../render/icons';
-import { MARGIN, SVG_R, artReady, composeCharacter, drawSheet, gearDocument, hasSvgGear, hasSvgMask, sizeSheet } from '../render/svgCritters';
+import { SVG_R, artReady, composeCharacter, gearDocument, hasSvgGear, hasSvgMask } from '../render/svgCritters';
 import { FOOT, PIVOT, poseBones, poseOf } from './characterAnim';
 import type { AnimatedCharacter, Bone, Effect, Face, Pose } from './characterAnim';
 import { faceMarkup, keepsOwnBrows } from './faces';
@@ -33,15 +33,15 @@ function canvas(w: number, h: number): [HTMLCanvasElement, CanvasRenderingContex
   return [c, c.getContext('2d')!];
 }
 
-/** Turn a drawing on the 256 x 256 grid (and its margin) into a picture without its empty edges. Null if nothing is drawn. */
+/** Turn a 256 x 256 drawing into a picture without its empty edges. Null if nothing is drawn. */
 function crop(draw: (g: CanvasRenderingContext2D) => void): Picture | null {
-  const S = 128 + MARGIN, [, small] = canvas(S, S);
-  small.scale(0.5, 0.5); small.translate(MARGIN, MARGIN); draw(small);
+  const S = 128, [, small] = canvas(S, S);
+  small.scale(S / 256, S / 256); draw(small);
   const px = small.getImageData(0, 0, S, S).data;
   let x0 = S, y0 = S, x1 = -1, y1 = -1;
   for (let i = 3, n = 0; i < px.length; i += 4, n++) if (px[i]) { const x = n % S, y = (n / S) | 0; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
   if (x1 < 0) return null;
-  const x = x0 * 2 - 2 - MARGIN, y = y0 * 2 - 2 - MARGIN, w = (x1 - x0 + 1) * 2 + 4, h = (y1 - y0 + 1) * 2 + 4;
+  const x = x0 * 2 - 2, y = y0 * 2 - 2, w = (x1 - x0 + 1) * 2 + 4, h = (y1 - y0 + 1) * 2 + 4;
   const [c, g] = canvas(w * RES, h * RES);
   g.scale(RES, RES); g.translate(-x, -y); draw(g);
   const sizes = [c];
@@ -66,7 +66,7 @@ function buildRig(look: CharacterLook, faces: Face[]): Rig | null {
   const doc = composeCharacter(look);
   if (!doc) return null;
   const root = doc.documentElement;
-  sizeSheet(root, RES);
+  root.setAttribute('width', String(256 * RES)); root.setAttribute('height', String(256 * RES));
   const rig: Rig = { layers: [], ready: false };
   let waiting = 1;
   const done = () => { if (--waiting === 0) rig.ready = true; };
@@ -74,7 +74,7 @@ function buildRig(look: CharacterLook, faces: Face[]): Rig | null {
   const svgLayer = (bone: Bone, svg: Element, when?: Layer['when']) => {
     const layer: Layer = { bone, when }; rig.layers.push(layer); waiting++;
     const img = new Image();
-    img.onload = () => { layer.pic = crop((g) => drawSheet(g, img)) ?? undefined; done(); };
+    img.onload = () => { layer.pic = crop((g) => g.drawImage(img, 0, 0, 256, 256)) ?? undefined; done(); };
     img.onerror = done;
     img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(svg));
   };
@@ -146,7 +146,7 @@ function buildRig(look: CharacterLook, faces: Face[]): Rig | null {
   groups('handFront', ['hand_front']);
   if (item && isShield(item.id)) {
     const gear = gearDocument(item.id).documentElement;
-    sizeSheet(gear, RES);
+    gear.setAttribute('width', String(256 * RES)); gear.setAttribute('height', String(256 * RES));
     svgLayer('weapon', gear);
   }
   done();

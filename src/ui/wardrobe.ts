@@ -10,7 +10,7 @@ import { achievementsReady, allocatePoint, equip, respec, unequip } from '../rpg
 import { computeStats, owns, STAT_POINT_VALUES, xpToNext } from '../rpg/progression';
 import { affixText, forgedName, forgedStats, tierOf } from '../rpg/forge';
 import { portraitURL } from '../render/critters';
-import { iconURL, maskPicture, maskURL } from '../render/icons';
+import { iconURL, maskURL } from '../render/icons';
 import { h, toast } from './dom';
 import type { AppCtx } from './context';
 import { homeNav, type HomeTab } from './homeNav';
@@ -101,7 +101,7 @@ export function openWardrobe(ctx: AppCtx, onClose: (to?: HomeTab) => void): void
       class: `wr-item ${side} ${it.rarity ?? ''} ${on ? 'on' : ''}`, 'data-item': it.id, 'aria-pressed': String(on), 'aria-label': forgedName(p, it.id),
       style: `left:${at.x}px;top:${at.y}px;--s:${at.s}`, onclick: act(() => (on ? unequip(p, it.id) : equip(p, it.id))),
     },
-    h('span', { class: 'wr-pic' }, ...(side === 'mask' && !maskPicture(it.id) ? [art('', mannequinUrl), art('', maskURL(it, 280))] : [art('', iconURL(it, 280))])),
+    h('span', { class: 'wr-pic' }, ...(side === 'mask' ? [art('', mannequinUrl), art('', maskURL(it, 280))] : [art('', iconURL(it, 280))])),
     until ? h('b', { class: 'wr-badge time' }, hoursLeft(until)) : tier ? h('b', { class: 'wr-badge' }, `+${tier}`) : '',
     on && side === 'artifact' ? h('b', { class: 'wr-held' }, 'HELD') : '');
     el.addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse') showTip(e, tip(it)); });
