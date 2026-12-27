@@ -1,3 +1,4 @@
+import { REWARDS } from './rewardSettings';
 import type { BossDef, BossNode, Reward } from './types';
 
 export const BOSSES: Record<string, BossDef> = {
@@ -177,46 +178,41 @@ export const BOSSES: Record<string, BossDef> = {
   },
 };
 
-const rw = (coins: number, xp: number, materials: Record<string, number>, gems = 0): Reward => ({ coins, xp, gems, materials });
-
 /**
  * One difficulty per boss; each boss in the chain is tougher than the last.
  * Positions are on the treasure map (0..1). From Nyx (boss 4) onwards bosses can't drown: they teleport back up onto dry land.
  */
-export const BOSS_NODES: BossNode[] = [
+const NODES: Omit<BossNode, 'reward'>[] = [
   // sea 1
-  { id: 'n_scientist', bossId: 'scientist', x: 0.12, y: 0.74, requiredLevel: 2, reward: rw(300, 140, {}, 1) },
-  { id: 'n_shaman', bossId: 'shaman', x: 0.3, y: 0.3, requires: 'n_scientist', requiredLevel: 2, reward: rw(450, 200, {}, 2) },
-  { id: 'n_mech', bossId: 'mech', x: 0.5, y: 0.66, requires: 'n_shaman', requiredLevel: 4, reward: rw(650, 280, {}, 3) },
-  { id: 'n_shadow', bossId: 'shadow', x: 0.7, y: 0.26, requires: 'n_mech', requiredLevel: 6, reward: rw(900, 400, {}, 5) },
-  { id: 'n_frost', bossId: 'frost', x: 0.88, y: 0.7, requires: 'n_shadow', requiredLevel: 7, reward: rw(1100, 480, {}, 6) },
+  { id: 'n_scientist', bossId: 'scientist', x: 0.12, y: 0.74, requiredLevel: 2 },
+  { id: 'n_shaman', bossId: 'shaman', x: 0.3, y: 0.3, requires: 'n_scientist', requiredLevel: 2 },
+  { id: 'n_mech', bossId: 'mech', x: 0.5, y: 0.66, requires: 'n_shaman', requiredLevel: 4 },
+  { id: 'n_shadow', bossId: 'shadow', x: 0.7, y: 0.26, requires: 'n_mech', requiredLevel: 6 },
+  { id: 'n_frost', bossId: 'frost', x: 0.88, y: 0.7, requires: 'n_shadow', requiredLevel: 7 },
   // sea 2
-  { id: 'n_golem', bossId: 'golem', x: 0.12, y: 0.3, requires: 'n_frost', requiredLevel: 8, reward: rw(1300, 560, {}, 7) },
-  { id: 'n_raven', bossId: 'raven', x: 0.3, y: 0.72, requires: 'n_golem', requiredLevel: 10, reward: rw(1550, 650, {}, 8) },
-  { id: 'n_bogking', bossId: 'bogking', x: 0.52, y: 0.36, requires: 'n_raven', requiredLevel: 11, reward: rw(1800, 750, {}, 9) },
-  { id: 'n_reaper', bossId: 'reaper', x: 0.7, y: 0.76, requires: 'n_bogking', requiredLevel: 13, reward: rw(2100, 860, {}, 10) },
-  { id: 'n_driller', bossId: 'driller', x: 0.88, y: 0.32, requires: 'n_reaper', requiredLevel: 14, reward: rw(2400, 980, {}, 12) },
+  { id: 'n_golem', bossId: 'golem', x: 0.12, y: 0.3, requires: 'n_frost', requiredLevel: 8 },
+  { id: 'n_raven', bossId: 'raven', x: 0.3, y: 0.72, requires: 'n_golem', requiredLevel: 10 },
+  { id: 'n_bogking', bossId: 'bogking', x: 0.52, y: 0.36, requires: 'n_raven', requiredLevel: 11 },
+  { id: 'n_reaper', bossId: 'reaper', x: 0.7, y: 0.76, requires: 'n_bogking', requiredLevel: 13 },
+  { id: 'n_driller', bossId: 'driller', x: 0.88, y: 0.32, requires: 'n_reaper', requiredLevel: 14 },
   // sea 3
-  { id: 'n_inferno', bossId: 'inferno', x: 0.12, y: 0.68, requires: 'n_driller', requiredLevel: 16, reward: rw(2800, 1120, {}, 14) },
-  { id: 'n_warlock', bossId: 'warlock', x: 0.3, y: 0.28, requires: 'n_inferno', requiredLevel: 18, reward: rw(3200, 1250, {}, 16) },
-  { id: 'n_titan', bossId: 'titan', x: 0.5, y: 0.7, requires: 'n_warlock', requiredLevel: 20, reward: rw(3600, 1400, {}, 18) },
-  { id: 'n_plague', bossId: 'plague', x: 0.7, y: 0.3, requires: 'n_titan', requiredLevel: 22, reward: rw(4100, 1600, {}, 20) },
-  { id: 'n_abyss', bossId: 'abyss', x: 0.88, y: 0.72, requires: 'n_plague', requiredLevel: 24, reward: rw(5000, 2000, {}, 25) },
+  { id: 'n_inferno', bossId: 'inferno', x: 0.12, y: 0.68, requires: 'n_driller', requiredLevel: 16 },
+  { id: 'n_warlock', bossId: 'warlock', x: 0.3, y: 0.28, requires: 'n_inferno', requiredLevel: 18 },
+  { id: 'n_titan', bossId: 'titan', x: 0.5, y: 0.7, requires: 'n_warlock', requiredLevel: 20 },
+  { id: 'n_plague', bossId: 'plague', x: 0.7, y: 0.3, requires: 'n_titan', requiredLevel: 22 },
+  { id: 'n_abyss', bossId: 'abyss', x: 0.88, y: 0.72, requires: 'n_plague', requiredLevel: 24 },
 ];
+
+/** What the first win of the day pays is in REWARDS (data/rewardSettings.ts). */
+export const BOSS_NODES: BossNode[] = NODES.map((n) => {
+  const { coins, xp, rubies } = REWARDS.bosses.firstWin[n.bossId];
+  return { ...n, reward: { coins, xp, gems: rubies, materials: {} } };
+});
 
 /** Bosses are shown five to a page ("sea") on the treasure map. */
 export const BOSSES_PER_PAGE = 5;
 
-/** Arena skirmish rewards by bot difficulty (materials only come from supply crates). */
-export const ARENA_REWARDS: Record<'easy' | 'medium' | 'hard', Reward> = {
-  easy: rw(70, 40, {}),
-  medium: rw(110, 65, {}),
-  hard: rw(160, 95, {}),
-};
-
-/** Win reward for an arena fight: more bots pay more. */
-export function arenaReward(diff: 'easy' | 'medium' | 'hard', bots: number): Reward {
-  const r = ARENA_REWARDS[diff];
-  const n = Math.max(1, bots);
-  return { ...r, coins: Math.round(r.coins * (1 + (n - 1) * 0.6)), xp: Math.round(r.xp * (1 + (n - 1) * 0.5)), gems: diff === 'hard' && n >= 3 ? 1 : 0 };
+/** What winning an arena fight pays before the bonuses (materials only come from supply crates). */
+export function arenaReward(diff: 'easy' | 'medium' | 'hard'): Reward {
+  return { ...REWARDS.bots[diff].win, gems: 0, materials: {} };
 }

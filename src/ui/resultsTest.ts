@@ -15,7 +15,6 @@ import { newProfile } from '../rpg/profile';
 import { xpToNext } from '../rpg/progression';
 import { matchResult } from '../rpg/matchResult';
 import { settleBattle } from '../rpg/rewards';
-import { dayKey } from '../rpg/tokens';
 import { synth } from '../audio/synth';
 import { clear, h } from './dom';
 import { showResults, type ResultsView } from './results';
@@ -25,8 +24,8 @@ interface Scene {
   name: string; win: boolean; race: RaceId; weapon: string; mask?: string; setup: BattleSetup; stats: Stats;
   /** level, and the share of the XP bar already filled */
   level: number; filled: number;
-  /** wins in a row before this one, and whether today already had one */
-  streak?: number; wonToday?: boolean;
+  /** bot wins in a row before this one */
+  streak?: number;
   /** health the last enemy has left */
   enemyHp?: number; loot?: Record<string, number>; noRematch?: boolean;
 }
@@ -37,7 +36,7 @@ export const SCENES: Record<string, Scene> = {
     stats: { damageDealt: 1328, damageTaken: 61, shots: 11, bestShot: 285, trickShots: 2, kills: 3 }, loot: { scrap: 2, crystal: 1 } },
   defeat: { name: 'Defeat', win: false, race: 'felid', weapon: 'shotgun', setup: arena('medium', 1), level: 7, filled: 0.4, enemyHp: 12,
     stats: { damageDealt: 209, damageTaken: 246, shots: 8, bestShot: 96 } },
-  top: { name: 'Victory: level 30', win: true, race: 'wyrmling', weapon: 'bazooka', setup: arena('medium', 2), level: 30, filled: 0, wonToday: true,
+  top: { name: 'Victory: level 30', win: true, race: 'wyrmling', weapon: 'bazooka', setup: arena('medium', 2), level: 30, filled: 0,
     stats: { damageDealt: 1328, damageTaken: 201, shots: 11, bestShot: 285, kills: 2 } },
   full: { name: 'Victory: boss, everything at once', win: true, race: 'burrower', weapon: 'hammer', mask: 'gas_mask', setup: { mode: 'boss', difficulty: 'medium', bossId: 'scientist', nodeId: 'n_scientist', seed: 5 }, level: 1, filled: 0.9, streak: 11,
     stats: { damageDealt: 21328, damageTaken: 0, shots: 41, bestShot: 1285, trickShots: 1, kills: 6, bossKilled: true }, loot: { scrap: 12, crystal: 3, ember: 2, toxin: 4, storm: 1 }, noRematch: true },
@@ -62,7 +61,7 @@ export async function play(id: string, clock = true): Promise<ResultsView> {
   const s = SCENES[id], p = newProfile();
   view?.close();
   Object.assign(p, { level: s.level, xp: Math.round(xpToNext(s.level) * s.filled), race: s.race, races: ['burrower', s.race] });
-  p.streak = { wins: s.streak ?? 0, lastWin: s.wonToday ? dayKey(Date.now()) : '' };
+  p.streak = { wins: s.streak ?? 0 };
   if (s.mask) { p.inventory[s.mask] = { itemId: s.mask }; p.loadout.mask = s.mask; }
   const b = new Battle(s.setup, p);
   for (let i = 0; i < 400; i++) b.update(PHYS.DT);

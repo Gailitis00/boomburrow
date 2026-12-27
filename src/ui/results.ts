@@ -104,7 +104,7 @@ export function showResults(o: ResultsOptions): ResultsView {
   const placeTiles = () => {
     const gap = 9, wish = tiles.reduce((n, t) => n + t.wish, 0), k = Math.min(1, (552 - gap * (tiles.length - 1)) / wish);
     let x = 320 - (wish * k + gap * (tiles.length - 1)) / 2;
-    for (const t of tiles) { put(t.el, x, 241, t.wish * k, 76); x += t.wish * k + gap; }
+    for (const t of tiles) { put(t.el, x, 249, t.wish * k, 70); x += t.wish * k + gap; }
   };
 
   // the currencies: big plaques that get filled by what flies in
@@ -116,10 +116,17 @@ export function showResults(o: ResultsOptions): ResultsView {
   type Money = (typeof money)[number];
   /** One centred row, larger when there is nothing under it. Its sizes are in em. */
   const placeMoney = () => {
-    const alone = !tiles.length, em = !alone ? 10 : money.length > 2 ? 10.4 : 13, w = 17 * em, gap = 1.5 * em, y = !alone ? 143 : r.win ? 176 : 150;
+    const alone = !tiles.length, em = !alone ? 10 : money.length > 2 ? 10.4 : 13, w = 17 * em, gap = 1.5 * em, y = !alone ? 134 : r.win ? 158 : 140;
     // the pile hangs over the left edge, so the row is centred with it
     let x = 320 + 0.5 * em - (w * money.length + gap * (money.length - 1)) / 2;
     for (const m of money) { put(m.el, x, y, w, 8.2 * em).style.fontSize = `${em}px`; m.at = { x: x + 3 * em, y: y + 3.8 * em }; x += w + gap; }
+  };
+
+  /** Where the coins came from, on one line under the currencies. */
+  const placeParts = (y: number, at: number) => {
+    const sign = (n: number) => `${n < 0 ? '−' : '+'}${fmt(Math.abs(n))}`;
+    const parts = r.breakdown.map((q) => h('span', { class: q.coins < 0 ? 'less' : q.coins ? '' : 'none' }, q.label, ' ', h('b', {}, sign(q.coins))));
+    pop(put(h('div', { class: 'rs-parts', 'aria-label': 'Where the coins came from' }, img('', coinsUrl), ...parts), 40, y, 560, 26), at);
   };
 
   /** Sparks, and a ring for the last one, where currency lands. */
@@ -199,6 +206,7 @@ export function showResults(o: ResultsOptions): ResultsView {
     if (r.mask) loot.push(itemTile(r.mask.id, `${r.mask.hours}h`, 140));
     placeTiles(); placeMoney();
     t = countUp(t, starAt.filter((_s, i) => r.stars[i].earned));
+    placeParts(loot.length ? 219 : 278, t - 0.1);
     loot.forEach((el, i) => { pop(el, t - 0.1 + i * 0.08); main.cue(t - 0.1 + i * 0.08, () => resultSound('loot', 0.8, 1 + i * 0.08)); });
     t += loot.length * 0.08;
 
@@ -209,8 +217,9 @@ export function showResults(o: ResultsOptions): ResultsView {
     bannerIn(0);
     main.cue(heroAt + 0.35, () => resultSound('dizzy', 0.6));
     placeMoney();
-    if (r.note) pop(put(h('div', { class: 'rs-note' }, r.note), 40, 268, 560, 34), 0.8);
+    if (r.note) pop(put(h('div', { class: 'rs-note' }, r.note), 40, 288, 560, 30), 0.8);
     const t = countUp(0.95, [{ x: 320, y: 60 }]);
+    placeParts(259, t - 0.1);
     buttonRow(o.rematch ? [['main revenge', 'REVENGE', true], ['side', 'BACK TO HUB', false]] : [['main', 'BACK TO HUB', false]], 326, 58, t);
   }
   if (r.win) victory(); else defeat();

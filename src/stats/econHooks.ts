@@ -5,7 +5,6 @@
 import type { Battle } from '../game/battle';
 import type { Profile } from '../data/types';
 import type { Payout } from '../rpg/rewards';
-import { REPEAT_FACTOR } from '../rpg/rewards';
 import { getItem } from '../data/items';
 import { BOSSES, BOSS_NODES } from '../data/bosses';
 import { coopNode, COOP_NODES } from '../data/coop';
@@ -51,9 +50,6 @@ export function beforeSettle(p: Profile): MatchBefore {
 /** Log a finished fight from the battle and its payout. */
 export function logMatch(p: Profile, b: Battle, pay: Payout, before: MatchBefore): void {
   if (b.setup.practice) return;
-  const streak = pay.bonuses.filter((x) => x.id === 'streak').reduce((a, x) => a + x.coins, 0);
-  const other = pay.bonuses.filter((x) => x.id !== 'streak').reduce((a, x) => a + x.coins, 0);
-  const perf = pay.win ? Math.round(b.stats.damageDealt * 0.08 * (pay.repeat ? REPEAT_FACTOR : 1)) : 0;
   // materials kept: what the crates gave, the rest came from the boss
   const sources: { material: string; name: string; type: 'common' | 'rare'; count: number; source: string }[] = [];
   for (const [m, n] of Object.entries(pay.materials)) {
@@ -67,7 +63,7 @@ export function logMatch(p: Profile, b: Battle, pay: Payout, before: MatchBefore
   matchEnd({
     mode: matchMode(b), map: b.map?.name ?? (bossId ? BOSSES[bossId]?.name ?? '' : 'generated'), race: getRace(p.race).name, win: pay.win,
     result: pay.win ? 'win' : pay.forfeit ? 'forfeit' : 'loss', rewardReason: pay.reason,
-    coinsTotal: pay.coins, coinsBase: pay.baseCoins - perf, coinsPerformance: perf, coinsStreakBonus: streak, coinsOtherBonus: other,
+    coinsTotal: pay.coins, coinsBase: pay.baseCoins, coinsPerformance: pay.performanceCoins, coinsStreakBonus: pay.streakCoins, coinsOtherBonus: 0,
     xp: pay.xp, rubies: pay.gems, materials: { ...pay.materials },
     damageDealt: Math.round(b.stats.damageDealt), damageTaken: Math.round(b.stats.damageTaken), shots: b.stats.shots, knockouts: b.stats.kills,
     turns: b.turnNo, winStreakBefore: before.streak,

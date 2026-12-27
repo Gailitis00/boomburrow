@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { newProfile } from '../src/rpg/profile';
 import { Battle } from '../src/game/battle';
-import { LOSS_RULES, settleBattle, type Payout } from '../src/rpg/rewards';
+import { settleBattle, type Payout } from '../src/rpg/rewards';
+import { REWARDS } from '../src/data/rewardSettings';
 import type { Profile } from '../src/data/types';
 
 interface Play { result: 'win' | 'lose'; forfeit?: boolean; secs: number; turns: number; myTurns: number; damage: number; mode?: 'arena' | 'boss' }
@@ -38,7 +39,7 @@ describe('loss and forfeit rewards', () => {
     const full = play(newProfile(), { ...normalLoss, secs: 90 });
     const ff = play(newProfile(), { ...normalLoss, secs: 90, forfeit: true });
     expect(ff.reason).toBe('forfeit 50%');
-    expect(ff.coins).toBeLessThanOrEqual(Math.ceil(full.coins * LOSS_RULES.forfeitShare));
+    expect(ff.coins).toBeLessThanOrEqual(Math.ceil(full.coins * REWARDS.losses.forfeitShare));
     expect(ff.coins).toBeGreaterThan(0);
   });
 
@@ -49,7 +50,7 @@ describe('loss and forfeit rewards', () => {
     expect(two.coins).toBe(Math.round(full.coins * 2 / 3));
     const none = play(newProfile(), { ...normalLoss, damage: 0 });
     expect(none.reason).toBe('effort scaled');
-    expect(none.coins).toBe(Math.round(full.coins * LOSS_RULES.noDamageShare));
+    expect(none.coins).toBe(Math.round(full.coins * REWARDS.losses.noDamageShare));
   });
 
   it('safety net: after 5 losses under 2 minutes, short losses pay nothing until a win or a long match', () => {
@@ -59,6 +60,24 @@ describe('loss and forfeit rewards', () => {
     expect(play(p, short, 50).reason).toBe('safety net');
     expect(play(p, normalWin, 51).win).toBe(true);
     expect(play(p, short, 52).reason).toBe('normal');
+  });
+
+  it('safety net: giving up after 2 minutes does not lift it, playing the match to its end does', () => {
+    const p = newProfile(), short: Play = { result: 'lose', secs: 90, turns: 6, myTurns: 3, damage: 50 };
+    for (let i = 0; i < 5; i++) play(p, short, 40 + i);
+    expect(play(p, { ...normalLoss, forfeit: true }, 50).reason).toBe('safety net');
+    expect(play(p, short, 51).coins).toBe(0);
+    expect(play(p, normalLoss, 52).coins).toBe(36);
+    expect(play(p, short, 53).coins).toBe(36);
+  });
+
+  it('bosses: a loss pays 30% of the coins and XP and no rubies, and never more than winning again would', () => {
+    const p = newProfile(), day = Date.now(), loss = play(p, { ...normalLoss, mode: 'boss' }, 1, day);
+    expect([loss.coins, loss.xp, loss.gems]).toEqual([87, 57, 0]);
+    expect(play(p, { ...normalWin, mode: 'boss' }, 2, day).coins).toBe(290);
+    const again = play(p, { ...normalWin, mode: 'boss' }, 3, day), lost = play(p, { ...normalLoss, mode: 'boss' }, 4, day);
+    expect([again.coins, again.xp, again.gems]).toEqual([73, 48, 0]);
+    expect(lost.coins).toBe(22);
   });
 
   it('daily cap: after 20 paid losses a day, losses give XP only', () => {
@@ -74,7 +93,7 @@ describe('loss and forfeit rewards', () => {
     play(p, normalWin, 1); play(p, normalWin, 2);
     expect(p.streak.wins).toBe(2);
     const boss = play(p, { ...normalWin, mode: 'boss' }, 3);
-    expect(boss.bonuses.some((q) => q.id === 'streak')).toBe(false);
+    expect([boss.coins, boss.performanceCoins, boss.streakCoins]).toEqual([290, 0, 0]);
     expect(p.streak.wins).toBe(2);
     play(p, quickForfeit, 4);
     expect(p.streak.wins).toBe(0);

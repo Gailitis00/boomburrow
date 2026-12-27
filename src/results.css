@@ -58,6 +58,12 @@
 @keyframes rs-glow { from { filter: drop-shadow(0 0 2px #ff8a3c); } to { scale: 1.03; filter: drop-shadow(0 0 9px #ff8a3c) drop-shadow(0 0 4px #ffc640); } }
 @media (prefers-reduced-motion: reduce) { .rs-rays img, .rs-pile, .rs-shine::before, .rs-btn.main:not(:disabled) { animation: none; } }
 
+/* where the coins came from */
+.rs-parts { display: flex; align-items: center; justify-content: center; gap: 7px; font-size: 16px; line-height: 20px; white-space: nowrap; color: var(--brown); }
+.rs-parts img { width: 24px; height: 24px; }
+.rs-parts span { padding: 1px 10px 2px; border-radius: 10px; background: #e9cd92; } .rs-parts span.none { opacity: .55; }
+.rs-parts b { font-weight: 400; color: #3f7d4c; } .rs-parts .less b { color: #b3261e; } .rs-parts .none b { color: inherit; }
+
 /* why a loss paid little or nothing */
 .rs-note { position: absolute; display: flex; align-items: center; justify-content: center; text-align: center; opacity: 0; font-weight: 800; font-size: 17px; color: #8a2f1c; }
 .rs-tile.crafted > img { filter: drop-shadow(0 0 3px #ff3b30); }
