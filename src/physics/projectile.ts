@@ -28,6 +28,10 @@ export interface Projectile {
   maxAge: number;
   resting: boolean;
   homingTargetId?: string;
+  /** homing: fly to this spot instead of to a character */
+  homeTo?: { x: number; y: number };
+  /** homing: a point to pass first, to get over a hill */
+  via?: { x: number; y: number };
   trail: { x: number; y: number }[];
   dead: boolean;
   /** where it was fired from (long-range bonus) */
@@ -65,8 +69,10 @@ export function stepProjectile(p: Projectile, w: ProjectileWorld, dt: number): P
   }
   if (p.age > p.maxAge) return k === 'pellets' || k === 'bullet' ? { type: 'gone' } : { type: 'explode', x: p.x, y: p.y };
 
-  if (k === 'homing' && p.age > 0.55 && p.homingTargetId) {
-    const tp = w.charPos(p.homingTargetId);
+  if (p.homeTo && Math.hypot(p.homeTo.x - p.x, p.homeTo.y - p.y) < 9) return { type: 'explode', x: p.homeTo.x, y: p.homeTo.y };
+  if (p.via && Math.hypot(p.via.x - p.x, p.via.y - p.y) < 70) p.via = undefined;
+  if (k === 'homing' && p.age > 0.55 && (p.homeTo || p.homingTargetId)) {
+    const tp = p.via ?? (p.homeTo ? { x: p.homeTo.x, y: p.homeTo.y + 12 } : w.charPos(p.homingTargetId!));
     if (tp) {
       const sp = Math.max(500, Math.hypot(p.vx, p.vy));
       const d = normalize(tp.x - p.x, tp.y - 12 - p.y);

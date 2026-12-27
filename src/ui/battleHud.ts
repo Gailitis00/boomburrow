@@ -21,6 +21,7 @@ const RING_R = 26, RING_C = 2 * Math.PI * RING_R;
 export const HUD_ICONS = {
   plus: '<path d="M12 5v14M5 12h14"/>',
   minus: '<path d="M5 12h14"/>',
+  arrow: '<path d="M4 12h15M13 6l6 6-6 6"/>',
   center: '<circle cx="12" cy="12" r="6"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/>',
   bug: '<rect x="8" y="7" width="8" height="12" rx="4"/><path d="M12 7v12M9 4l1.5 2.5M15 4l-1.5 2.5M4 11h4M16 11h4M4 17l4-1.5M20 17l-4-1.5"/>',
   skip: '<path d="M5 6l8 6-8 6zM15 6l0 12" /><path d="M19 6v12"/>',

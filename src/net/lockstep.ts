@@ -12,7 +12,7 @@ export interface TickInput {
   released: string[];
   cmds: TickCmd[];
 }
-export type TickCmd = { c: 'select'; id: string } | { c: 'skip' } | { c: 'strike'; x: number; y: number; dir: 1 | -1 } | { c: 'aim'; a: number };
+export type TickCmd = { c: 'select'; id: string } | { c: 'skip' } | { c: 'strike'; x: number; y: number; dir: 1 | -1 } | { c: 'turn'; dir: 1 | -1 } | { c: 'aim'; a: number };
 
 /** Wire form of one tick that changed something: [tick, held (null = unchanged), pressed, released, cmds]. */
 export type TickEv = [number, string[] | null, string[], string[], TickCmd[]];
@@ -79,7 +79,6 @@ export class LocalTicks {
 /** A control-input view of one tick, in the shape the battle screen's control code reads. */
 export class TickControl {
   mousePressed = false;
-  dblClick: { x: number; y: number } | null = null;
   mouse = { x: 0, y: 0 };
   constructor(private t: TickInput) {}
   down(...c: string[]): boolean { return c.some((x) => this.t.held.includes(x)); }

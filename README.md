@@ -27,8 +27,7 @@ Requires Node 18+. Testing aid: `?speed=4` in the URL runs 4 simulation steps pe
 | A / D or ← → | Walk. No limit: walk as far as you like until the turn timer ends |
 | W / S or ↑ ↓ | Aim angle |
 | Hold Space, then release | Charge power, release to fire (rifles, shotguns and the wrench fire instantly). Only the grappling hook also fires with a click |
-| Airstrike selected | Double-click where it should land, or move the marker with A / D and call it with Space |
-| Meteor Shower selected | The same, and W / S or the two buttons choose the side the meteors come from. A red marker means a ceiling is in the way |
+| Airstrike, Meteor Shower or Homing Missile selected | The mouse is the target marker: double-click a spot to call it there. A / D, the wheel or right-click changes the side it comes from, also just after the double-click. The screen edge moves the camera, Esc cancels. Red with an X = it can't get there. Touch: tap to place, tap the marker to confirm, the arrow button turns it |
 | Grappling hook selected | Aim with the mouse or W / S, click or Space fires. While attached: A / D swing, W / S shorten or lengthen the rope, and click, Space or Jump lets go (keeps momentum, a fast release does a backflip). 6 hooks a turn, also in mid-air. Using it does **not** end your turn |
 | Hanging, with dynamite or a grenade selected | Fire drops it. That is your attack for the turn, and you can keep swinging until the fuse ends |
 | F / R | Jump / backflip (high and only a little back, to get onto a ledge behind you; hold A / D to adjust the landing). All keys are editable in Settings (gear icon) |
@@ -52,6 +51,8 @@ src/
   math/vec.ts, rng.ts     pure helpers, seeded PRNG, value noise
   physics/constants.ts    ONE place for gravity, wind, drag, DT, walk speed, rope tuning...
   physics/ballistics.ts   pure stepBody, launchVelocity, sweepSegment (anti-tunnelling), simulateFlight
+  game/targeting.ts       weapons that hit a chosen spot: allowed spots, width, missile route
+  game/airRaid.ts         the airstrike's planes and bombs
   physics/projectile.ts   live projectiles: bounce, fuse, homing, swept hits
   physics/character.ts    walking, step-up, slope slide, falling (no fall damage), knockback, water/out KO
   physics/rope.ts         grappling hook: aiming, hook flight, pendulum, corner wrap/unwrap
@@ -114,7 +115,9 @@ interface Profile { version; level; xp; statPoints; allocated; race; races; achi
 
 **Characters.** Feet-point physics: walk with step-up (≤7 px), refuse walls, walk off ledges, slide on slopes steeper than 58°, fall with gravity when the ground is blown away (falls never hurt), and get KO'd in water or out of bounds. Knockback scales with blast falloff, and Heavy Shield resists it.
 
-**Projectiles.** Each step uses `stepBody`, then `sweepSegment` checks every ≤2 px along the path, so a 3,800 px/s sniper round can't tunnel through 1 px walls (there's a test for this). Grenades bounce off surface normals and their fuse keeps counting. Mortars can split into bomblets. Homing missiles lock on after 0.55 s. Airstrikes drop bombs on the x chosen with the keyboard marker.
+**Projectiles.** Each step uses `stepBody`, then `sweepSegment` checks every ≤2 px along the path, so a 3,800 px/s sniper round can't tunnel through 1 px walls (there's a test for this). Grenades bounce off surface normals and their fuse keeps counting. Mortars can split into bomblets. Homing missiles lock on after 0.55 s and fly to the spot the player chose.
+
+**Targeting.** Weapons that hit a chosen spot share `src/game/targeting.ts` (which spots are allowed, how wide the hit is, a way there for the missile), `src/ui/targeting.ts` (mouse and touch) and `src/render/targetMark.ts` (the marker). A new strike weapon only needs `targeted: true` in `src/data/items.ts`. `Battle.fire` uses the same check as the marker's colour, so a red marker never fires. An airstrike waits one second (`src/game/airRaid.ts`), then the planes cross from the chosen side and drop the bombs over the marked area, allowing for the wind.
 
 **Hand-made maps.** Bot fights in the Arena are played on fixed maps. You can't choose: every battle picks a random one, and random starting points too, so you can begin across the map from an enemy or close by (never under 150 px). A team of two or more is always spread over both halves, so the teams are mixed together. Every boss has a fitting map of its own (`map` in `src/data/bosses.ts`, such as the Old Mine for Gorrak the Deep Driller). Each folder in `src/maps/` has:
 

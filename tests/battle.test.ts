@@ -45,9 +45,9 @@ describe('every weapon in the catalog fires and resolves', () => {
       expect(b.selectWeapon(w.id)).toBe(true);
       const boss = b.enemiesOf(hero)[0];
       b.setAim(0.6, boss.x > hero.x ? 1 : -1);
-      // this boss stands under a roof, so the meteors are called onto the roof
-      if (w.weapon.kind === 'meteors') expect(meteorSpot(b, boss.x, boss.y - boss.look.size).ok).toBe(false);
-      expect(b.fire(0.7, { x: boss.x, y: w.weapon.kind === 'meteors' ? 0 : boss.y })).toBe(true);
+      // this boss stands under a roof, so what falls from the sky is called onto the roof
+      if (w.weapon.targeted) expect(meteorSpot(b, boss.x, boss.y - boss.look.size).ok).toBe(false);
+      expect(b.fire(0.7, { x: boss.x, y: w.weapon.targeted ? 0 : boss.y })).toBe(true);
       expect(hero.ammo[w.id]).toBe(1);
       t = 0;
       while ((b.projectiles.length || (b.phase !== 'settle' && b.phase !== 'over')) && t < 40) { b.update(PHYS.DT); t += PHYS.DT; if (!w.weapon.endsTurn && t > 1) b.skipTurn(); }

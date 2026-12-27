@@ -10,6 +10,7 @@ import { applySpread, AIM_SPREAD, solveShot, type Solution } from './solver';
 import { findGroundY } from '../terrain/collision';
 import { clamp } from '../math/vec';
 import { barrelAt, chainDamage, chainOf } from '../game/oilBarrels';
+import { targetSpot } from '../game/targeting';
 import { BARREL } from '../physics/barrelSettings';
 
 type Step =
@@ -247,7 +248,7 @@ export class BotController {
           else continue;
           sol = { angle: t.x > c.x ? 0.5 : Math.PI - 0.5, power: 1, miss: 0, score: 0, sim: { end: 'hit', x: t.x, y: ty, time: 0, points: [] } };
         } else if (spec.targeted) {
-          expected = spec.damage * (spec.count ?? 1) * 0.45;
+          expected = targetSpot(b, c, spec, t.x, ty, 1).ok ? spec.damage * (spec.count ?? 1) * 0.45 : 0; // nothing falls through a ceiling
           sol = { angle: 1.2, power: 1, miss: 0, score: 0, sim: { end: 'hit', x: t.x, y: ty, time: 0, points: [] } };
         } else {
           if (spec.kind === 'pellets' && dist > 420) continue;

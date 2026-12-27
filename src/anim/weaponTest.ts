@@ -8,7 +8,8 @@ import { createHero } from '../game/factory';
 import { newProfile } from '../rpg/profile';
 import { drawCharacter } from '../render/critters';
 import { drawShotArt, hasHeldArt, preloadHeldWeapons } from '../render/heldWeapons';
-import { WeaponFx, drawBubble, drawFlying, drawPellet, insideBarrel, type Flying } from '../render/weaponFx';
+import { WeaponFx, drawBubble, drawFlying, drawPellet, drawPlanes, insideBarrel, type Flying } from '../render/weaponFx';
+import { PLANE_Y } from '../game/airRaid';
 import { BattleAnimator } from './battleAnim';
 
 const INK = '#2a1a2e', AIMS = [60, 30, 0, -30];
@@ -86,7 +87,6 @@ function useWeapon(s: Stage): void {
   const add = (o: Partial<Shot>) => { const p = { id: shotCount++, weaponId: s.id, x: Math.cos(a) * (size + 8), y: -size - Math.sin(a) * (size + 8), vx: 0, vy: 0, age: 0, travelled: 0, pull: 0, end: s.foe ? s.foe.x - size * 0.8 : 600, ...o }; s.shots.push({ ...p, ox: p.x, oy: p.y }); };
   if (spec.kind === 'airstrike') {
     const x = s.foe?.x ?? 70;
-    s.events.push({ kind: 'flyover', x });
     for (let i = 0; i < 5; i++) add({ x: x + (i - 2) * 30, y: -60 - i * 45, vy: 260, pull: 500, end: 1e4 });
     return;
   }
@@ -160,7 +160,9 @@ function draw(s: Stage): void {
   drawRope(g, s);
   if (kindOf(s.id) === 'shield' && s.used < 1.6) { g.save(); g.translate(0, -s.hero.look.size); drawBubble(g, s.hero.look.size * 1.7, time); g.restore(); }
   s.fx.drawTrails(g);
-  for (const p of s.shots) if (!insideBarrel(s.id, s.hero.look.size, p.travelled) ) { if (kindOf(s.id) !== 'pellets') { drawFlying(g, p); continue; } g.save(); g.translate(p.x, p.y); g.rotate(Math.atan2(p.vy, p.vx)); drawPellet(g, s.id, getItem(s.id)!.weapon!.count! > 7); g.restore(); }
+  if (s.id === 'airstrike' && s.used < 2.2) drawPlanes(g, (s.foe?.x ?? 70) - 80 + 260 * s.used + 420 * Math.max(0, s.used - 0.5) ** 2, PLANE_Y, 1, Math.max(0, s.used - 0.7), time);
+  // bombs start higher up here: they show once they are under the planes
+  for (const p of s.shots) if (!(s.id === 'airstrike' && p.y < PLANE_Y) && !insideBarrel(s.id, s.hero.look.size, p.travelled) ) { if (kindOf(s.id) !== 'pellets') { drawFlying(g, p); continue; } g.save(); g.translate(p.x, p.y); g.rotate(Math.atan2(p.vy, p.vx)); drawPellet(g, s.id, getItem(s.id)!.weapon!.count! > 7); g.restore(); }
   s.fx.drawImpacts(g);
   g.restore();
 }

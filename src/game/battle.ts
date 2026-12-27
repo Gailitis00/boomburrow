@@ -19,7 +19,9 @@ import { fireHook, releaseRope, stepRope, type RopeInput } from '../physics/rope
 import { ROPE } from '../physics/ropeSettings';
 import { ROPE_START, ropeFlags, ropeLevel, type Flag } from '../terrain/ropeLevel';
 import { addBarrel, ageOil, barrelAt, barrelSpot, beingPlaced, blastBarrels, fireOnWater, groundChanged, knockBarrels, spill, updateBarrels, type Oil, type OilBarrel } from './oilBarrels';
-import { ageEmbers, meteorLanded, meteorSpot, METEOR_ID, startShower, updateEmbers, updateShower, type Ember, type MeteorShower } from './meteorShower';
+import { MISSILE_POWER, targetKind, targetSpot, type Dir, type Spot, type Target } from './targeting';
+import { RAID_DELAY, raidDropping, updateRaids, type AirRaid } from './airRaid';
+import { ageEmbers, meteorLanded, METEOR_ID, startShower, updateEmbers, updateShower, type Ember, type MeteorShower } from './meteorShower';
 import { METEOR } from '../physics/meteorSettings';
 import { METEOR_LEVEL, METEOR_START, meteorLevel } from '../terrain/meteorLevel';
 import { BARREL } from '../physics/barrelSettings';
@@ -75,12 +77,11 @@ export interface Bolt { x0: number; y0: number; x1: number; y1: number; t: numbe
 export type TerrainEvent = { type: 'carve' | 'add'; x: number; y: number; r: number; inner?: number; half?: 'top' | 'bottom' };
 export type SoundEvent = 'boom' | 'small_boom' | 'shoot' | 'gun' | 'swing' | 'hurt' | 'jump' | 'splash' | 'heal' | 'shield' | 'zap' | 'freeze' | 'turn' | 'win' | 'lose' | 'bounce' | 'click' | 'phase' | 'anvil' | 'rope_fire' | 'rope_thunk' | 'rope_creak' | 'rope_whoosh'
   | 'barrel_place' | 'barrel_ping' | 'barrel_clang' | 'barrel_whoosh' | 'barrel_boom' | 'tick'
-  | 'meteor_rumble' | 'meteor_whistle' | 'meteor_boom' | 'fire_crackle';
+  | 'meteor_rumble' | 'meteor_whistle' | 'meteor_boom' | 'fire_crackle' | 'radio' | 'planes';
 
 /** What the renderer needs to show a weapon being used. Pictures only: nothing in the fight reads it. */
 export type WeaponEvent = { kind: 'swing' | 'shot' | 'throw' | 'use'; charId: string; weaponId: string }
-  | { kind: 'impact'; x: number; y: number; weaponId: string; melee?: boolean; /** size of the explosion */ blast?: number }
-  | { kind: 'flyover'; x: number };
+  | { kind: 'impact'; x: number; y: number; weaponId: string; melee?: boolean; /** size of the explosion */ blast?: number };
 /** Shots that show their own impact. */
 const SHOWS_IMPACT = new Set<WeaponSpec['kind']>(['pellets', 'bullet', 'rocket', 'homing', 'molotov', 'grenade', 'mortar', 'dynamite']);
 
@@ -164,6 +165,10 @@ export class Battle {
   placedThisTurn = 0;
   /** the Meteor Shower going on, and the embers on the ground (meteorShower.ts) */
   shower: MeteorShower | null = null;
+  /** airstrikes on their way (airRaid.ts) */
+  raids: AirRaid[] = [];
+  /** the spot a player clicked for a strike; it blinks until the strike arrives. `top` = height of the click */
+  mark: { x: number; y: number; t: number } | null = null;
   embers: Ember[] = [];
   /** how often each character used each weapon, by id (stats logger) */
   weaponUses: Record<string, Record<string, number>> = {};
@@ -348,6 +353,17 @@ export class Battle {
   localHero(): Character | undefined { return this.char(this.localHeroId) ?? this.hero(); }
   isLocalTurn(): boolean { return this.isPlayerTurn() && this.currentId === this.localHero()?.id; }
   isPlayerTurn(): boolean { const c = this.current(); return !!c && c.team === 'player' && !c.ai; }
+  /** The side a player's called strike comes from, while it can still be changed: until the planes or the first meteor set off. */
+  strikeDir(): Dir | null {
+    if (this.phase !== 'flight' || !this.mark || !this.isPlayerTurn()) return null;
+    const r = this.raids.at(-1), s = this.shower;
+    if (r) return r.exact && r.t < r.delay ? r.dir : null;
+    return s && s.landed === 0 && s.drops.length === s.total ? s.dir : null;
+  }
+  turnStrike(dir: Dir): void {
+    if (this.strikeDir() === null) return;
+    (this.raids.at(-1) ?? this.shower!).dir = dir;
+  }
   canAim(): boolean { return this.phase === 'aim' && this.isPlayerTurn() && !this.turnFired && !this.placing(); }
   canMove(): boolean { return (this.phase === 'aim' || this.phase === 'retreat') && !!this.current() && !this.placing(); }
   /** Busy putting an oil barrel down: no walking or shooting until it stands. */
@@ -451,8 +467,8 @@ export class Battle {
     return true;
   }
 
-  /** Fire the current weapon. `target` is used by targeted weapons (airstrike, meteor shower; `dir` 1 = from the left). */
-  fire(power: number, target?: { x: number; y: number; dir?: 1 | -1 }): boolean {
+  /** Fire the current weapon. `target` is for weapons that are used by clicking a spot (targeting.ts); a bad spot costs nothing. */
+  fire(power: number, target?: Target): boolean {
     const c = this.current();
     if (!c) return false;
     const it = getItem(c.weaponId);
@@ -470,10 +486,13 @@ export class Battle {
     const ammo = c.ammo[c.weaponId] ?? 0;
     if (ammo !== -1 && ammo <= 0) return false;
     if (spec.targeted && !target) return false;
-    if (spec.kind === 'meteors') {
-      const spot = meteorSpot(this, target!.x, target!.y);
-      if (!spot.ok) { this.float(spot.x, spot.y - 30, spot.why, '#ffb0b0'); this.sounds.push('click'); return false; }
-      target = { ...spot, dir: target!.dir };
+    if (target && targetKind(spec) && !c.ai) {
+      const dir: Dir = target.dir ?? (target.x >= c.x ? 1 : -1), spot = targetSpot(this, c, spec, target.x, target.y, dir);
+      if (!spot.ok) return false;
+      // it stays exactly where the player put it; what falls from the sky hits the ground below it
+      this.mark = { x: spot.x, y: targetKind(spec) === 'sky' ? target.y : spot.y, t: 0 };
+      this.sounds.push('radio');
+      target = { ...spot, dir };
     }
     this.countUse(c, c.weaponId);
     if (ammo !== -1) c.ammo[c.weaponId] = ammo - 1;
@@ -647,18 +666,28 @@ export class Battle {
   }
 
   private spawn(c: Character, weaponId: string, spec: WeaponSpec, x: number, y: number, vx: number, vy: number, opts: Partial<Projectile> = {}): Projectile {
-    const p: Projectile = {
-      id: this.pid++, weaponId, spec, ownerId: c.id, x, y, vx, vy, age: 0, fuse: spec.fuseSec ?? 0,
+    const p = this.shot(this.pid++, c, weaponId, spec, x, y, vx, vy, opts);
+    this.projectiles.push(p);
+    return p;
+  }
+
+  private shot(id: number, c: Character, weaponId: string, spec: WeaponSpec, x: number, y: number, vx: number, vy: number, opts: Partial<Projectile>): Projectile {
+    return {
+      id, weaponId, spec, ownerId: c.id, x, y, vx, vy, age: 0, fuse: spec.fuseSec ?? 0,
       env: { wind: this.wind, windFactor: spec.windFactor, gravityFactor: spec.gravityFactor },
       damage: spec.damage, radius: spec.radius, isSub: false, resting: false, trail: [], dead: false, ox: x, oy: y,
       maxAge: spec.kind === 'pellets' ? 0.5 : spec.kind === 'bullet' ? 3 : spec.kind === 'grenade' ? (spec.fuseSec ?? 3) + 1 : PHYS.MAX_FLIGHT,
       ...opts,
     };
-    this.projectiles.push(p);
-    return p;
   }
 
-  private useWeapon(c: Character, weaponId: string, spec: WeaponSpec, power: number, target?: { x: number; y: number; dir?: 1 | -1 }): boolean {
+  /** A homing missile leaving `c`'s hand for a clicked spot. Not in the fight yet: targeting tries several. */
+  missile(c: Character, angle: number, homeTo: { x: number; y: number }, via?: { x: number; y: number }): Projectile {
+    const spec = getItem('homing_missile')!.weapon!, m = this.muzzle(c, angle), v = launchVelocity(angle, MISSILE_POWER, spec.speed);
+    return this.shot(0, c, 'homing_missile', spec, m.x, m.y, v.vx, v.vy, { homeTo, via });
+  }
+
+  private useWeapon(c: Character, weaponId: string, spec: WeaponSpec, power: number, target?: Target & Partial<Spot>): boolean {
     const angle = aimWorldAngle(c);
     const m = this.muzzle(c, angle);
     switch (spec.kind) {
@@ -702,6 +731,12 @@ export class Battle {
       case 'grenade': case 'mortar': case 'rocket': case 'homing': {
         this.sounds.push('shoot');
         this.weaponEvents.push({ kind: spec.kind === 'rocket' ? 'shot' : 'throw', charId: c.id, weaponId });
+        if (target?.angle !== undefined) { // a clicked spot
+          c.facing = target.dir!;
+          c.aimAngle = target.dir === 1 ? target.angle : Math.PI - target.angle;
+          this.projectiles.push({ ...this.missile(c, target.angle, { x: target.x, y: target.y }, target.via), id: this.pid++ });
+          return true;
+        }
         const v = launchVelocity(angle, power, spec.speed);
         const p = this.spawn(c, weaponId, spec, m.x, m.y, v.vx, v.vy);
         if (spec.kind === 'homing') p.homingTargetId = this.nearestEnemy(c, target)?.id;
@@ -710,7 +745,8 @@ export class Battle {
       case 'airstrike': {
         if (!target) return false;
         this.weaponEvents.push({ kind: 'throw', charId: c.id, weaponId });
-        this.airstrike(c, weaponId, spec, target.x, spec.count ?? 5, spec.damage);
+        if (c.ai) this.mark = { x: target.x, y: target.y, t: 0 };
+        this.airstrike(c, weaponId, spec, target, spec.count ?? 5, spec.damage, RAID_DELAY);
         return true;
       }
       case 'meteors':
@@ -797,13 +833,11 @@ export class Battle {
     }
   }
 
-  airstrike(owner: Character, weaponId: string, spec: WeaponSpec, x: number, count: number, damage: number): void {
-    this.sounds.push('shoot');
-    this.weaponEvents.push({ kind: 'flyover', x });
-    for (let i = 0; i < count; i++) {
-      const bx = x + (i - (count - 1) / 2) * 30;
-      this.spawn(owner, weaponId, { ...spec, kind: 'mortar' }, bx, -60 - i * 45, this.wind * 30, 260, { isSub: true, damage, radius: spec.radius || 30 });
-    }
+  airstrike(owner: Character, weaponId: string, spec: WeaponSpec, at: Target, count: number, damage: number, delay: number): void {
+    this.raids.push({
+      ownerId: owner.id, weaponId, x: at.x, y: at.y, dir: at.dir ?? (at.x >= owner.x ? 1 : -1), t: 0, delay, count, dropped: 0,
+      damage, radius: spec.radius || 30, windFactor: spec.windFactor, exact: !owner.ai,
+    });
     this.banner = { text: 'Incoming airstrike!', t: 1.6, color: '#ffd24a' };
   }
 
@@ -1213,7 +1247,7 @@ export class Battle {
     const tgs = this.telegraphs.filter((t) => t.ownerId === c.id);
     if (tgs.length && c.alive) {
       this.telegraphs = this.telegraphs.filter((t) => t.ownerId !== c.id);
-      for (const t of tgs) this.airstrike(c, 'airstrike', { ...getItem('airstrike')!.weapon!, radius: 34 }, t.x, t.count, t.damage);
+      for (const t of tgs) this.airstrike(c, 'airstrike', { ...getItem('airstrike')!.weapon!, radius: 34 }, { x: t.x, y: c.y }, t.count, t.damage, 0);
       this.phase = 'flight'; this.turnFired = true; this.phaseT = 0;
       this.banner = { text: 'The barrage lands!', t: 1.5, color: '#ff7a3a' };
       return;
@@ -1256,7 +1290,7 @@ export class Battle {
     return false;
   }
 
-  private world(): ProjectileWorld {
+  world(): ProjectileWorld {
     return {
       terrain: this.terrain,
       waterLevel: this.waterLevel,
@@ -1346,6 +1380,10 @@ export class Battle {
     this.updateHazards(dt);
     updateBarrels(this, dt);
     updateEmbers(this, dt);
+    updateRaids(this, dt, (r, x, y, vx, vy) => {
+      const o = this.char(r.ownerId), spec = getItem('airstrike')!.weapon!;
+      if (o) this.spawn(o, r.weaponId, { ...spec, kind: 'mortar' }, x, y, vx, vy, { isSub: true, damage: r.damage, radius: r.radius });
+    });
     if (this.shower) { const o = this.char(this.shower.ownerId)!; updateShower(this, dt, getItem(METEOR_ID)!.weapon!, (id, spec, x, y, vx, vy) => this.spawn(o, id, spec, x, y, vx, vy, { isSub: true })); }
 
     // projectiles
@@ -1365,6 +1403,7 @@ export class Battle {
       if (hit.type === 'water' && this.map?.waterLevel !== null) { this.sounds.push('splash'); this.particlesBurst(hit.x, hit.y, 8, '#cfefff', 150, 'bubble'); }
     }
     this.projectiles = this.projectiles.filter((p) => !p.dead);
+    if (this.mark && (this.mark.t += dt) > 0.3 && !this.raids.some((r) => !r.dropped) && this.shower?.landed !== 0 && !this.projectiles.some((p) => p.homeTo)) this.mark = null;
 
     this.updateFx(dt);
 
@@ -1379,7 +1418,7 @@ export class Battle {
         if (cur && !cur.alive) this.endTurn();
         break;
       case 'flight':
-        if (!this.projectiles.length && !this.shower && this.phaseT > 0.3) {
+        if (!this.projectiles.length && !this.shower && !this.raids.some(raidDropping) && this.phaseT > 0.3) {
           if (this.checkOver()) break;
           this.phase = 'retreat';
           this.timer = cur && !cur.ai && cur.alive ? PHYS.RETREAT_TIME : 0.4;
@@ -1403,7 +1442,7 @@ export class Battle {
   }
 
   allSettled(): boolean {
-    return !this.projectiles.length && !this.shower && this.alive().every((c) => c.grounded && !c.rope && !c.drill) && this.crates.every((c) => c.landed) && this.hazards.every((h) => !h.fuse && !h.vy) && this.barrels.every((o) => o.rest && !o.fuse);
+    return !this.projectiles.length && !this.shower && !this.raids.some(raidDropping) && this.alive().every((c) => c.grounded && !c.rope && !c.drill) && this.crates.every((c) => c.landed) && this.hazards.every((h) => !h.fuse && !h.vy) && this.barrels.every((o) => o.rest && !o.fuse);
   }
 
   /** Damage is still landing (someone is burning or was just hit): the next turn waits for it. */
@@ -1625,6 +1664,7 @@ export class Battle {
     for (const o of this.barrels) parts.push(r(o.x), r(o.y), r(o.fuse), r(o.down));
     for (const o of this.oils) parts.push(o.pts.length, o.turns, o.lit ? 1 : 0);
     for (const e of this.embers) parts.push(r(e.x), r(e.y), e.turns);
+    for (const q of this.raids) parts.push(r(q.x), q.dir, r(q.t), q.dropped);
     if (this.shower) parts.push(r(this.shower.x), this.shower.dir, r(this.shower.t), this.shower.landed);
     let h = 0x811c9dc5;
     for (const v of parts) { h ^= v | 0; h = Math.imul(h, 16777619) >>> 0; }

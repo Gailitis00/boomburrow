@@ -10,7 +10,7 @@
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); color: var(--text); user-select: none; }
-#game { position: fixed; inset: 0; width: 100vw; height: 100vh; display: block; }
+#game { touch-action: none; position: fixed; inset: 0; width: 100vw; height: 100vh; display: block; }
 #ui { position: fixed; inset: 0; pointer-events: none; }
 #ui > * { pointer-events: auto; }
 button { font-family: inherit; cursor: pointer; color: inherit; }
@@ -370,7 +370,9 @@ details.admin summary { cursor: pointer; font-family: var(--serif); letter-spaci
 .rope-panel .btn-row + .btn-row { margin-top: 8px; }
 .rope-panel p { margin: 6px 0; }
 
-/* Meteor Shower in hand: which side they come from */
-.meteor-sides { position: fixed; left: 50%; bottom: 100px; transform: translateX(-50%); display: flex; gap: 8px; z-index: 5; }
-.meteor-sides[hidden] { display: none; }
-.meteor-sides .btn { white-space: nowrap; }
+/* Clicking a spot for a strike (ui/targeting.ts) */
+.target-hint { position: fixed; left: 50%; bottom: 92px; transform: translateX(-50%); z-index: 5; pointer-events: none !important; white-space: nowrap; padding: 7px 14px; border-radius: 10px; background: rgba(42, 26, 46, .82); border: 1.5px solid rgba(130, 100, 138, .55); color: #fff; font-size: 14px; font-weight: 700; }
+.target-hint[hidden], .target-turn[hidden] { display: none; }
+.target-turn { position: fixed; z-index: 5; width: 46px; height: 46px; margin: -23px 0 0 -23px; padding: 0; display: flex; align-items: center; justify-content: center; border-radius: 50%; border: 3px solid #2a1a2e; background: #ffd23a; color: #2a1a2e; }
+.target-turn.left svg { transform: scaleX(-1); }
+@media (max-height: 500px) { .target-hint { bottom: 80px; font-size: 12px; } }

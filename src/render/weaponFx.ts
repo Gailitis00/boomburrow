@@ -14,7 +14,7 @@ const SWING_TIME = SWING.lift + SWING.slam + SWING.hold + SWING.back;
 const RAISED = -1.9, DOWN = 0.45;
 /** The sparks of a melee hit wait for the weapon to come down. */
 const HIT_DELAY = SWING.lift + SWING.slam;
-const SHOT_TIME = 0.8, IMPACT_TIME = 0.34, BLAST_TIME = 0.55, PUFF_TIME = 0.45, BEAM_TIME = 0.4, FLYOVER_TIME = 2.2;
+const SHOT_TIME = 0.8, IMPACT_TIME = 0.34, BLAST_TIME = 0.55, PUFF_TIME = 0.45, BEAM_TIME = 0.4;
 /** A throw: the arm swings, stays empty, and takes out the next one. */
 const THROW = { swing: 0.12, empty: 0.7, grow: 0.2 };
 const USE_TIME = 0.8, WRECK_TIME = 1.3;
@@ -76,7 +76,6 @@ export class WeaponFx {
   private beams = new Map<number, Beam>();
   /** pieces of a burst oil barrel */
   private wrecks: { x: number; y: number; vx: number; vy: number; a: number; spin: number; t: number; kind: number }[] = [];
-  private planes: { x: number; y: number; t: number }[] = [];
   /** where each flying thing last left a puff */
   private tails = new Map<number, { x: number; y: number }>();
   /** rock thrown out by a meteor */
@@ -91,8 +90,6 @@ export class WeaponFx {
     this.impacts = this.impacts.filter((i) => i.t < (i.blast ? BLAST_TIME : IMPACT_TIME));
     for (const p of this.puffs) p.t += dt;
     this.puffs = this.puffs.filter((p) => p.t < PUFF_TIME);
-    for (const p of this.planes) p.t += dt;
-    this.planes = this.planes.filter((p) => p.t < FLYOVER_TIME);
     for (const w of this.wrecks) { w.t += dt; w.vy += 760 * dt; w.x += w.vx * dt; w.y += w.vy * dt; w.a += w.spin * dt; }
     this.wrecks = this.wrecks.filter((w) => w.t < WRECK_TIME);
     for (const r of this.rocks) { r.t += dt; r.vy += 760 * dt; r.x += r.vx * dt; r.y += r.vy * dt; r.a += r.spin * dt; }
@@ -102,7 +99,6 @@ export class WeaponFx {
       if (e.kind === 'impact' && e.weaponId === 'oil_barrel') for (let k = 0; k < 8; k++) { const a = -Math.PI * (0.12 + (0.76 * k) / 7), v = 330 + ((k * 137) % 5) * 55; this.wrecks.push({ x: e.x, y: e.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, a: k * 1.3, spin: (k % 2 ? 1 : -1) * (8 + (k % 3) * 4), t: 0, kind: k % 4 }); }
       if (e.kind === 'impact' && e.weaponId === 'meteor_shower') for (let k = 0; k < 11; k++) { const n = this.count++, a = -Math.PI * (0.08 + (0.84 * k) / 10), v = 260 + ((n * 137) % 7) * 55; this.rocks.push({ x: e.x, y: e.y - 6, vx: Math.cos(a) * v, vy: Math.sin(a) * v, a: n * 1.3, spin: (k % 2 ? 1 : -1) * (5 + (n % 4) * 3), t: 0, size: 4.5 + ((n * 7) % 5) * 1.5 }); }
       if (e.kind === 'impact') this.impacts.push({ x: e.x, y: e.y, r: e.melee ? 19 : e.blast ? e.blast * (e.weaponId === 'meteor_shower' ? 1.05 : 0.72) : lookOf(e.weaponId).beam ? 20 : lookOf(e.weaponId).streak ? 14 : 10, blast: !!e.blast, t: e.melee ? -HIT_DELAY : 0, look: lookOf(e.weaponId), seed: this.count++ });
-      else if (e.kind === 'flyover') this.planes.push({ x: e.x, y: PLANE_Y, t: 0 });
       else { const c = chars.find((o) => o.id === e.charId); if (c) this.moves.set(c.id, { kind: e.kind, weaponId: e.weaponId, t: 0, aim: c.aimAngle }); }
     }
     events.length = 0;
@@ -161,7 +157,7 @@ export class WeaponFx {
     g.restore();
   }
 
-  /** Behind what flies: smoke, the railgun's beam and the bomber. */
+  /** Behind what flies: smoke and the railgun's beam. */
   drawTrails(g: G): void {
     // rings of ink first, then the fills, so the puffs melt into one trail
     const size = (p: Puff) => p.r * (0.55 + 0.6 * ease(p.t / PUFF_TIME)) * (1 - part(p.t, PUFF_TIME * 0.55, PUFF_TIME * 0.45));
@@ -171,10 +167,6 @@ export class WeaponFx {
     for (const p of this.puffs) { g.fillStyle = shades(p)[0]; dot(g, p.x, p.y, size(p)); }
     for (const p of this.puffs) { g.fillStyle = shades(p)[1]; dot(g, p.x - p.r * 0.12, p.y - p.r * 0.2, size(p) * 0.6); }
     for (const b of this.beams.values()) drawBeam(g, b);
-    for (const p of this.planes) {
-      g.save(); g.translate(planeX(p.x, p.t), p.y - 26 - Math.max(0, p.t - 0.7) ** 2 * 60); g.rotate(-0.06 - part(p.t, 0.7, 1.2) * 0.25);
-      drawHeldArt(g, 'airstrike', 34); g.restore();
-    }
   }
 
   /** Sparks and explosions where something was hit, in the world. */
@@ -224,15 +216,20 @@ const barrel = (weaponId: string, s: number) => weaponEnd(weaponId, s).x + (0.2 
 const TRAILS = new Set(['meteor_shower', 'bazooka', 'plasma_bazooka', 'homing_missile', 'molotov', 'cluster_mortar', 'toxic_cluster', 'plague_mortar', 'freeze_orb', 'frost_mortar', 'shock_orb', 'storm_orb']);
 /** These carry their own fire; everything else that is thrown leaves small puffs. */
 const ROCKETS = new Set(['bazooka', 'plasma_bazooka', 'homing_missile']);
-/** The bomber crosses here. Its bombs start higher up, so they show only once they are under it. */
-const PLANE_Y = -60;
-const planeX = (x: number, t: number) => x - 80 + 260 * t + 420 * Math.max(0, t - 0.5) ** 2;
+
+/** Three bombers in a wedge, the first with its bomb bay at (x, y). `climb`: seconds since they turned for home. */
+export function drawPlanes(g: G, x: number, y: number, dir: 1 | -1, climb: number, time: number): void {
+  for (const [back, up, size] of [[122, -46, 25], [92, 30, 25], [0, 0, 34]]) {
+    g.save(); g.translate(x - dir * back, y - 26 + up - climb ** 2 * 70 + Math.sin(time * 5 + back) * 2.5); g.scale(dir, 1); g.rotate(-0.06 - Math.min(1, climb) * 0.25);
+    drawHeldArt(g, 'airstrike', size); g.restore();
+  }
+}
 
 /** Something in flight, drawn in the world (pellets: drawPellet). */
-export function drawFlying(g: G, p: Flying, planeY = PLANE_Y): void {
+export function drawFlying(g: G, p: Flying): void {
   const id = p.weaponId || p.art || '', look = LOOKS[id], turn = Math.atan2(p.vy, p.vx);
   if (!look) return;
-  if (look.beam || p.weaponId === 'airstrike' && p.y < planeY) return;
+  if (look.beam) return;
   g.save(); g.translate(p.x, p.y); g.lineJoin = 'round';
   if (id === 'meteor_shower') {
     const t = p.age * 9 + p.id;

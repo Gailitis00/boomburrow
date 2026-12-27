@@ -8,6 +8,7 @@ import type { Projectile } from '../physics/projectile';
 import { findGroundY } from '../terrain/collision';
 import { METEOR } from '../physics/meteorSettings';
 import { fireOnWater, touchFire } from './oilBarrels';
+import { skySpot, type Spot } from './targeting';
 import { clamp } from '../math/vec';
 
 export const METEOR_ID = 'meteor_shower';
@@ -30,47 +31,17 @@ export interface MeteorShower {
 
 export interface Ember { x: number; y: number; vx: number; vy: number; ownerId: string; /** turn changes left */ turns: number }
 
-export interface MeteorSpot { x: number; y: number; ok: boolean; why: string }
-
 /** The meteors start this high above the map. */
 const TOP = -90;
 /** Embers reach this far. */
 const EMBER_R = 13;
-/** Gaps thinner than this are cracks in the rock, not a cave. */
-const MIN_CAVE = 14;
 /** Slow motion covers the last bit of the fall and the first of the explosion. */
 const SLOW_BEFORE = 0.2, SLOW_AFTER = 0.16;
 
 // ------------------------------------------------------------------ choosing the spot
 
-/** The ground at `x` closest to `y`: down from the air, up from inside the rock. */
-function floorAt(b: Battle, x: number, y: number): number {
-  let fy = clamp(Math.round(y), 0, b.height - 1);
-  if (b.isSolid(x, fy)) { while (fy > 0 && b.isSolid(x, fy - 1)) fy--; return fy; }
-  return Math.min(findGroundY(b.terrain, x, fy) ?? b.height, b.waterLevel);
-}
-
-/** Is there a roof between the sky and the ground at (x, floor)? Rock that reaches down to the floor is a hill, not a roof. */
-function roofed(b: Battle, x: number, floor: number): boolean {
-  if (floor <= 1) return true; // solid up to the very top
-  let rock = false, air = 0;
-  for (let y = 0; y < floor; y += 2) {
-    if (b.isSolid(x, y)) { rock = true; air = 0; } else if (rock && (air += 2) >= MIN_CAVE) return true;
-  }
-  return false;
-}
-
-/** Where a shower called at (x, y) comes down. Not `ok` under a ceiling: in the middle, or over more than half of the area. */
-export function meteorSpot(b: Battle, x: number, y: number): MeteorSpot {
-  const cx = clamp(x, 20, b.width - 20), floor = floorAt(b, cx, y), n = 13;
-  let covered = 0;
-  for (let i = 0; i < n; i++) {
-    const px = clamp(cx + METEOR.spread * (i / (n - 1) - 0.5), 0, b.width - 1);
-    if (roofed(b, px, floorAt(b, px, floor - 30))) covered++;
-  }
-  const ok = !roofed(b, cx, floor) && covered <= n / 2;
-  return { x: cx, y: floor, ok, why: ok ? '' : 'The ceiling is in the way' };
-}
+/** Where a shower called at (x, y) comes down. */
+export const meteorSpot = (b: Battle, x: number, y: number): Spot => skySpot(b, x, y, METEOR.spread);
 
 // ------------------------------------------------------------------ the shower
 
