@@ -145,6 +145,9 @@ export class WeaponFx {
     return { turn: -0.22 * back, kick: 0.3 * back, empty: m.t < 0.65 };
   }
 
+  /** Is this character's weapon swinging, flashing or smoking? */
+  busy(charId: string): boolean { return this.moves.has(charId); }
+
   /** Arcs, flashes and shells. The canvas is at the shooter's arm, not turned to the aim yet. */
   drawMove(g: G, charId: string, s: number): void {
     const m = this.moves.get(charId);
@@ -224,6 +227,9 @@ export function drawPlanes(g: G, x: number, y: number, dir: 1 | -1, climb: numbe
     drawHeldArt(g, 'airstrike', size); g.restore();
   }
 }
+
+/** How far from its middle something in flight is drawn, or 0 for a meteor, which has its own fire around it. */
+export const flyingReach = (p: Flying): number => { const id = p.weaponId || p.art || ''; return id === 'meteor_shower' ? 0 : (LOOKS[id]?.streak?.[0] ?? 0) + 46; };
 
 /** Something in flight, drawn in the world (pellets: drawPellet). */
 export function drawFlying(g: G, p: Flying): void {

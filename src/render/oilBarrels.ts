@@ -4,6 +4,7 @@ import { beingPlaced, type BarrelSpot, type Oil, type OilBarrel } from '../game/
 import type { Character } from '../data/types';
 import { BARREL } from '../physics/barrelSettings';
 import { drawBarrelArt } from './heldWeapons';
+import { contactShadow, pop } from './pop';
 
 type G = CanvasRenderingContext2D;
 const INK = '#2a1a2e', OIL = '#1f1530', SHEEN = '#6a5a92';
@@ -53,7 +54,7 @@ export class OilView {
   }
 
   drawBarrels(g: G, b: Battle, time: number): void {
-    for (const o of b.barrels) if (!(o.down > 0 && b.char(o.ownerId))) this.drawBarrel(g, o, time);
+    for (const o of b.barrels) if (!(o.down > 0 && b.char(o.ownerId))) this.drawBarrel(g, b, o, time);
   }
 
   /** Barrels on their way down, in front of whoever holds them. */
@@ -63,14 +64,15 @@ export class OilView {
       if (!c) continue;
       const p = progress(o), carried = c.y - CARRIED, stands = o.y + BARREL.size - HALF.h;
       g.save(); g.translate(o.x, carried + hoist(p, stands - carried)); g.rotate(-0.14 * c.facing * Math.sin(p * Math.PI));
-      drawBarrelArt(g, 'normal'); g.restore();
+      pop(g, 0, 0, 30, (q) => { drawBarrelArt(q, 'normal'); }); g.restore();
     }
   }
 
-  private drawBarrel(g: G, o: OilBarrel, time: number): void {
+  private drawBarrel(g: G, b: Battle, o: OilBarrel, time: number): void {
     const a = this.turn.get(o.id) ?? o.a, lean = o.rest ? a - o.slope : a;
     const lift = Math.abs(Math.cos(lean)) * HALF.h + Math.abs(Math.sin(lean)) * HALF.w - BARREL.size;
     const lit = o.fuse > 0 && (!o.burning || Math.floor(time * 14) % 2 === 0);
+    contactShadow(g, o.x, o.y + BARREL.size, HALF.w * 1.5, b.isSolid);
     g.save(); g.translate(o.x + Math.sin(o.slope) * lift, o.y - Math.cos(o.slope) * lift);
     if (o.fuse > 0) {
       const glow = g.createRadialGradient(0, 0, 6, 0, 0, 44);
@@ -79,7 +81,7 @@ export class OilView {
       if (o.burning) { const k = 1 + 0.08 * Math.sin(time * 40); g.scale(k, k); }
     }
     g.rotate(a);
-    drawBarrelArt(g, lit ? 'hot' : o.dented ? 'leaking' : 'normal');
+    pop(g, 0, 0, 30, (p) => { drawBarrelArt(p, lit ? 'hot' : o.dented ? 'leaking' : 'normal'); });
     g.restore();
     // a leaking barrel keeps dripping
     if (o.dented && o.rest) {

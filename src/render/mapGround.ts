@@ -5,13 +5,13 @@
 import { AIR, HARD, type TerrainMask } from '../terrain/mask';
 import type { TerrainEvent } from '../game/battle';
 import type { TerrainTheme } from '../data/types';
-import { layerUrl, type CapStyle, type GameMap, type LayerName } from '../maps';
+import { getMap, layerSvg, type CapStyle, type GameMap, type LayerName } from '../maps';
+import { THEMES } from '../terrain/themes';
+import { calmInside, gradeRGB, gradeSvg, gradeTheme, lineColor, styleOf, type RGB } from './layerStyle';
 
-type RGB = [number, number, number];
-const INK: RGB = [42, 26, 46];
-/** outline width, and the largest distance from the edge that anything is drawn at (world px) */
-const LINE = 4, REACH = 8, CAP_REACH = 34, TILE = 200;
-/** strip on top of the ground: thickness, height of the drips or tufts, their width, light and dark colour, closing line */
+/** the largest distance from the edge that anything is drawn at (world px) */
+const REACH = 8, CAP_REACH = 34, TILE = 200;
+/** strip on top of the ground (colours before layerStyle.ts mutes them): thickness, height of the drips or tufts, their width, light and dark colour, closing line */
 const CAPS: Record<Exclude<CapStyle, 'none'>, { t: number; wave: number; len: number; light: RGB; dark: RGB; line: number }> = {
   snow: { t: 12, wave: 7, len: 30, light: [255, 255, 255], dark: [188, 212, 246], line: 2.4 },
   grass: { t: 10, wave: 8, len: 17, light: [156, 214, 92], dark: [82, 158, 72], line: 2.4 },
@@ -20,19 +20,43 @@ const CAPS: Record<Exclude<CapStyle, 'none'>, { t: number; wave: number; len: nu
 };
 const THEME_CAP: Record<string, CapStyle> = { snow: 'snow', ice: 'snow', castle: 'grass', sky: 'grass', beach: 'sand', pass: 'grass', jungle: 'grass', skull: 'grass' };
 
+/** `land` and `props` are the two halves of `terrain` */
+type GroundLayer = Exclude<LayerName, 'terrain'> | 'land' | 'props';
 const images = new Map<string, Promise<HTMLImageElement | null>>();
-/** Load one of a map's pictures (each is loaded once). */
-export function layerImage(id: string, layer: LayerName): Promise<HTMLImageElement | null> {
-  const url = layerUrl(id, layer);
-  if (!url) return Promise.resolve(null);
-  let p = images.get(url);
+/** Load one of a map's pictures in the colours of its layer (each is loaded once). */
+export function layerImage(id: string, layer: GroundLayer): Promise<HTMLImageElement | null> {
+  const key = `${id}/${layer}`;
+  let p = images.get(key);
   if (!p) {
-    p = new Promise((done) => { const im = new Image(); im.onload = () => done(im); im.onerror = () => { images.delete(url); done(null); }; im.src = url; });
-    images.set(url, p);
+    p = loadLayer(id, layer).catch(() => { images.delete(key); return null; });
+    images.set(key, p);
   }
   return p;
 }
-export const preloadMap = (id: string): Promise<unknown> => Promise.all((['sky', 'far', 'near', 'back', 'terrain', 'solid', 'decor'] as const).map((l) => layerImage(id, l)));
+/**
+ * Split a ground drawing into the land (big pieces reaching the bottom of the map; on floating islands, all the first pieces)
+ * and the houses, rocks, crates and ships on it. Only the land's inside is calmed down.
+ */
+function pick(svg: string, want: 'land' | 'props'): string {
+  const doc = new DOMParser().parseFromString(svg, 'image/svg+xml'), kids = [...doc.documentElement.children].filter((e) => e.tagName !== 'defs');
+  // a dark sheet, then the pieces of land and other shapes with a clipped inside, then loose things
+  const loose = kids.findIndex((e, i) => i > 0 && !e.hasAttribute('clip-path')), first = kids.slice(1, loose < 0 ? undefined : loose);
+  const deep = first.filter((e) => [...(e.querySelector('path')?.getAttribute('d') ?? '').matchAll(/-?[\d.]+ (-?[\d.]+)/g)].some((m) => Number(m[1]) >= 1195));
+  const land = new Set<Element>([kids[0], ...(deep.length ? deep : first)]);
+  for (const e of kids) if (land.has(e) !== (want === 'land')) e.remove();
+  return new XMLSerializer().serializeToString(doc);
+}
+async function loadLayer(id: string, layer: GroundLayer): Promise<HTMLImageElement | null> {
+  const part = layer === 'land' || layer === 'props', style = part ? 'terrain' : layer, map = getMap(id);
+  let svg = await layerSvg(id, style);
+  if (!svg || !map) return null;
+  if (part) svg = pick(svg, layer);
+  const im = new Image();
+  im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(gradeSvg(svg, style === 'solid' ? 'terrain' : style, THEMES[map.theme], id));
+  await new Promise((done, fail) => { im.onload = done; im.onerror = fail; });
+  return im;
+}
+export const preloadMap = (id: string): Promise<unknown> => Promise.all((['sky', 'far', 'near', 'back', 'land', 'props', 'solid', 'decor'] as const).map((l) => layerImage(id, l)));
 
 const canvasOf = (w: number, h: number): [HTMLCanvasElement, CanvasRenderingContext2D] => {
   const c = document.createElement('canvas');
@@ -48,9 +72,18 @@ export class MapGround {
   private decor: HTMLCanvasElement | null = null;
   private back: HTMLImageElement | null = null;
   private goneItems = new Set<number>();
+  /** outline width (world px) and colour, and the colours of the strip on top */
+  private readonly line: number;
+  private readonly ink: RGB;
+  private readonly caps: typeof CAPS;
   ready = false;
 
   constructor(private mask: TerrainMask, private theme: TerrainTheme, private map: GameMap) {
+    this.line = styleOf('terrain', map.id).outline;
+    this.ink = lineColor('terrain', theme);
+    const cap = (c: (typeof CAPS)['snow']) => ({ ...c, line: (c.line * this.line) / 4, light: gradeRGB(c.light, 'terrain', theme, map.id), dark: gradeRGB(c.dark, 'terrain', theme, map.id) });
+    this.caps = { snow: cap(CAPS.snow), grass: cap(CAPS.grass), sand: cap(CAPS.sand), stone: cap(CAPS.stone) };
+    this.theme = gradeTheme(theme, map.id);
     this.s = matchMedia('(pointer: coarse)').matches ? 1.5 : 2;
     [this.canvas, this.ctx] = canvasOf(mask.width * this.s, mask.height * this.s);
     void this.load();
@@ -58,10 +91,12 @@ export class MapGround {
 
   private async load(): Promise<void> {
     const id = this.map.id;
-    const [art, hard, decor, back] = await Promise.all([layerImage(id, 'terrain'), layerImage(id, 'solid'), layerImage(id, 'decor'), layerImage(id, 'back')]);
+    const [art, props, hard, decor, back] = await Promise.all([layerImage(id, 'land'), layerImage(id, 'props'), layerImage(id, 'solid'), layerImage(id, 'decor'), layerImage(id, 'back')]);
     const { width: W, height: H } = this.mask, c = this.ctx;
     c.scale(this.s, this.s);
     if (art) c.drawImage(art, 0, 0, W, H); else { c.fillStyle = this.theme.dirt[0]; c.fillRect(0, 0, W, H); }
+    calmInside(c, W, H, (x, y) => this.mask.isSolid(x, y));
+    if (props) c.drawImage(props, 0, 0, W, H);
     if (hard) c.drawImage(hard, 0, 0, W, H);
     for (let y = 0; y < H; y += TILE) for (let x = 0; x < W; x += TILE) this.edges(x, y, Math.min(W, x + TILE), Math.min(H, y + TILE));
     this.back = back;
@@ -145,7 +180,7 @@ export class MapGround {
 
   /** Cut the picture to the mask and draw the edge inside one rectangle (world px). */
   private edges(x0: number, y0: number, x1: number, y1: number): void {
-    const { width: W, height: H, data } = this.mask, s = this.s;
+    const { width: W, height: H, data } = this.mask, s = this.s, LINE = this.line, INK = this.ink, CUT = Math.min(1.5, LINE);
     x0 = Math.max(0, x0); y0 = Math.max(0, y0); x1 = Math.min(W, x1); y1 = Math.min(H, y1);
     if (x1 <= x0 || y1 <= y0) return;
     // work area with a margin, so neighbouring rectangles agree
@@ -207,6 +242,15 @@ export class MapGround {
       }
     }
 
+    // the top line smoothed across a few columns, worked out where it is needed
+    const soft = new Float32Array(n).fill(-1);
+    const topAt = (k: number): number => {
+      if (soft[k] >= 0) return soft[k];
+      let sum = 0, m = 0;
+      for (let q = -3; q <= 4; q++) { const kk = k + q; if (solid[kk] && Math.abs(depth[kk] - depth[k]) <= 7) { sum += depth[kk]; m++; } }
+      return (soft[k] = sum / Math.max(1, m));
+    };
+
     const ow = Math.round((x1 - x0) * s), oh = Math.round((y1 - y0) * s);
     const cut = new ImageData(ow, oh), ink = new ImageData(ow, oh);
     const cp = cut.data, ip = ink.data;
@@ -218,19 +262,16 @@ export class MapGround {
         const v = (sd[k] * (1 - tx) + sd[k + 1] * tx) * (1 - ty) + (sd[k + w] * (1 - tx) + sd[k + w + 1] * tx) * ty;
         const o = (oy * ow + ox) * 4;
         const cover = Math.max(0, Math.min(1, v * s + 0.5));
-        if (v < 1.5) cp[o + 3] = 255; // cleared, then the outline goes back on with a soft edge
+        if (v < CUT) cp[o + 3] = 255; // cleared, then the outline goes back on with a soft edge
         if (cover === 0) continue;
-        let r = INK[0], gr = INK[1], bl = INK[2], al = v < 1.5 ? cover : Math.max(0, Math.min(1, (LINE - v) * s + 0.5));
-        if (al < 1 && depth[k] < CAP_REACH && !hard[k]) {
-          // smooth the top line across a few columns
-          let sum = 0, m = 0;
-          for (let q = -3; q <= 4; q++) { const kk = k + q; if (solid[kk] && Math.abs(depth[kk] - depth[k]) <= 7) { sum += depth[kk]; m++; } }
-          const d = sum / Math.max(1, m) + ty, wx = ax + fx;
+        let r = INK[0], gr = INK[1], bl = INK[2], al = v < CUT ? cover : Math.max(0, Math.min(1, (LINE - v) * s + 0.5));
+        if (al < 1 && v >= CUT && depth[k] < CAP_REACH && !hard[k]) {
+          const here = topAt(k), next = solid[k + 1] && Math.abs(depth[k + 1] - depth[k]) <= 7 ? topAt(k + 1) : here, d = here + (next - here) * tx + ty, wx = ax + fx;
           const cell = (((ax + i) >> 3) << 12) | ((ay + j - Math.round(depth[k])) >> 2);
           let st = styleOf.get(cell);
           if (!st) { st = this.capAt(ax + i, ay + j - depth[k]); styleOf.set(cell, st); }
           if (st !== 'none') {
-            const cs = CAPS[st], phase = wx / cs.len;
+            const cs = this.caps[st], phase = wx / cs.len;
             const bump = st === 'snow' ? Math.abs(Math.sin(phase * Math.PI)) * (0.55 + 0.45 * Math.sin(phase * 1.7)) : cs.wave ? 1 - Math.abs(((phase % 1) + 1) % 1 * 2 - 1) * (0.75 + 0.25 * Math.sin(phase * 2.3)) : 0;
             const slim = Math.min(1, (thick[k] || 60) / 40), t = LINE + (cs.t + cs.wave * bump) * slim;
             const inCap = Math.max(0, Math.min(1, (t - d) * s + 0.5)), line = Math.max(0, Math.min(1, (t + cs.line - d) * s + 0.5));

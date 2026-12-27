@@ -36,7 +36,7 @@ type Glob<T> = Record<string, T>;
 const DATA = import.meta.glob('./*/map.json', { eager: true, import: 'default' }) as Glob<Omit<GameMap, 'id'>>;
 const GROUND_MASK = import.meta.glob('./*/terrain.png', { eager: true, query: '?mask', import: 'default' }) as Glob<string>;
 const HARD_MASK = import.meta.glob('./*/solid.png', { eager: true, query: '?mask', import: 'default' }) as Glob<string>;
-const LAYERS = import.meta.glob('./*/*.svg', { eager: true, query: '?url', import: 'default' }) as Glob<string>;
+const LAYERS = import.meta.glob('./*/*.svg', { query: '?raw', import: 'default' }) as Glob<() => Promise<string>>;
 
 /** All maps, easiest first. */
 export const MAPS: GameMap[] = Object.entries(DATA)
@@ -48,7 +48,8 @@ export const getMap = (id: string | undefined): GameMap | undefined => MAPS.find
 export const mapForSeed = (seed: number): GameMap => MAPS[Math.abs(seed) % MAPS.length];
 
 export type LayerName = 'sky' | 'far' | 'near' | 'back' | 'terrain' | 'solid' | 'decor';
-export const layerUrl = (id: string, layer: LayerName): string | undefined => LAYERS[`./${id}/${layer}.svg`];
+/** The text of one of a map's drawings (undefined when the map has no such layer). */
+export const layerSvg = (id: string, layer: LayerName): Promise<string> | undefined => LAYERS[`./${id}/${layer}.svg`]?.();
 
 /** A fresh, undamaged copy of the map's ground. */
 export function mapTerrain(m: GameMap): TerrainMask {

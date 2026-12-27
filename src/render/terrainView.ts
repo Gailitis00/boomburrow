@@ -8,6 +8,7 @@
 import type { TerrainMask } from '../terrain/mask';
 import type { TerrainTheme } from '../data/types';
 import type { TerrainEvent } from '../game/battle';
+import { calmInside } from './layerStyle';
 import { makeNoise2D, makeRng } from '../math/rng';
 import { findGroundY } from '../terrain/collision';
 
@@ -37,6 +38,7 @@ export class TerrainView {
     this.canvas.height = mask.height;
     this.ctx = this.canvas.getContext('2d')!;
     this.paint();
+    calmInside(this.ctx, mask.width, mask.height, (x, y) => mask.isSolid(x, y));
     this.backdrop = this.makeBackdrop();
     this.decorate();
   }

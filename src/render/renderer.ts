@@ -28,7 +28,9 @@ import { drawDamageNumber } from '../anim/characterRig';
 import { passiveValue } from '../game/factory';
 import { PHYS } from '../physics/constants';
 import type { Projectile } from '../physics/projectile';
-import { WeaponFx, drawBubble, drawEmber, drawFlying, drawGas, drawPellet, drawPlanes, insideBarrel } from './weaponFx';
+import { INTERACTIVE, gradeColor, gradeTheme } from './layerStyle';
+import { contactShadow, pop } from './pop';
+import { WeaponFx, drawBubble, drawEmber, drawFlying, drawGas, flyingReach, drawPellet, drawPlanes, insideBarrel } from './weaponFx';
 
 export interface ViewState {
   debug: boolean;
@@ -46,6 +48,10 @@ export interface ViewState {
 const AFTER = 0.9;
 
 const SERIF = "'Cinzel', 'Trajan Pro', Georgia, serif";
+/** names, HP: the chunky font of the menus */
+const CHUNKY = "'Lilita One', 'Arial Rounded MT Bold', system-ui, sans-serif";
+/** names and HP grow against the map when it is zoomed out */
+const labelScale = (zoom: number): number => Math.max(1, INTERACTIVE.minScreen / (INTERACTIVE.nameSize * zoom));
 const SANS = "'Source Sans 3', 'Segoe UI', system-ui, sans-serif";
 
 export class BattleRenderer {
@@ -60,7 +66,7 @@ export class BattleRenderer {
   rebuildTerrain(): void {
     const b = this.b;
     if (b.map) this.ground = new MapGround(b.terrain, b.theme, b.map);
-    else this.terrainView = new TerrainView(b.terrain, b.theme, b.setup.seed);
+    else this.terrainView = new TerrainView(b.terrain, gradeTheme(b.theme), b.setup.seed);
   }
   private time = 0;
   private anim: BattleAnimator;
@@ -73,9 +79,10 @@ export class BattleRenderer {
 
   constructor(private b: Battle) {
     this.cam = new Camera(b.width, b.height);
-    if (b.map) this.scene = new MapScene(b.map, b.theme); else this.parallax = new Parallax(b.theme, b.setup.seed);
+    if (b.map) this.scene = new MapScene(b.map, b.theme); else this.parallax = new Parallax(gradeTheme(b.theme), b.setup.seed);
     this.rebuildTerrain();
     this.anim = new BattleAnimator(b.chars);
+    void document.fonts?.load(`20px 'Lilita One'`);
     const h = b.localHero();
     if (h) { this.cam.x = this.cam.tx = h.x; this.cam.y = this.cam.ty = h.y - 100; }
   }
@@ -146,7 +153,7 @@ export class BattleRenderer {
     if (b.setup.practice === 'meteors') drawMetal(g, METEOR_LEVEL.metal);
     this.drawTelegraphs(g);
     for (const gr of b.graves) this.drawGrave(g, gr.x, gr.y);
-    for (const h of b.hazards) drawHazard(g, h, this.time);
+    for (const h of b.hazards) { contactShadow(g, h.x, h.y, 17, b.isSolid); pop(g, h.x, h.y - 14, 26, (p) => drawHazard(p, h, this.time)); }
     this.oil.drawBarrels(g, b, this.time);
     for (const cr of b.crates) this.drawCrate(g, cr);
     for (const f of b.flags) this.drawFlag(g, f);
@@ -173,7 +180,7 @@ export class BattleRenderer {
     if (cur && cur.alive) this.drawAim(g, cur, view);
     if (view.target) drawHitGround(g, view.target.ground, cam.zoom, this.time);
     if (b.mark) drawCalledMark(g, b.mark, cam.zoom, b.strikeDir());
-    for (const c of b.chars) if (c.alive) this.drawBars(g, c, c === cur);
+    for (const c of b.chars) if (c.alive) this.drawBars(g, c);
     this.drawFloaters(g);
     if (view.debug) this.drawDebug(g, view);
 
@@ -221,17 +228,19 @@ export class BattleRenderer {
 
   private drawChar(g: CanvasRenderingContext2D, c: Character, active: boolean) {
     if (c.totem) { this.drawTotem(g, c); return; }
-    // shadow
-    if (c.rope?.state !== 'attached') { g.fillStyle = 'rgba(0,0,0,0.18)'; g.beginPath(); g.ellipse(c.x, c.y + 1, c.look.size * 0.9, 3, 0, 0, Math.PI * 2); g.fill(); }
+    if (c.rope?.state !== 'attached') contactShadow(g, c.x, c.y, c.look.size * 1.5, this.b.isSolid);
     if (active && c.rope?.state !== 'attached') {
-      g.fillStyle = c.team === 'player' ? '#5aff7a' : '#ff5a5a';
-      const by = c.y - c.look.size * 2 - 52 + Math.sin(this.time * 5) * 3;
-      g.beginPath(); g.moveTo(c.x - 7, by); g.lineTo(c.x + 7, by); g.lineTo(c.x, by + 9); g.closePath(); g.fill();
+      const I = INTERACTIVE, up = (6 + 6 + I.hpSize * 0.86 + I.nameSize + 12) * labelScale(this.cam.zoom);
+      const by = c.y - c.look.size * 2 - (c.look.mask ? 18 : 12) - up + Math.sin(this.time * 5) * 3;
+      g.beginPath(); g.moveTo(c.x - 9, by); g.lineTo(c.x + 9, by); g.lineTo(c.x, by + 10); g.closePath();
+      g.lineJoin = 'round'; g.strokeStyle = I.color; g.lineWidth = 6; g.stroke(); g.fillStyle = c.team === 'player' ? '#5aff7a' : I.enemy; g.fill();
     }
     let pose = this.rope.pose(c, this.anim.pose(c));
     const put = this.oil.putDown(this.b, c);
     if (put && pose) pose = { ...pose, lean: pose.lean + 0.2 * put.dip, sy: pose.sy * (1 - 0.16 * put.dip), sx: pose.sx * (1 + 0.1 * put.dip) };
-    drawCharacter(g, c, this.time, active, pose, this.weaponFx, put);
+    // room for ears and hats, for the weapon in hand, and for its swing or flash
+    const s = c.look.size, reach = s * (this.weaponFx.busy(c.id) ? 9 : active ? 6 : 3.6);
+    pop(g, c.x, c.y - s, reach, (p) => drawCharacter(p, c, this.time, active, pose, this.weaponFx, put));
     if (c.statuses.some((s) => s.id === 'shield')) { g.save(); g.translate(c.x, c.y - c.look.size); drawBubble(g, c.look.size * 1.7, this.time); g.restore(); }
     if (c.statuses.some((s) => s.id === 'armored')) {
       g.strokeStyle = 'rgba(200,210,220,0.9)'; g.lineWidth = 4; g.setLineDash([6, 4]);
@@ -250,8 +259,13 @@ export class BattleRenderer {
       g.strokeStyle = `rgba(150,255,200,${0.25 + glow * 0.25})`; g.lineWidth = 2; g.setLineDash([8, 6]);
       g.beginPath(); g.moveTo(x, y - 52); g.lineTo(boss.x, boss.y - boss.look.size); g.stroke(); g.setLineDash([]);
     }
-    // shadow and base stones
-    g.fillStyle = 'rgba(0,0,0,0.25)'; g.beginPath(); g.ellipse(x, y + 1, 16, 4, 0, 0, Math.PI * 2); g.fill();
+    contactShadow(g, x, y, 24, this.b.isSolid);
+    pop(g, x, y - 34, 52, (p) => this.drawTotemPole(p, x, y, glow));
+    g.restore();
+  }
+
+  private drawTotemPole(g: CanvasRenderingContext2D, x: number, y: number, glow: number) {
+    g.save();
     g.fillStyle = '#6a6458'; g.beginPath(); g.ellipse(x - 7, y - 2, 7, 4, 0, 0, Math.PI * 2); g.ellipse(x + 8, y - 2, 6, 3.5, 0, 0, Math.PI * 2); g.fill();
     // three carved blocks, bottom to top
     const blocks: [number, number, string, string][] = [[y - 18, 13, '#7a4e2c', '#5a361c'], [y - 34, 12, '#8a5a32', '#62401f'], [y - 49, 11, '#94653a', '#6a4624']];
@@ -282,50 +296,64 @@ export class BattleRenderer {
     g.restore();
   }
 
-  private drawBars(g: CanvasRenderingContext2D, c: Character, active: boolean) {
+  private drawBars(g: CanvasRenderingContext2D, c: Character) {
     if (c.totem) return; // totems have no health bar
+    const I = INTERACTIVE, col = c.team === 'player' ? I.player : I.enemy, hanging = c.rope?.state === 'attached';
+    g.save();
     // under the feet while hanging, so the hands on the rope stay in view
-    const y = c.rope?.state === 'attached' ? c.y + 32 : c.y - c.look.size * 2 - (c.look.mask ? 30 : 24);
-    const col = c.team === 'player' ? '#7fc8ff' : '#ff8a7a';
-    g.textAlign = 'center';
-    g.font = `600 12px ${SANS}`;
-    g.lineWidth = 3; g.strokeStyle = 'rgba(0,0,0,0.7)';
-    g.strokeText(c.name, c.x, y - 12); g.fillStyle = col; g.fillText(c.name, c.x, y - 12);
-    const w = Math.max(40, c.look.size * 3), h = 5;
-    const frac = Math.max(0, c.hp / c.stats.maxHp);
-    g.fillStyle = 'rgba(10,8,6,0.75)'; g.fillRect(c.x - w / 2 - 1, y - 7, w + 2, h + 2);
-    g.fillStyle = c.team === 'player' ? '#3fa0e8' : '#d8483a';
-    g.fillRect(c.x - w / 2, y - 6, w * frac, h);
-    g.font = `700 13px ${SANS}`;
-    g.strokeText(String(Math.max(0, Math.ceil(c.hp))), c.x, y + 12); g.fillStyle = '#f2ead8'; g.fillText(String(Math.max(0, Math.ceil(c.hp))), c.x, y + 12);
-    let px = c.x - (c.statuses.length - 1) * 7;
+    g.translate(c.x, hanging ? c.y + 34 : c.y - c.look.size * 2 - (c.look.mask ? 18 : 12));
+    const k = labelScale(this.cam.zoom); // stays readable when zoomed out
+    g.scale(k, k); g.lineJoin = 'round'; g.textAlign = 'center'; g.strokeStyle = I.color;
+    const w = Math.max(44, c.look.size * 2.6), h = 6, frac = Math.max(0, Math.min(1, c.hp / c.stats.maxHp));
+    const text = (t: string, size: number, y: number) => { g.font = `400 ${size}px ${CHUNKY}`; g.lineWidth = size * 0.34; g.strokeText(t, 0, y); g.fillStyle = col; g.fillText(t, 0, y); };
+    const top = hanging ? 24 : 0;
+    text(c.name, I.nameSize, top - h - 6 - I.hpSize * 0.86);
+    text(String(Math.max(0, Math.ceil(c.hp))), I.hpSize, top - h - 5);
+    g.beginPath(); g.roundRect(-w / 2 - 2, top - h - 2, w + 4, h + 4, 4); g.fillStyle = I.color; g.fill();
+    if (frac > 0) { g.beginPath(); g.roundRect(-w / 2, top - h, w * frac, h, 2.5); g.fillStyle = col; g.fill(); g.fillStyle = 'rgba(255,255,255,0.45)'; g.fillRect(-w / 2 + 1.5, top - h + 1, Math.max(0, w * frac - 3), 1.6); }
+    // beside the bar, clear of the face
+    let px = w / 2 + 10;
     for (const s of c.statuses) {
       g.fillStyle = { poison: '#8fd13a', frozen: '#aae6ff', shield: '#6fb0ff', armored: '#c0c8d0', burning: '#ff8a3a', oiled: '#4a3a5e' }[s.id];
-      g.beginPath(); g.arc(px, y + 20, 4, 0, Math.PI * 2); g.fill(); g.strokeStyle = '#111'; g.lineWidth = 1; g.stroke();
-      px += 14;
+      g.beginPath(); g.arc(px, top - h / 2, 4.5, 0, Math.PI * 2); g.lineWidth = 3.6; g.stroke(); g.fill();
+      px += 13;
     }
-    void active;
+    g.restore();
   }
 
   private drawCrate(g: CanvasRenderingContext2D, cr: Crate) {
-    const x = cr.x, y = cr.y;
+    const x = cr.x, t = this.time + cr.id, I = INTERACTIVE;
+    const y = cr.y - (cr.landed ? I.bob * (1 + Math.sin(t * 2.6)) : 0), w = 28, h = 25, r = 46;
+    contactShadow(g, x, cr.y, w * 0.72, this.b.isSolid);
+    const glow = g.createRadialGradient(x, y - h / 2, 6, x, y - h / 2, r), a = I.glow * (0.75 + 0.25 * Math.sin(t * 3));
+    glow.addColorStop(0, `rgba(255,232,120,${a})`); glow.addColorStop(1, 'rgba(255,220,90,0)');
+    g.fillStyle = glow; g.beginPath(); g.arc(x, y - h / 2, r, 0, Math.PI * 2); g.fill();
     if (cr.chute) {
-      g.strokeStyle = 'rgba(40,30,20,0.8)'; g.lineWidth = 1;
-      for (const dx of [-26, -10, 10, 26]) { g.beginPath(); g.moveTo(x + dx, y - 62); g.lineTo(x + dx * 0.3, y - 22); g.stroke(); }
-      const pg = g.createLinearGradient(x - 34, 0, x + 34, 0);
-      pg.addColorStop(0, '#9a3a2a'); pg.addColorStop(0.5, '#e8d8b8'); pg.addColorStop(1, '#9a3a2a');
-      g.fillStyle = pg;
-      g.beginPath(); g.moveTo(x - 34, y - 60); g.quadraticCurveTo(x, y - 100, x + 34, y - 60); g.quadraticCurveTo(x, y - 70, x - 34, y - 60); g.fill();
+      g.strokeStyle = I.color; g.lineWidth = 2.4; g.lineCap = 'round';
+      for (const dx of [-32, -11, 11, 32]) { g.beginPath(); g.moveTo(x + dx, y - 64); g.lineTo(x + dx * 0.35, y - h); g.stroke(); }
     }
-    const w = 24, h = 22;
-    const wg = g.createLinearGradient(0, y - h, 0, y);
-    wg.addColorStop(0, '#b8844a'); wg.addColorStop(1, '#6a4422');
-    g.fillStyle = wg; g.fillRect(x - w / 2, y - h, w, h);
-    g.strokeStyle = '#3a2410'; g.lineWidth = 1.5; g.strokeRect(x - w / 2, y - h, w, h);
-    g.beginPath(); g.moveTo(x - w / 2, y - h); g.lineTo(x + w / 2, y); g.moveTo(x + w / 2, y - h); g.lineTo(x - w / 2, y); g.stroke();
-    g.fillStyle = '#9aa0a8';
-    for (const [dx, dy] of [[-w / 2, -h], [w / 2 - 4, -h], [-w / 2, -4], [w / 2 - 4, -4]]) g.fillRect(x + dx, y + dy, 4, 4);
-    g.fillStyle = '#e8c060'; g.font = `700 9px ${SANS}`; g.textAlign = 'center'; g.fillText('SUPPLY', x, y - h - 4);
+    pop(g, x, y - 40, 70, (c) => {
+      c.lineJoin = 'round'; c.lineCap = 'round'; c.strokeStyle = I.color;
+      if (cr.chute) {
+        c.lineWidth = 1.6;
+        const dome = new Path2D(`M${x - 38} ${y - 62}C${x - 34} ${y - 112} ${x + 34} ${y - 112} ${x + 38} ${y - 62}Q${x + 25} ${y - 70} ${x + 13} ${y - 63}Q${x} ${y - 71} ${x - 13} ${y - 63}Q${x - 25} ${y - 70} ${x - 38} ${y - 62}Z`);
+        c.fillStyle = '#ffffff'; c.fill(dome);
+        c.save(); c.clip(dome); c.fillStyle = '#ff3b30'; c.beginPath();
+        for (const [l, m] of [[-38, -13], [13, 38]]) { c.moveTo(x, y - 106); c.quadraticCurveTo(x + l * 1.1, y - 98, x + l, y - 56); c.lineTo(x + m, y - 56); c.quadraticCurveTo(x + m * 1.1, y - 98, x, y - 106); }
+        c.fill(); c.restore(); c.stroke(dome);
+      }
+      // bright boards, a red strap and a white star
+      const box = new Path2D(); box.roundRect(x - w / 2, y - h, w, h, 3);
+      c.fillStyle = '#ffb81f'; c.fill(box);
+      c.save(); c.clip(box);
+      c.fillStyle = '#ffdc4a'; c.fillRect(x - w / 2, y - h, w, 6);
+      c.fillStyle = '#e8860f'; c.fillRect(x - w / 2, y - 5, w, 5); c.fillRect(x + w / 2 - 4, y - h, 4, h);
+      c.fillStyle = '#ff3b30'; c.fillRect(x - w / 2, y - h * 0.68, w, h * 0.36);
+      c.restore();
+      c.lineWidth = 1.6; c.stroke(box);
+      c.beginPath(); for (let i = 0; i < 10; i++) { const q = -Math.PI / 2 + (i * Math.PI) / 5, d = i % 2 ? 3.7 : 8; c.lineTo(x + Math.cos(q) * d, y - h / 2 + Math.sin(q) * d); } c.closePath();
+      c.lineWidth = 2.4; c.stroke(); c.fillStyle = '#ffffff'; c.fill();
+    });
   }
 
   /** Molotov flames on the ground, and characters who are on fire. */
@@ -358,7 +386,8 @@ export class BattleRenderer {
   private drawProjectiles(g: CanvasRenderingContext2D) {
     for (const p of this.b.projectiles) {
       if (!p.isSub && insideBarrel(p.weaponId, this.b.char(p.ownerId)?.look.size ?? 15, p.travelled ?? 0)) continue;
-      if (p.spec.kind === 'pellets') { g.save(); g.translate(p.x, p.y); g.rotate(Math.atan2(p.vy, p.vx)); drawPellet(g, p.weaponId, (p.spec.count ?? 5) > 7); g.restore(); }
+      if (p.spec.kind === 'pellets') pop(g, p.x, p.y, 24, (q) => { q.translate(p.x, p.y); q.rotate(Math.atan2(p.vy, p.vx)); drawPellet(q, p.weaponId, (p.spec.count ?? 5) > 7); });
+      else if (flyingReach(p)) pop(g, p.x, p.y, flyingReach(p), (q) => drawFlying(q, p));
       else drawFlying(g, p);
       this.drawFuse(g, p);
     }
@@ -372,11 +401,20 @@ export class BattleRenderer {
     g.strokeStyle = '#2a1a2e'; g.lineWidth = 4; g.lineJoin = 'round'; g.strokeText(txt, p.x, y); g.fillText(txt, p.x, y);
   }
 
+  /** bits of the ground fly in the ground's colours */
+  private debris = new Map<string, string>();
+  private debrisColor(c: string): string {
+    if (!/^#[0-9a-f]{6}$/i.test(c)) return c;
+    let v = this.debris.get(c);
+    if (!v) { v = gradeColor(c, 'terrain', this.b.theme, this.b.map?.id); this.debris.set(c, v); }
+    return v;
+  }
+
   private drawParticles(g: CanvasRenderingContext2D) {
     for (const p of this.b.particles) {
       const a = 1 - p.life / p.max;
       g.globalAlpha = Math.max(0, p.kind === 'smoke' ? a * 0.5 : a);
-      g.fillStyle = p.color;
+      g.fillStyle = p.kind === 'debris' ? this.debrisColor(p.color) : p.color;
       if (p.kind === 'debris') g.fillRect(p.x - p.size / 2, p.y - p.size / 2, p.size, p.size);
       else { g.beginPath(); g.arc(p.x, p.y, p.kind === 'smoke' ? p.size * (1 + p.life) : p.size, 0, Math.PI * 2); g.fill(); }
     }

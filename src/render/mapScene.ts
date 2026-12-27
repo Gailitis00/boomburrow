@@ -3,6 +3,7 @@ import type { TerrainTheme } from '../data/types';
 import type { GameMap } from '../maps';
 import type { Camera } from './camera';
 import { layerImage } from './mapGround';
+import { gradeColor, gradeTheme, lineColor, styleOf } from './layerStyle';
 
 /** parallax layers cover the map plus 300 px above and 100 px below it (see tools/maps/kit.py) */
 const TOP = -300, TALL = 1600;
@@ -11,7 +12,16 @@ const LAYERS = [['sky', 0.06], ['far', 0.22], ['near', 0.5]] as const;
 export class MapScene {
   private layers: { canvas: HTMLCanvasElement; depth: number }[] = [];
 
+  /** the foam on the water, and the sea of clouds */
+  private foam: string;
+  private clouds: string[];
+  private line: string;
+
   constructor(private map: GameMap, private theme: TerrainTheme) {
+    this.foam = gradeColor('#ffffff', 'terrain', theme, map.id);
+    this.clouds = ['#c9dcf8', '#e6f0ff', '#ffffff'].map((c) => gradeColor(c, 'near', theme, map.id));
+    this.line = `rgb(${lineColor('terrain', theme).map(Math.round).join(',')})`;
+    this.theme = gradeTheme(theme, map.id);
     const k = matchMedia('(pointer: coarse)').matches ? 1 : 1.25;
     void Promise.all(LAYERS.map(([name]) => layerImage(map.id, name))).then((list) => {
       this.layers = list.flatMap((im, i) => {
@@ -53,9 +63,9 @@ export class MapScene {
     g.globalAlpha = 0.93;
     wave(-5, 9, 46, 0.5); g.fillStyle = this.theme.water; g.fill();
     g.globalAlpha = 1;
-    g.strokeStyle = '#2a1a2e'; g.lineWidth = 4; g.stroke();
+    g.strokeStyle = this.line; g.lineWidth = styleOf('terrain', this.map.id).outline; g.stroke();
     g.globalAlpha = 0.6;
-    wave(0, 9, 46, 0.5); g.save(); g.clip(); g.fillStyle = '#ffffff'; g.fillRect(x0, level - 6, x1 - x0, 7); g.restore();
+    wave(0, 9, 46, 0.5); g.save(); g.clip(); g.fillStyle = this.foam; g.fillRect(x0, level - 6, x1 - x0, 7); g.restore();
     g.globalAlpha = 0.3; g.fillStyle = '#1f2a63';
     wave(34, 12, 70, -0.35); g.fill();
     wave(74, 14, 92, 0.25); g.fill();
@@ -64,7 +74,7 @@ export class MapScene {
 
   private drawCloudSea(g: CanvasRenderingContext2D, time: number, x0: number, x1: number, bottom: number): void {
     const H = this.map.height;
-    for (const [y, r, gap, speed, fill, a] of [[H - 52, 66, 96, 7, '#c9dcf8', 0.75], [H - 4, 78, 116, -10, '#e6f0ff', 0.9], [H + 58, 92, 130, 14, '#ffffff', 1]] as const) {
+    for (const [y, r, gap, speed, fill, a] of [[H - 52, 66, 96, 7, this.clouds[0], 0.75], [H - 4, 78, 116, -10, this.clouds[1], 0.9], [H + 58, 92, 130, 14, this.clouds[2], 1]] as const) {
       g.globalAlpha = a; g.fillStyle = fill;
       g.beginPath();
       g.rect(x0, y + r * 0.35, x1 - x0, bottom);
