@@ -253,6 +253,19 @@ export const ITEMS: Item[] = [
 
 // ---------------- catalog rules applied once at load ----------------
 
+/** An upgraded weapon has as many uses as the weapon it is made from: an unlimited one (Bazooka) stays unlimited (Plasma Launcher). */
+for (let changed = true; changed;) {
+  changed = false;
+  for (const r of RECIPES) {
+    const from = ITEMS.find((i) => i.id === r.inputs[0])?.weapon, to = ITEMS.find((i) => i.id === r.output);
+    if (from?.uses === -1 && to?.weapon && to.weapon.uses !== -1) {
+      to.weapon.uses = -1;
+      to.description = `${to.description.replace(/\s*$/, '')} Never runs out.`;
+      changed = true;
+    }
+  }
+}
+
 /** Every limited weapon can be bought up to this many times; each purchase adds one use per battle. */
 export const MAX_BUY_USES = 4;
 
