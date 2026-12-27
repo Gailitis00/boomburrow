@@ -123,16 +123,17 @@ export interface SwapRay {
 /** The straight ray `c` would fire now: it stops at the first character, crate or barrel, at the ground and at the water. */
 export function swapRay(b: Battle, c: Character): SwapRay {
   const a = aimWorldAngle(c), ux = Math.cos(a), uy = -Math.sin(a), x0 = c.x, y0 = c.y - c.look.size;
-  const others = b.alive().filter((o) => o !== c);
+  const wet = b.waterLevel; // nothing under water can be hit
+  const others = b.alive().filter((o) => o !== c && o.y - o.look.size < wet);
   for (let d = 0; d < SWAP.range; d += 2) {
     const x = x0 + ux * d, y = y0 + uy * d, end = { x0, y0, x, y };
     const char = others.find((o) => Math.hypot(o.x - x, o.y - o.look.size - y) < o.look.size);
     if (char) return { ...end, char };
-    const box = b.crates.find((o) => Math.abs(o.x - x) < 13 && y > o.y - 23 && y < o.y + 1) ?? b.hazards.find((o) => o.kind === 'barrel' && Math.hypot(o.x - x, o.y - 14 - y) < 14);
+    const box = b.crates.find((o) => o.y - 11 < wet && Math.abs(o.x - x) < 13 && y > o.y - 23 && y < o.y + 1) ?? b.hazards.find((o) => o.kind === 'barrel' && o.y - 14 < wet && Math.hypot(o.x - x, o.y - 14 - y) < 14);
     if (box) return { ...end, box };
-    const barrel = b.barrels.find((o) => Math.hypot(o.x - x, o.y - y) < BARREL.size);
+    const barrel = b.barrels.find((o) => o.y < wet && Math.hypot(o.x - x, o.y - y) < BARREL.size);
     if (barrel) return { ...end, barrel };
-    if (y >= b.waterLevel || (d > c.look.size * 0.7 && b.terrain.isSolid(x, y))) return end;
+    if (y >= wet || (d > c.look.size * 0.7 && b.terrain.isSolid(x, y))) return end;
     if (x < -200 || x > b.width + 200 || y < -1500) return end;
   }
   return { x0, y0, x: x0 + ux * SWAP.range, y: y0 + uy * SWAP.range };
@@ -162,7 +163,7 @@ export function fireSwapRay(b: Battle, c: Character): boolean {
   const r = char ? char.look.size : barrel ? BARREL.size : 11, lift = barrel ? r : 0;
   const to = { x: target.x, y: target.y + lift };
   const mine = room(b, to.x, to.y, size), theirs = room(b, from.x, from.y, r);
-  if (to.y - r > b.waterLevel || inHard(b, to.x, to.y - r, r * 0.6) || !mine || !theirs) return wasted('Can\u2019t swap with that!');
+  if (inHard(b, to.x, to.y - r, r * 0.6) || !mine || !theirs) return wasted('Can\u2019t swap with that!');
   land(b, c, mine);
   if (char) land(b, char, theirs);
   else { target.x = theirs.x; target.y = theirs.y - lift - 1; }

@@ -581,6 +581,7 @@ export class Battle {
       this.phaseT = 0;
       if (spec.rooted) { this.rooted = true; c.crouch = undefined; }
     }
+    if (spec.kind === 'swap') c.power = 0; // the turn goes on: the next weapon charges from nothing
     if (!this.canUse(c, c.weaponId)) c.weaponId = c.quickBar.find((id) => this.canUse(c, id)) ?? 'bazooka';
     if (hanging && c.ammo.grapple) c.weaponId = 'grapple'; // the fire button is for the rope again, to get away
     return res;

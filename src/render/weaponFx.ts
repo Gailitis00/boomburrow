@@ -15,7 +15,7 @@ const SWING_TIME = SWING.lift + SWING.slam + SWING.hold + SWING.back;
 const RAISED = -1.9, DOWN = 0.45;
 /** The sparks of a melee hit wait for the weapon to come down. */
 const HIT_DELAY = SWING.lift + SWING.slam;
-const SHOT_TIME = 0.8, IMPACT_TIME = 0.34, BLAST_TIME = 0.55, PUFF_TIME = 0.45, BEAM_TIME = 0.4;
+const SHOT_TIME = 0.8, IMPACT_TIME = 0.34, BLAST_TIME = 0.55, TITAN_TIME = 1.1, PUFF_TIME = 0.45, BEAM_TIME = 0.4;
 /** A throw: the arm swings, stays empty, and takes out the next one. */
 const THROW = { swing: 0.12, empty: 0.7, grow: 0.2 };
 const USE_TIME = 0.8, WRECK_TIME = 1.3;
@@ -73,6 +73,7 @@ export interface Flying { id: number; weaponId: string; /** the weapon a bomblet
 export interface Motion { turn: number; kick: number; /** size of the weapon in the hand: 0 = just thrown */ grow?: number; /** the launcher's rocket is gone */ empty?: boolean }
 const STILL: Motion = { turn: 0, kick: 0 };
 
+const lasts = (i: Impact) => (!i.blast ? IMPACT_TIME : i.look === LOOKS.titan_grenade ? TITAN_TIME : BLAST_TIME);
 const ease = (t: number) => 1 - (1 - t) ** 3;
 const part = (t: number, from: number, long: number) => Math.max(0, Math.min(1, (t - from) / long));
 
@@ -101,7 +102,7 @@ export class WeaponFx {
     for (const m of this.moves.values()) m.t += dt;
     for (const [id, m] of this.moves) if (m.t > (m.kind === 'swing' ? SWING_TIME : m.kind === 'throw' ? THROW_TIME : m.kind === 'use' ? USE_TIME : SHOT_TIME)) this.moves.delete(id);
     for (const i of this.impacts) i.t += dt;
-    this.impacts = this.impacts.filter((i) => i.t < (i.blast ? BLAST_TIME : IMPACT_TIME));
+    this.impacts = this.impacts.filter((i) => i.t < lasts(i));
     for (const p of this.puffs) p.t += dt;
     this.puffs = this.puffs.filter((p) => p.t < PUFF_TIME);
     for (const w of this.wrecks) { w.t += dt; w.vy += 760 * dt; w.x += w.vx * dt; w.y += w.vy * dt; w.a += w.spin * dt; }
@@ -191,7 +192,7 @@ export class WeaponFx {
     for (const r of this.rocks) drawChunk(g, r);
     for (const i of this.impacts) {
       if (i.t < 0) continue;
-      const t = i.t / (i.blast ? BLAST_TIME : IMPACT_TIME), r = i.r * (0.55 + 0.45 * ease(Math.min(1, t * 2.5))), fade = 1 - part(t, 0.55, 0.45);
+      const t = i.t / lasts(i), r = i.r * (0.55 + 0.45 * ease(Math.min(1, t * 2.5))), fade = 1 - part(t, 0.55, 0.45);
       g.save(); g.translate(i.x, i.y); g.lineJoin = 'round'; g.globalAlpha = fade;
       if ((i.look === LOOKS.meteor_shower || i.look === LOOKS.titan_grenade) && i.t < 0.14) { // a flash before the fireball
         const f = g.createRadialGradient(0, 0, 4, 0, 0, i.r * 3); f.addColorStop(0, 'rgba(255,250,220,.95)'); f.addColorStop(0.35, 'rgba(255,200,110,.5)'); f.addColorStop(1, 'rgba(255,150,60,0)');
@@ -201,7 +202,8 @@ export class WeaponFx {
       // a blast leaves a ring of round smoke behind
       if (i.blast) {
         const ball = (k: number, extra: number, scale = 1) => { const a = k * 1.047 + i.seed, d = k < 6 ? i.r * (0.35 + 0.4 * ease(t)) : 0, z = i.r * (k < 6 ? 0.36 + (k % 3) * 0.09 : 0.55) * (1 - part(t, 0.45, 0.55) * 0.8); dot(g, Math.cos(a) * d - (scale < 1 ? z * 0.2 : 0), Math.sin(a) * d - i.r * 0.25 * t - (scale < 1 ? z * 0.25 : 0), z * scale + extra); };
-        const [shade, light] = i.look.smoke ?? SMOKE;
+        // the Titan's cloud is still fire at first
+        const [shade, light] = i.look === LOOKS.titan_grenade && t < 0.42 ? HOT : i.look.smoke ?? SMOKE;
         g.fillStyle = INK; for (let k = 0; k < 7; k++) ball(k, line * 0.6);
         g.fillStyle = shade; for (let k = 0; k < 7; k++) ball(k, 0);
         g.fillStyle = light; for (let k = 0; k < 7; k++) ball(k, 0, 0.55);
