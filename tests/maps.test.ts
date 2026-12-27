@@ -69,6 +69,11 @@ describe.each(MAPS.map((m) => [m.name, m] as const))('%s', (_n, m) => {
 });
 
 describe('maps in battle', () => {
+  it('lets you destroy everything on the giant object maps', () => {
+    const giant = MAPS.filter((m) => m.ink);
+    expect(giant).toHaveLength(3);
+    for (const m of giant) expect(mapTerrain(m).data.includes(HARD), m.name).toBe(false);
+  });
   const castle = getMap('castle-arena')!, sky = getMap('floating-islands')!;
   it('keeps metal and old stone when something explodes', () => {
     const t = mapTerrain(castle), hard = t.data.reduce((n, v) => n + (v === HARD ? 1 : 0), 0);

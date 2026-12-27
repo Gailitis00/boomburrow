@@ -1,4 +1,4 @@
-"""Giant Drill Mine (medium): a huge, very tired drilling machine whose steel arm reaches over the whole pit. Arm, drill and tracks never break."""
+"""Giant Drill Mine (medium): a huge, very tired drilling machine whose steel arm reaches over the whole pit."""
 from big import *
 m = Big('giant-drill-mine', 'Giant Drill Mine', 2, 'drill', 'Nobody knows how to switch it off.', ink='#2b2233')
 m.water, m.wind = None, (.1, .8)
@@ -64,12 +64,12 @@ tr = stadium(1590, 2470, 752, 918); wheels = ''
 for x, r in ((1673, 56), (1800, 38), (1896, 38), (1992, 38), (2088, 38), (2184, 38), (2280, 38), (2372, 38)):
     y = 835 if r > 40 else 858; wheels += P(ell(x, y, r), ST, INK[0], 5) + clip(ell(x, y, r - 2), flat(ell(x + r * .5, y + r * .5, r), ST_D) + flat(ell(x - r * .4, y - r * .5, r * .34, r * .2), ST_L)) + P(ell(x, y, r * .36), YEL, INK[0], 4)
 links = ''.join(ln(f'M{x} 748v24M{x} 898v24', 5) for x in range(1690, 2400, 40))
-m.hard(tr, cel(tr, DK_L, (rect(1580, 742, 800, 16), '#8d819c'), (stadium(1612, 2450, 774, 896), DK), links, wheels))
+m.add(tr, cel(tr, DK_L, (rect(1580, 742, 800, 16), '#8d819c'), (stadium(1612, 2450, 774, 896), DK), links, wheels))
 
 # the arm: pistons, boom, elbow
-def steel(pts, c=(YEL, YEL_D, YEL_L), over='', side=1): d, a = tube(pts, *c, over=over, side=side); m.hard(d, a)
-def joint(x, y, r): d = ell(x, y, r); m.hard(d, cel(d, ST, (ell(x + r * .4, y + r * .4, r), ST_D), (ell(x - r * .4, y - r * .5, r * .28, r * .18), ST_L), P(ell(x, y, r * .42), DK, INK[0], 4.5)))
-sh = poly([(1590, 700), (1610, 640), (1660, 600), (1740, 600), (1790, 640), (1790, 780), (1610, 780)]); m.hard(sh, cel(sh, YEL_D, (poly([(1590, 700), (1610, 640), (1660, 600), (1740, 600), (1745, 616), (1668, 618), (1628, 654), (1612, 704)]), YEL_L), (rect(1580, 730, 230, 60), YEL_DD)))
+def steel(pts, c=(YEL, YEL_D, YEL_L), over='', side=1): d, a = tube(pts, *c, over=over, side=side); m.add(d, a)
+def joint(x, y, r): d = ell(x, y, r); m.add(d, cel(d, ST, (ell(x + r * .4, y + r * .4, r), ST_D), (ell(x - r * .4, y - r * .5, r * .28, r * .18), ST_L), P(ell(x, y, r * .42), DK, INK[0], 4.5)))
+sh = poly([(1590, 700), (1610, 640), (1660, 600), (1740, 600), (1790, 640), (1790, 780), (1610, 780)]); m.add(sh, cel(sh, YEL_D, (poly([(1590, 700), (1610, 640), (1660, 600), (1740, 600), (1745, 616), (1668, 618), (1628, 654), (1612, 704)]), YEL_L), (rect(1580, 730, 230, 60), YEL_DD)))
 steel([(1604, 700, 17), (1490, 540, 17)], (ST_L, ST, '#eceaf2')); steel([(1508, 566, 28), (1372, 372, 28)], (YEL_D, YEL_DD, YEL_L))
 steel([(1700, 690, 66), (1560, 520, 60), (1420, 370, 54), (1290, 246, 50)], side=-1, over=ln('M1640 560L1470 386', 5, YEL_DD))
 steel([(1300, 236, 50), (1130, 196, 58), (960, 204, 56), (800, 250, 50), (668, 312, 44)], side=-1, over=P(rect(960, 188, 170, 30, 12), YEL_D, INK[0], 4) + ln('M850 226v52', 5, YEL_DD))
@@ -77,14 +77,14 @@ joint(1294, 240, 62); joint(1690, 684, 50)
 # the drill itself
 A = Part(m, 560, 440, 33.3)
 dome = 'M-112 0V-96Q-110 -150 -60 -168H60Q110 -150 112 -96V0Z'
-A.hard(dome, cel(dome, YEL, (rect(20, -180, 100, 200), YEL_D), (rect(-96, -130, 18, 120), YEL_L), ln('M-60 -110H50M-60 -80H50M-60 -50H50', 7, YEL_DD)))
+A.add(dome, cel(dome, YEL, (rect(20, -180, 100, 200), YEL_D), (rect(-96, -130, 18, 120), YEL_L), ln('M-60 -110H50M-60 -80H50M-60 -50H50', 7, YEL_DD)))
 edge = [(-150, 14), (-158, 60), (-128, 84), (-132, 128), (-102, 152), (-104, 196), (-76, 220), (-76, 262), (-50, 286), (-48, 324), (-24, 348), (0, 420), (26, 340), (50, 306), (54, 270), (80, 240), (80, 200), (106, 172), (108, 132), (134, 104), (138, 60), (158, 40), (150, 14)]
 cone = poly(edge); th = lambda y, w: f'M{-w - 30} {y}Q0 {y + 74} {w + 40} {y - 40}V{y - 8}Q0 {y + 108} {-w - 30} {y + 32}Z'
-A.hard(cone, cel(cone, ST, ('M30 0H170V440H0Q40 200 30 0Z', ST_D), ('M-130 20L-96 20L-30 330L-40 330Z', ST_L), *[(th(y, w), DK_L) for y, w in ((70, 140), (138, 115), (206, 88), (272, 62), (332, 36))], *[ln(th(y, w), 4) for y, w in ((70, 140), (138, 115), (206, 88), (272, 62), (332, 36))]))
-col = rect(-170, -14, 340, 44, 18); A.hard(col, cel(col, DK, (rect(-170, -14, 340, 14), DK_L), ''.join(P(poly([(x, -20), (x + 26, -20), (x + 6, 40), (x - 20, 40)]), YEL, None) for x in range(-150, 170, 56))))
+A.add(cone, cel(cone, ST, ('M30 0H170V440H0Q40 200 30 0Z', ST_D), ('M-130 20L-96 20L-30 330L-40 330Z', ST_L), *[(th(y, w), DK_L) for y, w in ((70, 140), (138, 115), (206, 88), (272, 62), (332, 36))], *[ln(th(y, w), 4) for y, w in ((70, 140), (138, 115), (206, 88), (272, 62), (332, 36))]))
+col = rect(-170, -14, 340, 44, 18); A.add(col, cel(col, DK, (rect(-170, -14, 340, 14), DK_L), ''.join(P(poly([(x, -20), (x + 26, -20), (x + 6, 40), (x - 20, 40)]), YEL, None) for x in range(-150, 170, 56))))
 joint(660, 306, 44)
 # rubble over the tip
-rb = poly([(250, 780), (268, 716), (306, 700), (340, 716), (372, 706), (410, 738), (440, 790)]); m.add(rb, cel(rb, RK, (poly([(340, 716), (372, 706), (410, 738), (440, 790), (350, 790)]), RK_D), (poly([(268, 716), (306, 700), (340, 716), (330, 728), (276, 734)]), RK_L))); m.cover(1)
+rb = poly([(250, 780), (268, 716), (306, 700), (340, 716), (372, 706), (410, 738), (440, 790)]); m.add(rb, cel(rb, RK, (poly([(340, 716), (372, 706), (410, 738), (440, 790), (350, 790)]), RK_D), (poly([(268, 716), (306, 700), (340, 716), (330, 728), (276, 734)]), RK_L)))
 
 # ---- floating rock and lost pieces of track ----
 rock([(884, 734), (930, 718), (1040, 714), (1100, 722), (1134, 738)], [(1112, 784), (1070, 812), (1046, 850), (1000, 838), (960, 846), (936, 800), (900, 782)], 2); chunk(1210, 540, 170, 110, 5); chunk(990, 980, 190, 120, 7); chunk(1270, 800, 160, 110, 12); chunk(190, 216, 230, 120, 4); chunk(884, 392, 150, 92, 9); chunk(2280, 200, 0.1, 0.1, 1) if 0 else None
@@ -95,12 +95,12 @@ def track(pts):
     sp = spline([(x, y, 15) for x, y in pts], 4); o = []; n = len(sp)
     for i in range(4, n - 6, 9):
         x, y, _ = sp[i]; a = math.degrees(math.atan2(sp[i + 1][1] - sp[i - 1][1], sp[i + 1][0] - sp[i - 1][0])); g = f'<g transform="translate({x:.1f} {y:.1f}) rotate({a:.1f})">'; q = rect(-12, 4, 24, 26, 5)
-        m.solid.append((g + P(q, '#fff', None) + '</g>', g + P(q, DK, INK[0], 4.5) + '</g>'))
-    d, a = tube([(x, y, 15) for x, y in pts], DK_L, DK, '#a093b0', over=''.join(ln(poly([sp[i][:2], sp[i + 1][:2]], False), 34, INK[0]) for i in range(0)), side=-1, hl=(.62, .3)) ; m.hard(d, a)
+        m.terrain.append((g + P(q, '#fff', None) + '</g>', g + P(q, DK, INK[0], 4.5) + '</g>'))
+    d, a = tube([(x, y, 15) for x, y in pts], DK_L, DK, '#a093b0', over=''.join(ln(poly([sp[i][:2], sp[i + 1][:2]], False), 34, INK[0]) for i in range(0)), side=-1, hl=(.62, .3)) ; m.add(d, a)
 track([(742, 994), (800, 1000), (850, 1010)]) if 0 else None
 track([(1130, 1070), (1200, 1040), (1290, 1032), (1380, 1050), (1430, 1090)]); track([(1000, 420), (1060, 400), (1130, 404), (1180, 380)]); track([(566, 640), (640, 618), (730, 622), (810, 600)])
 # a lost wheel
-q = ell(1428, 874, 44); m.hard(q, cel(q, ST, (ell(1450, 896, 44), ST_D), (ell(1411, 851, 14, 9), ST_L), P(ell(1428, 874, 17), YEL, INK[0], 4.5)))
+q = ell(1428, 874, 44); m.add(q, cel(q, ST, (ell(1450, 896, 44), ST_D), (ell(1411, 851, 14, 9), ST_L), P(ell(1428, 874, 17), YEL, INK[0], 4.5)))
 
 # ---- small things in front ----
 cone_ = P('M-20 4H20L16 -4H-16Z', '#e98a3a', INK[0], 3.5) + clip('M-12 -4L-4 -42H4L12 -4Z', flat('M-12 -4L-4 -42H4L12 -4Z', '#f09a45') + flat(rect(-12, -28, 24, 10), '#fff3dc')) + ln('M-12 -4L-4 -42H4L12 -4Z', 3.5)

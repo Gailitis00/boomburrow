@@ -7,12 +7,9 @@ import math, random
 from kit import W, H, SKY_TOP, SKY_H, Map, P, clip, smooth, poly, rect, ell, at, grad, rgrad, mix, join
 
 class Big(Map):
-    """A map with its own outline colour, no far-away scenery, and small things drawn in front of the characters."""
+    """A map with its own outline colour, no far-away scenery, nothing that can't be destroyed, and small things drawn in front of the characters."""
     front = True
     def __init__(s, *a, ink): super().__init__(*a); s.ink = ink; INK[0] = ink
-    def cover(s, n):
-        """The last n pieces of terrain lie in front of the hard parts: draw them there too, still breakable."""
-        for d, a in s.terrain[-n:]: s.solid.append((d.replace('#fff', '#000') if d[0] == '<' else P(d, '#000', None), a))
 INK = ['#3a2a3a']
 OUT = 4.5
 
@@ -111,7 +108,6 @@ class Part:
     """Adds things to a map in the tilted frame of a big object: same calls as the map, local coordinates."""
     def __init__(s, m, x, y, rot=0, k=1): s.m, s.x, s.y, s.rot, s.k = m, x, y, rot, k; s.g = group(x, y, rot, k)
     def add(s, d, art): s.m.terrain.append((s.g(P(d, '#fff', None)), s.g(art)))
-    def hard(s, d, art): s.m.solid.append((s.g(P(d, '#fff', None)), s.g(art)))
     def hole(s, d): s.m.holes.append(s.g(P(d, '#000', None)))
     def back(s, art): s.m.back += s.g(art)
     def at(s, x, y):

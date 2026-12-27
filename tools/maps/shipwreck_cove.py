@@ -66,14 +66,14 @@ dune = [(-10, 948), (90, 938), (220, 962), (380, 974), (560, 968), (760, 966), (
 d = join(dune, [(1780, 1210), (-10, 1210)])
 m.add(d, cel(d, SAND, (smooth([(-20, 1150), (200, 1100), (500, 1130), (800, 1090), (1100, 1110), (1400, 1060), (1620, 1090), (1850, 1190)]) + 'V1220H-20Z', SAND_D),
     shine(560, 1020, 230, 24), shine(1330, 992, 170, 26), shine(120, 990, 90, 18), (ell(900, 1050, 26, 8), SAND_L), (ell(960, 1062, 12, 5), SAND_L), (ell(1560, 1040, 24, 8), SAND_L), (ell(300, 1056, 22, 7), SAND_L)))
-# ---- giant iron anchor stuck in the sand (never breaks) ----
+# ---- giant iron anchor stuck in the sand ----
 A = Part(m, 1575, 1003, -13, .95)
-def iron(pts, w=OUT): d, a = tube(pts, IRON, IRON_D, IRON_L, w=w); A.hard(d, a)
+def iron(pts, w=OUT): d, a = tube(pts, IRON, IRON_D, IRON_L, w=w); A.add(d, a)
 iron([(-150, -120, 10), (-128, -40, 19), (-66, 16, 25), (0, 34, 28), (66, 16, 25), (128, -40, 19), (150, -120, 10)])
-for s in (-1, 1): d = poly([(s * 152, -168), (s * 196, -84), (s * 150, -96), (s * 100, -72)]); A.hard(d, cel(d, IRON, (poly([(s * 150, -170), (s * 196, -84), (s * 150, -96)]), IRON_D if s > 0 else IRON_L)))
+for s in (-1, 1): d = poly([(s * 152, -168), (s * 196, -84), (s * 150, -96), (s * 100, -72)]); A.add(d, cel(d, IRON, (poly([(s * 150, -170), (s * 196, -84), (s * 150, -96)]), IRON_D if s > 0 else IRON_L)))
 iron([(0, 30, 24), (0, -140, 20), (0, -330, 17)])
 t = [(44 * math.sin(i * math.pi / 8), -374 - 44 * math.cos(i * math.pi / 8), 11) for i in range(17)]; d, a = tube(t, IRON, IRON_D, IRON_L, side=-1); A.back(a)
-d, a = tube([(-138, -292, 13), (0, -292, 19), (138, -292, 13)], WOOD, WOOD_D, WOOD_L); A.hard(d, a)
+d, a = tube([(-138, -292, 13), (0, -292, 19), (138, -292, 13)], WOOD, WOOD_D, WOOD_L); A.add(d, a)
 
 # ---- rowboat hanging from the bowsprit ----
 B = Part(m, 1840, 610, 5)

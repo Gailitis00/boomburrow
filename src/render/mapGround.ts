@@ -46,7 +46,8 @@ export class MapGround {
   /** canvas pixels per world pixel: sharp when zoomed in, lighter on phones */
   private readonly s: number;
   private decor: HTMLCanvasElement | null = null;
-  private back: HTMLImageElement | null = null;
+  /** masts, trunks and cave walls behind the ground. On the giant object maps explosions tear holes in it too, so nothing survives them */
+  private back: HTMLImageElement | HTMLCanvasElement | null = null;
   private readonly ink: RGB;
   private goneItems = new Set<number>();
   ready = false;
@@ -68,6 +69,11 @@ export class MapGround {
     if (hard) c.drawImage(hard, 0, 0, W, H);
     for (let y = 0; y < H; y += TILE) for (let x = 0; x < W; x += TILE) this.edges(x, y, Math.min(W, x + TILE), Math.min(H, y + TILE));
     this.back = back;
+    if (back && this.map.ink) {
+      const k = 1.5, [bc, bg] = canvasOf(W * k, H * k);
+      bg.scale(k, k); bg.drawImage(back, 0, 0, W, H);
+      this.back = bc;
+    }
     if (decor) {
       const d = this.map.decor, k = 1.5;
       const [dc, dg] = canvasOf(W * k, d.h * k);
@@ -104,7 +110,13 @@ export class MapGround {
       c.fillStyle = g;
       c.beginPath(); c.arc(ev.x, ev.y, r * 1.35, 0, Math.PI * 2); c.arc(ev.x, ev.y, r, 0, Math.PI * 2, true); c.fill();
       c.restore();
-      this.erase(this.decor, ev.x, ev.y, r);
+      this.erase(this.decor, ev.x, ev.y - this.map.decor.y, r);
+      if (this.back instanceof HTMLCanvasElement) {
+        this.erase(this.back, ev.x, ev.y, r);
+        const b = this.back.getContext('2d')!;
+        b.save(); b.globalCompositeOperation = 'source-atop'; b.strokeStyle = `rgb(${this.ink})`; b.lineWidth = LINE * 2;
+        b.beginPath(); b.arc(ev.x, ev.y, r, 0, Math.PI * 2); b.stroke(); b.restore();
+      }
     } else this.fillAdded(ev);
     const m = Math.ceil(r + REACH);
     this.edges(Math.floor(ev.x - m), Math.floor(ev.y - m), Math.ceil(ev.x + m), Math.ceil(ev.y + m + CAP_REACH));
@@ -132,7 +144,7 @@ export class MapGround {
     const g = canvas?.getContext('2d');
     if (!g) return;
     g.save(); g.globalCompositeOperation = 'destination-out';
-    g.beginPath(); g.arc(x, y - this.map.decor.y, r, 0, Math.PI * 2); g.fill(); g.restore();
+    g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill(); g.restore();
   }
 
   /** Trees, lamps and fences go when the ground they stand on is gone. */

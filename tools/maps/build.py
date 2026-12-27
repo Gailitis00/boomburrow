@@ -38,6 +38,7 @@ def build(id):
     solid = solid[..., 0] > 127; ground = (ground[..., 0] > 127) & ~solid
     save_png(out / 'terrain.png', pic[..., :3], ground); (out / 'terrain.svg').write_text(art)
     if m.solid: save_png(out / 'solid.png', hpic[..., :3], solid); (out / 'solid.svg').write_text(hard)
+    else: [(out / f'solid.{e}').unlink(missing_ok=True) for e in ('png', 'svg')]
     layer = (0, SKY_TOP, W, SKY_H)
     for n in ('sky', 'far', 'near'):
         if getattr(m, n): (out / f'{n}.svg').write_text(svg(getattr(m, n), layer))
