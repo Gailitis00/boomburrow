@@ -180,7 +180,7 @@ export function toggleEconPanel(): void {
   });
   const close = h('button', { class: 'econ-x', title: 'Close (Esc)', 'aria-label': 'Close' }, '×');
   const panel = h('div', { class: 'econ', role: 'dialog', 'aria-label': 'Economy stats' },
-    h('div', { class: 'econ-head' }, h('b', {}, 'Economy stats'), h('span', { class: 'econ-dev' }, 'dev only · Ctrl+Shift+E'), h('span', { class: 'econ-paused' }, 'logging paused'), close),
+    h('div', { class: 'econ-head' }, h('b', {}, 'Economy stats'), h('span', { class: 'econ-dev' }, 'dev only · Ctrl+Shift+E, F9 or type econ'), h('span', { class: 'econ-paused' }, 'logging paused'), close),
     body,
     h('div', { class: 'econ-foot' }, exp, pause, reset));
   setPauseText();
@@ -194,10 +194,22 @@ export function toggleEconPanel(): void {
   open = shut;
 }
 
-/** Ctrl+Shift+E opens and closes the panel. */
+/**
+ * Opens and closes the panel. Some browsers and apps keep Ctrl+Shift+E for themselves, so there are
+ * backups: Ctrl+Alt+E, F9, typing "econ" anywhere outside a text field, or adding ?econ to the address.
+ */
 export function installEconPanel(): void {
   if (!ECON_ENABLED) return;
+  let typed = '';
   window.addEventListener('keydown', (e) => {
-    if (e.ctrlKey && e.shiftKey && e.code === 'KeyE') { e.preventDefault(); e.stopImmediatePropagation(); toggleEconPanel(); }
+    const key = e.code === 'KeyE' || e.key.toLowerCase() === 'e';
+    if ((e.ctrlKey && (e.shiftKey || e.altKey) && key) || e.key === 'F9') {
+      e.preventDefault(); e.stopImmediatePropagation(); toggleEconPanel(); return;
+    }
+    const t = e.target as HTMLElement | null;
+    if (e.ctrlKey || e.altKey || e.metaKey || e.key.length !== 1 || t?.closest?.('input, textarea, [contenteditable]')) return;
+    typed = (typed + e.key.toLowerCase()).slice(-4);
+    if (typed === 'econ') { typed = ''; toggleEconPanel(); }
   }, true);
+  if (/[?&]econ\b/.test(location.search) || /econ/.test(location.hash)) setTimeout(toggleEconPanel, 300);
 }
