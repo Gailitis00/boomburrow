@@ -19,6 +19,7 @@ import shamanSvg from '../assets/mask-shaman.svg?raw';
 import robotSvg from '../assets/mask-robot.svg?raw';
 import gasSvg from '../assets/mask-gas.svg?raw';
 import umbralSvg from '../assets/mask-umbral.svg?raw';
+import plagueSvg from '../assets/mask-plague.svg?raw';
 import steelShieldSvg from '../assets/steel-shield.svg?raw';
 import titanShieldSvg from '../assets/titan-shield.svg?raw';
 import fangSvg from '../assets/artifacts/vampire_fang.svg?raw';
@@ -73,7 +74,7 @@ export const FROG_BODY = ART.bogling!.body, FROG_BELLY = ART.bogling!.belly;
  * Masks drawn on the same template (by item id). Their costume_back and costume_front groups go into the
  * wearer's groups of the same name, and the wearer's groups listed in data-hides are left out.
  */
-const SVG_MASKS: Record<string, string> = { mask_skarn: samuraiSvg, panama: panamaSvg, medic_cap: surgeonSvg, mask_fizzwick: scientistSvg, mask_moss: shamanSvg, mask_grind: robotSvg, gas_mask: gasSvg, mask_nyx: umbralSvg };
+const SVG_MASKS: Record<string, string> = { mask_skarn: samuraiSvg, panama: panamaSvg, medic_cap: surgeonSvg, mask_fizzwick: scientistSvg, mask_moss: shamanSvg, mask_grind: robotSvg, gas_mask: gasSvg, mask_nyx: umbralSvg, plague_visage: plagueSvg };
 export const hasSvgMask = (id?: string): boolean => !!id && id in SVG_MASKS;
 
 type Layer = 'tail' | 'hand_back' | 'base' | 'hand_front';
@@ -87,6 +88,16 @@ export const SVG_R = 82;
 const TAIL_PIVOT = { x: 72, y: 204 };
 /** pixels per SVG unit in the layer images (sharp when zoomed in) */
 const RES = 3;
+/** room around the 256 x 256 grid in every picture, for parts that reach past it (a long beak) */
+export const MARGIN = 32;
+const SHEET = 256 + MARGIN * 2;
+/** Set an SVG up to be drawn `res` pixels per unit, margin included. Draw it with drawSheet. */
+export function sizeSheet(root: Element, res: number): void {
+  root.setAttribute('viewBox', `${-MARGIN} ${-MARGIN} ${SHEET} ${SHEET}`);
+  root.setAttribute('width', String(SHEET * res)); root.setAttribute('height', String(SHEET * res));
+}
+/** Draw a picture made with sizeSheet, on template units. */
+export const drawSheet = (g: CanvasRenderingContext2D, img: CanvasImageSource): void => g.drawImage(img, -MARGIN, -MARGIN, SHEET, SHEET);
 
 function recolor(art: SpeciesArt, body: string, belly: string): string {
   const src = art.svg;
@@ -108,6 +119,9 @@ function wearMask(doc: Document, maskSrc: string): void {
     const to = root.querySelector(`#${slot}`), from = m.querySelector(`#${slot}`);
     if (to && from) for (const n of Array.from(from.childNodes)) to.append(doc.importNode(n, true));
   }
+  // light around a mask shines from behind the body
+  const aura = m.querySelector('#costume_aura');
+  if (aura) root.querySelector('#body')?.prepend(doc.importNode(aura, true));
   for (const id of (m.documentElement.getAttribute('data-hides') ?? '').split(/\s+/).filter(Boolean)) root.querySelector(`#${id}`)?.remove();
 }
 
@@ -128,7 +142,7 @@ export const gearDocument = (id: string): Document => new DOMParser().parseFromS
 function build(art: SpeciesArt, body: string, belly: string, mask?: string): Sprite {
   const doc = compose(art, body, belly, mask);
   const root = doc.documentElement;
-  root.setAttribute('width', String(256 * RES)); root.setAttribute('height', String(256 * RES));
+  sizeSheet(root, RES);
   const keep: Record<Layer, (id: string) => boolean> = {
     tail: (id) => id === 'tail',
     hand_back: (id) => id === 'hand_back',
@@ -185,7 +199,7 @@ export function drawSvgLayer(g: CanvasRenderingContext2D, layer: Layer, look: Ch
   g.scale(k, k);
   g.translate(-SVG_FOOT.x, -SVG_FOOT.y);
   if (layer === 'tail' && opts.tailWag) { g.translate(TAIL_PIVOT.x, TAIL_PIVOT.y); g.rotate(opts.tailWag); g.translate(-TAIL_PIVOT.x, -TAIL_PIVOT.y); }
-  g.drawImage(sp.imgs[layer], 0, 0, 256, 256);
+  drawSheet(g, sp.imgs[layer]);
   g.restore();
   return true;
 }
@@ -228,11 +242,13 @@ export function drawSvgArtifact(g: CanvasRenderingContext2D, id: string, S: numb
 /** Have all masks and artifacts that were asked for finished loading? */
 export const artReady = (): boolean => [...maskCache.values()].every((m) => m.ready);
 
-function standalone(id: string, src: string) {
+/** `wide`: with the margin, drawn with drawSheet */
+function standalone(id: string, src: string, wide = false) {
   let m = maskCache.get(id);
   if (!m) {
     const doc = new DOMParser().parseFromString(stripMeta(src), 'image/svg+xml');
-    doc.documentElement.setAttribute('width', String(256 * RES)); doc.documentElement.setAttribute('height', String(256 * RES));
+    if (wide) sizeSheet(doc.documentElement, RES);
+    else { doc.documentElement.setAttribute('width', String(256 * RES)); doc.documentElement.setAttribute('height', String(256 * RES)); }
     const entry = { img: new Image(), ready: false };
     entry.img.onload = () => { entry.ready = true; };
     entry.img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(doc));
@@ -268,11 +284,11 @@ export function drawSvgGearIcon(g: CanvasRenderingContext2D, id: string, box: [n
 
 export function drawSvgMaskAlone(g: CanvasRenderingContext2D, id: string, s: number, footY: number): boolean {
   if (!hasSvgMask(id) || typeof document === 'undefined') return false;
-  const m = standalone(id, SVG_MASKS[id]);
+  const m = standalone(id, SVG_MASKS[id], true);
   if (!m.ready) return false;
   const k = s / SVG_R;
   g.save(); g.translate(0, footY); g.scale(k, k); g.translate(-SVG_FOOT.x, -SVG_FOOT.y);
-  g.drawImage(m.img, 0, 0, 256, 256);
+  drawSheet(g, m.img);
   g.restore();
   return true;
 }
