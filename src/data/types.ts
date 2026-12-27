@@ -143,7 +143,7 @@ export interface Item {
   /** main colour used by icons and in-world drawing */
   color: string;
   weapon?: WeaponSpec;
-  /** a special item with a dark red tile */
+  /** a special item: its picture gets a red glow */
   rarity?: 'legendary';
   /** not sold in the shop (crafted, found or boss reward only) */
   shopHidden?: boolean;
