@@ -3,9 +3,11 @@
  * charge bar. One see-through dark colour like the arsenal panel; colour only where it means something.
  * Everything is read from the battle each frame; the DOM is only touched when a value changes.
  */
+import phoenixUrl from '../assets/phoenix-badge.svg?url';
 import type { Battle } from '../game/battle';
 import type { Character, CharacterLook } from '../data/types';
 import { getItem } from '../data/items';
+import { passiveValue } from '../game/factory';
 import { PHYS } from '../physics/constants';
 import { drawCritterBody } from '../render/critters';
 import { lookReady } from '../render/svgCritters';
@@ -57,8 +59,12 @@ interface CardState {
   arm: HTMLElement; armFill: HTMLElement; armText: HTMLElement; dmg: HTMLElement; heal: HTMLElement;
   lastHp: number; ghostHp: number; hold: number; armMax: number;
   dmgSum: number; healSum: number; chipTurn: number;
+  /** the Phoenix Mask's Rebirth, until it is used */
+  phoenix: HTMLElement;
   faceDone: boolean; faceWait: number; sig: string;
 }
+
+const hasRebirth = (c: Character): boolean => !c.rebirthUsed && passiveValue(c, 'rebirth') > 0;
 
 export class BattleHud {
   readonly root: HTMLElement;
@@ -128,14 +134,15 @@ export class BattleHud {
     const armFill = h('i', {}), armText = h('span', {});
     const arm = h('div', { class: 'hc-arm', title: 'Armor' }, h('span', { class: 'hc-arm-val' }, hudIcon('shield', 11), armText), h('div', { class: 'hc-arm-bar' }, armFill));
     const dmg = h('span', { class: 'hc-chip dmg' }), heal = h('span', { class: 'hc-chip heal' });
+    const phoenix = h('img', { class: 'hc-phoenix', src: phoenixUrl, alt: 'Rebirth ready', title: 'Rebirth: saves you once this match', draggable: 'false' });
     const art = c.artifact ? getItem(c.artifact) : undefined;
     const el = h('div', { class: `hc ${c.team === 'player' ? 'ally' : 'foe'}` },
       h('div', { class: 'hc-pic' }, pic, h('span', { class: 'hc-x' }), art ? h('img', { class: 'hc-art', src: iconURL(art, 48), alt: '', title: art.name }) : ''),
       h('div', { class: 'hc-main' },
-        h('div', { class: 'hc-top' }, h('b', { class: 'hc-name' }, c.name), dmg, heal),
+        h('div', { class: 'hc-top' }, h('b', { class: 'hc-name' }, c.name), phoenix, dmg, heal),
         h('div', { class: 'hc-hp' }, ghost, fill, hpText),
         arm));
-    s = { c, el, pic, fill, ghost, hpText, arm, armFill, armText, dmg, heal, lastHp: c.hp, ghostHp: c.hp, hold: 0, armMax: 0, dmgSum: 0, healSum: 0, chipTurn: this.b.turnNo, faceDone: false, faceWait: 0, sig: '' };
+    s = { c, el, pic, fill, ghost, hpText, arm, armFill, armText, dmg, heal, phoenix, lastHp: c.hp, ghostHp: c.hp, hold: 0, armMax: 0, dmgSum: 0, healSum: 0, chipTurn: this.b.turnNo, faceDone: false, faceWait: 0, sig: '' };
     this.cards.set(c.id, s);
     (c.team === 'player' ? this.left : this.right).append(el);
     return s;
@@ -167,7 +174,7 @@ export class BattleHud {
       s.fill.style.width = `${f * 100}%`;
       s.ghost.style.width = `${(s.ghostHp / max) * 100}%`;
       const armor = Math.round(c.plating ?? c.stats.armor ?? 0);
-      const sig = `${Math.ceil(hp)}|${max}|${c.alive}|${c.id === b.currentId}|${count[c.team] > 1}|${armor}`;
+      const sig = `${Math.ceil(hp)}|${max}|${c.alive}|${c.id === b.currentId}|${count[c.team] > 1}|${armor}|${hasRebirth(c)}`;
       if (sig !== s.sig) {
         s.sig = sig;
         s.fill.style.background = hpColor(f);
@@ -175,6 +182,7 @@ export class BattleHud {
         s.el.classList.toggle('active', c.alive && c.id === b.currentId);
         s.el.classList.toggle('ko', !c.alive);
         s.el.classList.toggle('compact', count[c.team] > 1);
+        s.phoenix.classList.toggle('on', c.alive && hasRebirth(c));
         s.arm.style.display = armor > 0 ? '' : 'none';
         s.armText.textContent = String(armor);
         // full while it lasts; GR-1ND's plating shrinks as it chips away

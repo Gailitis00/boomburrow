@@ -4,6 +4,7 @@
  * The rewards are in the profile and saved before the first frame, so nothing is lost if the game closes meanwhile.
  */
 import { CHESTS, type ChestId } from '../data/chestSettings';
+import { serverNow } from '../core/serverClock';
 import { getItem } from '../data/items';
 import { openChest, specialCount, type ChestReward } from '../rpg/chests';
 import { chestGlow, keyholeAt, mouthAt } from '../render/chest3d';
@@ -246,6 +247,6 @@ function rewardCard(r: ChestReward, before: Record<string, number>, ctx: AppCtx)
     const had = before[r.id] ?? 0, n = h('em', {}, String(had)), stamp = h('b', {}, '+1');
     return { el: card('weapon', [pic], it.name, stamp, h('p', {}, 'In your Arsenal: ', n)), stamp, set: () => { n.textContent = String(Math.max(had + 1, specialCount(ctx.profile, r.id))); n.classList.add('up'); } };
   }
-  const stamp = h('b', {}, `${r.hours} h`), left = timeLeftText(ctx.profile, r.id, Date.now() - 30_000);
+  const stamp = h('b', {}, `${r.hours} h`), left = timeLeftText(ctx.profile, r.id, serverNow() - 30_000);
   return { el: card('exclusive', [pic], it.name, stamp, h('p', {}, left || 'Exclusive')), stamp, set: () => {} };
 }

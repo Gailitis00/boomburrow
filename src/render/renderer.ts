@@ -1,4 +1,5 @@
 /** Draws a Battle: parallax, terrain, water, entities, fx, preview, debug and canvas HUD. */
+import { AbilityFx, drawGhostFlames, drawLanternGlow, drawTrapOutline } from './abilityFx';
 import { drawPuddles } from './puddles';
 import { drawLampLight } from './lampLight';
 import { BACKFLIP_SPOTS, FLOOR } from '../terrain/backflipLevel';
@@ -31,6 +32,7 @@ import type { Crate } from '../game/battle';
 import { BattleAnimator } from '../anim/battleAnim';
 import { drawDamageNumber } from '../anim/characterRig';
 import { passiveValue } from '../game/factory';
+import { windShare } from '../game/chestAbilities';
 import { PHYS } from '../physics/constants';
 import type { Projectile } from '../physics/projectile';
 import { WeaponFx, drawBubble, drawEmber, drawFlying, drawGas, drawPellet, drawPlanes, insideBarrel } from './weaponFx';
@@ -71,6 +73,7 @@ export class BattleRenderer {
   private anim: BattleAnimator;
   private rope = new RopeView();
   private weaponFx = new WeaponFx();
+  private abilityFx = new AbilityFx();
   private oil = new OilView();
   /** a strike just ended here: the camera stays a moment before it goes back to the player */
   private after = { x: 0, y: 0, t: 0 };
@@ -91,6 +94,7 @@ export class BattleRenderer {
     this.rope.update(this.b.chars, dt);
     this.oil.update(this.b, dt);
     this.weaponFx.update(this.b.weaponEvents, this.b.chars, dt, this.b.projectiles);
+    this.abilityFx.update(this.b.abilityEvents, dt);
     for (const ev of this.b.terrainEvents) (this.ground ?? this.terrainView)!.apply(ev);
     this.b.terrainEvents.length = 0;
     // follow: projectile > current character
@@ -177,17 +181,21 @@ export class BattleRenderer {
     this.drawProjectiles(g);
     this.drawParticles(g);
     this.weaponFx.drawImpacts(g);
+    this.abilityFx.draw(g, b.chars);
     this.drawBolts(g);
     if (this.scene) this.scene.drawLiquid(g, b.waterLevel, this.time); else this.drawWater(g);
     this.oil.drawFloating(g, b, this.time);
     if (cur && cur.alive) this.drawAim(g, cur, view);
     if (view.target) drawHitGround(g, view.target.ground, cam.zoom, this.time);
     if (b.mark) drawCalledMark(g, b.mark, cam.zoom, b.strikeDir());
+    const me = b.localHero();
+    if (me?.alive && passiveValue(me, 'guiding_light') > 0) for (const h of b.hazards) drawTrapOutline(g, h, this.time);
     for (const c of b.chars) if (c.alive) this.drawBars(g, c, c === cur);
     this.drawFloaters(g);
     if (view.debug) this.drawDebug(g, view);
 
     g.setTransform(screen);
+    this.abilityFx.drawFlash(g, cam.viewW, cam.viewH);
     if (view.target) { const s = cam.worldToScreen(view.target.x, view.target.y); drawTargetMark(g, s.x, s.y, view.target.dir, view.target.ok, this.time); }
     this.drawHud(g, view);
   }
@@ -231,6 +239,7 @@ export class BattleRenderer {
 
   private drawChar(g: CanvasRenderingContext2D, c: Character, active: boolean) {
     if (c.totem) { this.drawTotem(g, c); return; }
+    if (passiveValue(c, 'guiding_light') > 0) drawLanternGlow(g, c.x, c.y - c.look.size, c.look.size, this.time);
     // shadow
     if (c.rope?.state !== 'attached') { g.fillStyle = 'rgba(0,0,0,0.18)'; g.beginPath(); g.ellipse(c.x, c.y + 1, c.look.size * 0.9, 3, 0, 0, Math.PI * 2); g.fill(); }
     if (active && c.rope?.state !== 'attached') {
@@ -311,6 +320,7 @@ export class BattleRenderer {
     let px = c.x - (c.statuses.length - 1) * 7;
     for (const s of c.statuses) {
       g.fillStyle = { poison: '#8fd13a', frozen: '#aae6ff', shield: '#6fb0ff', armored: '#c0c8d0', burning: '#ff8a3a', oiled: '#4a3a5e', wet: '#bdebf5' }[s.id];
+      if (s.ghost) g.fillStyle = '#4fe07a';
       g.beginPath(); g.arc(px, y + 20, 4, 0, Math.PI * 2); g.fill(); g.strokeStyle = '#111'; g.lineWidth = 1; g.stroke();
       px += 14;
     }
@@ -356,6 +366,7 @@ export class BattleRenderer {
     }
     for (const c of this.b.chars) {
       if (!c.alive || !(c.burnT || c.statuses.some((s) => s.id === 'burning'))) continue;
+      if (c.statuses.some((s) => s.ghost)) { drawGhostFlames(g, c.x, c.y, c.look.size, t); continue; }
       for (let i = 0; i < 3; i++) {
         const fx = c.x + (i - 1) * c.look.size * 0.5, base = c.y - c.look.size * 0.6;
         const hgt = c.look.size * (0.9 + Math.sin(t * 12 + i * 2) * 0.25);
@@ -476,7 +487,7 @@ export class BattleRenderer {
     const mx = c.x + Math.cos(a) * d, my = cy - Math.sin(a) * d;
     const v = launchVelocity(a, power, spec.speed);
     const sim = simulateFlight({ x: mx, y: my, vx: v.vx, vy: v.vy }, {
-      env: { wind: b.wind, windFactor: spec.windFactor, gravityFactor: spec.gravityFactor },
+      env: { wind: b.wind, windFactor: spec.windFactor * windShare(c), gravityFactor: spec.gravityFactor },
       isSolid: b.isSolid, bounds: b.bounds(), sampleEvery: 3, piercing: spec.piercing,
       maxTime: spec.kind === 'pellets' ? 0.4 : view.debug || passiveValue(c, 'aim_assist') > 0 ? PHYS.MAX_FLIGHT : 0.65,
     });

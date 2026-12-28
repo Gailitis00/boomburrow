@@ -3,7 +3,9 @@
  * Change it here and nowhere else: the rolls, the reward lists on the parchment, the hints under the chests, the
  * Chest Island's lock and the tests all read this object. Chances are fractions (0.07 = 7%).
  *
- * TODO: the reward lists, amounts, weights and exclusive items are stand-ins until the chest design sheet
+ * The exclusives of the Rare, Epic, Boss and Co-op Chest are the real ones (data/chestItemSettings.ts).
+ *
+ * TODO: the reward lists, amounts, weights and the Common Chest's exclusive are stand-ins until the chest design sheet
  * (chests-and-keys.png) is here. So are which bots drop which key and how often bosses do.
  */
 import type { Difficulty } from './types';
@@ -59,14 +61,14 @@ export const CHESTS = {
       name: 'RARE', hint: 'Get a key from bot matches', second: 0.4,
       list: [
         { kind: 'coins', min: 100, max: 200, weight: 46 }, { kind: 'gems', min: 1, max: 2, weight: 22 },
-        { kind: 'weapon', ids: ['cluster_mortar', 'freeze_orb', 'shock_orb', ...CHEST_ONLY], weight: 22 }, { kind: 'exclusive', id: 'mask_skarn', weight: 10 },
+        { kind: 'weapon', ids: ['cluster_mortar', 'freeze_orb', 'shock_orb', ...CHEST_ONLY], weight: 22 }, { kind: 'exclusive', id: 'wooden_staff', weight: 10 },
       ],
     },
     epic: {
       name: 'EPIC', hint: 'Get a key from bot matches', second: 0.5,
       list: [
         { kind: 'coins', min: 200, max: 400, weight: 42 }, { kind: 'gems', min: 2, max: 4, weight: 22 },
-        { kind: 'weapon', ids: ['airstrike', 'homing_missile', ...CHEST_ONLY], weight: 22 }, { kind: 'exclusive', id: 'mask_aurex', weight: 11 },
+        { kind: 'weapon', ids: ['airstrike', 'homing_missile', ...CHEST_ONLY], weight: 22 }, { kind: 'exclusive', id: 'spirit_lantern', weight: 11 },
         { kind: 'jackpot', coins: 2000, gems: 10, weight: 3 },
       ],
     },
@@ -74,14 +76,14 @@ export const CHESTS = {
       name: 'BOSS', hint: 'Get a key from bosses 6+', second: 0.6,
       list: [
         { kind: 'coins', min: 250, max: 500, weight: 38 }, { kind: 'gems', min: 2, max: 5, weight: 24 },
-        { kind: 'weapon', ids: ['airstrike', 'homing_missile', 'meteor_shower', ...CHEST_ONLY], weight: 25 }, { kind: 'exclusive', id: 'mask_abyss', weight: 13 },
+        { kind: 'weapon', ids: ['airstrike', 'homing_missile', 'meteor_shower', ...CHEST_ONLY], weight: 25 }, { kind: 'exclusive', id: 'phoenix_mask', weight: 13 },
       ],
     },
     coop: {
       name: 'CO-OP', hint: 'Get a key from co-op bosses', second: 0.6,
       list: [
         { kind: 'coins', min: 300, max: 550, weight: 38 }, { kind: 'gems', min: 3, max: 5, weight: 24 },
-        { kind: 'weapon', ids: ['airstrike', 'cluster_mortar', 'meteor_shower', ...CHEST_ONLY], weight: 25 }, { kind: 'exclusive', id: 'mask_malgrin', weight: 13 },
+        { kind: 'weapon', ids: ['airstrike', 'cluster_mortar', 'meteor_shower', ...CHEST_ONLY], weight: 25 }, { kind: 'exclusive', id: 'burning_skull', weight: 13 },
       ],
     },
   } as Record<ChestId, ChestDef>,

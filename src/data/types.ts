@@ -36,7 +36,9 @@ export type PassiveId =
   /** fraction of fire/burning damage blocked */
   | 'burn_resist'
   /** chance to avoid a hit completely */
-  | 'dodge';
+  | 'dodge'
+  // chest items (numbers: data/chestItemSettings.ts); each is the whole ability of its item
+  | 'natures_mend' | 'guiding_light' | 'rebirth' | 'ghost_fire';
 
 export interface PassiveEffect {
   id: PassiveId;
@@ -134,7 +136,7 @@ export type IconKind =
   | 'mask_gas' | 'mask_medic' | 'mask_visor' | 'mask_horn' | 'mask_crown' | 'fang' | 'core' | 'feather' | 'gem' | 'scrap'
   | 'crystal' | 'toxin' | 'eye' | 'skull' | 'mask_goggles' | 'mask_feathers' | 'mask_mech' | 'mask_hood' | 'mask_plague' | 'mask_warlord'
   | 'mask_panama' | 'mask_samurai' | 'idol_blood' | 'core_titan' | 'coin' | 'gemstone' | 'heart' | 'statpoint' | 'powder' | 'wire'
-  | 'hide' | 'oil';
+  | 'hide' | 'oil' | 'mask_phoenix' | 'mask_skull' | 'staff' | 'lantern';
 
 export interface Item {
   id: string;
@@ -154,6 +156,8 @@ export interface Item {
   shopHidden?: boolean;
   /** a chest-only weapon: every copy is used up when fired, and only one of these can be used a turn */
   special?: boolean;
+  /** a mask or artifact that only chests give, for CHESTS.exclusiveHours */
+  chestOnly?: boolean;
   /** boss trophy masks: hours the reward lasts */
   timedHours?: number;
 }
@@ -204,6 +208,8 @@ export interface StatusEffect {
   id: StatusId;
   turns: number;
   value: number;
+  /** burning: lit by this character's Ghost Fire (green flames, exact damage) */
+  ghost?: string;
 }
 
 export type Difficulty = 'easy' | 'medium' | 'hard' | 'boss';
@@ -277,6 +283,10 @@ export interface Character {
   flip?: { dir: -1 | 1; t: number; steer: -1 | 0 | 1; /** share of the turning done, 0 to 1 */ done: number; /** full turns, chosen at the launch */ turns: number };
   /** bogling water escape already used this battle */
   swimUsed?: boolean;
+  /** Phoenix Mask: Rebirth already used this battle */
+  rebirthUsed?: boolean;
+  /** what chest items did this battle, by ability (stats logger): HP healed or damage dealt */
+  abilityUse?: Partial<Record<PassiveId, { times: number; amount: number }>>;
   /** clinging to a wall (felid), -1/1 = wall side */
   cling?: -1 | 1;
   /** Felid climbing mode: stuck to a surface. (px,py) = contact point, (nx,ny) = surface normal pointing out of the ground */
@@ -429,7 +439,11 @@ export interface Profile {
   gems: number;
   materials: Record<string, number>;
   inventory: Record<string, OwnedItem>;
-  loadout: { mask: string | null; artifact: string | null; quickBar: string[] };
+  loadout: {
+    mask: string | null; artifact: string | null; quickBar: string[];
+    /** what was worn before a chest item, latest last: it comes back when the chest item's time is up */
+    before?: { mask?: string[]; artifact?: string[] };
+  };
   /** node id -> times beaten */
   progress: Record<string, number>;
   settings: { sound: boolean; debug: boolean; keys: Record<string, string>; /** admin: every boss open, whatever your level */ allBosses?: boolean; /** weapons whose first-time hint has been read */ hints?: string[] };

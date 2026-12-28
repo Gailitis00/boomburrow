@@ -3,7 +3,7 @@ import { ITEMS, isWeapon, maxUses, SPECIALS, startUses } from '../data/items';
 import { MAX_LEVEL, owns, weaponUses } from '../rpg/progression';
 import { BOSS_NODES } from '../data/bosses';
 import { COOP_NODES } from '../data/coop';
-import { grantTimedMask, QUICKBAR_MAX } from '../rpg/shop';
+import { grantTimed, grantTimedMask, QUICKBAR_MAX } from '../rpg/shop';
 import { CHEST_IDS, CHESTS } from '../data/chestSettings';
 import { refreshTokens } from '../rpg/tokens';
 import { h, toast } from './dom';
@@ -69,7 +69,7 @@ function adminTools(ctx: AppCtx): HTMLElement {
       uses = h('select', { class: 'admin-uses', title: 'Uses per battle' }, ...Array.from({ length: maxUses(it) }, (_, i) => i + 1).filter((n) => n >= startUses(it)).map((n) => h('option', { value: String(n), selected: n === cur }, `×${n}`))) as HTMLSelectElement;
     }
     rows.push({ it, box, uses });
-    return h('label', { class: 'admin-item', title: it.name }, box, h('img', { src: iconURL(it, 48), alt: '' }), h('span', {}, it.name + (it.timedHours ? ' (24h)' : '')), uses ?? '');
+    return h('label', { class: 'admin-item', title: it.name }, box, h('img', { src: iconURL(it, 48), alt: '' }), h('span', {}, it.name + (it.chestOnly ? ` (${CHESTS.exclusiveHours}h)` : it.timedHours ? ' (24h)' : '')), uses ?? '');
   };
   const group = (title: string, items: Item[]) => {
     const list = h('div', { class: 'admin-list' }, ...items.map(itemRow));
@@ -91,7 +91,8 @@ function adminTools(ctx: AppCtx): HTMLElement {
       if (want && ALWAYS.has(it.id) && p.inventory[it.id]?.replacedBy) continue; // upgraded at the Workbench: keep the upgrade
       if (want) {
         if (!owns(p, it.id)) {
-          if (it.timedHours) grantTimedMask(p, it.id, it.timedHours);
+          if (it.chestOnly) grantTimed(p, it.id, CHESTS.exclusiveHours);
+          else if (it.timedHours) grantTimedMask(p, it.id, it.timedHours);
           else p.inventory[it.id] = { itemId: it.id };
           if (isWeapon(it) && !p.loadout.quickBar.includes(it.id) && p.loadout.quickBar.length < QUICKBAR_MAX) p.loadout.quickBar.push(it.id);
         }

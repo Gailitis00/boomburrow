@@ -12,6 +12,7 @@ import { ACHIEVEMENTS, TIER_NAMES } from '../data/achievements';
 import type { RaceId } from '../data/types';
 import { gainXp } from './progression';
 import { computeStats, hadItem, owns, weaponUses } from './progression';
+import { serverNow } from '../core/serverClock';
 
 export type Result = { ok: true; msg: string } | { ok: false; msg: string };
 const ok = (msg: string): Result => ({ ok: true, msg });
@@ -80,14 +81,35 @@ export const usesText = (it: Item, p?: Profile): string => {
   return `${n} use${n === 1 ? '' : 's'}`;
 };
 
+/** What a chest item does, for the message: on a phone there is no pointer to hover it with. */
+const ability = (it: Item): string => (it.chestOnly && it.passiveEffect ? ` ${it.passiveEffect.text}.` : '');
+
+/** Puts a mask or an artifact in its slot. A chest item remembers what it replaced, because its time runs out (see purgeExpired). */
+function wear(p: Profile, slot: 'mask' | 'artifact', it: Item): void {
+  const cur = p.loadout[slot];
+  if (cur === it.id) return;
+  const { [slot]: old = [], ...rest } = p.loadout.before ?? {};
+  const list = it.chestOnly ? [...old.filter((id) => id !== it.id && id !== cur), ...(cur ? [cur] : [])] : [];
+  p.loadout[slot] = it.id;
+  if (list.length) p.loadout.before = { ...rest, [slot]: list };
+  else if (Object.keys(rest).length) p.loadout.before = rest;
+  else delete p.loadout.before;
+  if (it.chestOnly) econ.itemEvent({ item: it.name, event: 'equipped' });
+}
+/** Taken off by hand: nothing comes back on its own. */
+function bare(p: Profile, slot: 'mask' | 'artifact'): void {
+  p.loadout[slot] = null;
+  if (p.loadout.before) { delete p.loadout.before[slot]; if (!Object.keys(p.loadout.before).length) delete p.loadout.before; }
+}
+
 /** One mask slot + one held artifact; weapons go on the quick bar. */
 export function equip(p: Profile, id: string): Result {
   const it = getItem(id);
   const single = !!it && isWeapon(it) && (p.specials[id] ?? 0) > 0; // won from a chest: no level needed
   if (!it || (!owns(p, id) && !single)) return fail('You do not own that.');
   if (!single && p.level < it.requiredLevel) return fail(`Requires level ${it.requiredLevel}.`);
-  if (it.category === 'mask') { p.loadout.mask = id; return ok(`Wearing ${it.name}.`); }
-  if (it.category === 'artifact') { p.loadout.artifact = id; return ok(`Holding ${it.name}.`); }
+  if (it.category === 'mask') { wear(p, 'mask', it); return ok(`Wearing ${it.name}.${ability(it)}`); }
+  if (it.category === 'artifact') { wear(p, 'artifact', it); return ok(`Holding ${it.name}.${ability(it)}`); }
   if (isWeapon(it)) {
     if (p.loadout.quickBar.includes(id)) return fail('Already on the quick bar.');
     if (p.loadout.quickBar.length >= QUICKBAR_MAX) return fail(`Quick bar is full (${QUICKBAR_MAX}).`);
@@ -98,8 +120,8 @@ export function equip(p: Profile, id: string): Result {
 }
 
 export function unequip(p: Profile, id: string): Result {
-  if (p.loadout.mask === id) { p.loadout.mask = null; return ok('Mask removed.'); }
-  if (p.loadout.artifact === id) { p.loadout.artifact = null; return ok('Artifact put away.'); }
+  if (p.loadout.mask === id) { bare(p, 'mask'); return ok('Mask removed.'); }
+  if (p.loadout.artifact === id) { bare(p, 'artifact'); return ok('Artifact put away.'); }
   const q = p.loadout.quickBar.indexOf(id);
   if (q >= 0) { p.loadout.quickBar.splice(q, 1); return ok('Removed from quick bar.'); }
   return fail('Not equipped.');
@@ -234,13 +256,13 @@ export function discardCrafted(p: Profile, itemId: string): Result {
 }
 
 /** Boss trophy: the boss's mask for `hours` (re-beating refreshes the timer). */
-export function grantTimedMask(p: Profile, maskId: string, hours = 24, now = Date.now()): void {
+export function grantTimedMask(p: Profile, maskId: string, hours = 24, now = serverNow()): void {
   // time collected from chests can already reach further
   p.inventory[maskId] = { itemId: maskId, expiresAt: Math.max(now + hours * 3600_000, p.inventory[maskId]?.expiresAt ?? 0) };
 }
 
 /** A mask or artifact for `hours`. With `add`, time still left on it is kept and `hours` go on top. One owned for good stays that way. */
-export function grantTimed(p: Profile, id: string, hours: number, now = Date.now(), add = false): void {
+export function grantTimed(p: Profile, id: string, hours: number, now = serverNow(), add = false): void {
   const had = p.inventory[id];
   if (had && had.expiresAt === undefined) return;
   p.inventory[id] = { itemId: id, expiresAt: (add ? Math.max(now, had?.expiresAt ?? 0) : now) + hours * 3600_000 };

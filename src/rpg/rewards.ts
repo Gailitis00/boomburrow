@@ -5,6 +5,7 @@ import { arenaReward, BOSS_NODES, BOSSES } from '../data/bosses';
 import { REWARDS } from '../data/rewardSettings';
 import { gainXp } from './progression';
 import { grantTimedMask } from './shop';
+import { clockOffset } from '../core/serverClock';
 import { dayKey, useCoopToken } from './tokens';
 import type { ChestId } from '../data/chestSettings';
 import { rollKey } from './chests';
@@ -153,12 +154,12 @@ export function settleBattle(p: Profile, b: Battle, now = Date.now(), rnd = Math
     const key = node.id;
     out.firstClear = !p.progress[key];
     p.progress[key] = (p.progress[key] ?? 0) + 1;
-    if (def && !(p.inventory[def.maskId] && !p.inventory[def.maskId].expiresAt)) { grantTimedMask(p, def.maskId, COOP_TROPHY_HOURS, now); out.mask = def.maskId; }
+    if (def && !(p.inventory[def.maskId] && !p.inventory[def.maskId].expiresAt)) { grantTimedMask(p, def.maskId, COOP_TROPHY_HOURS, now + clockOffset()); out.mask = def.maskId; }
     if (out.firstClear && node.exclusive && !p.inventory[node.exclusive]) { p.inventory[node.exclusive] = { itemId: node.exclusive }; out.exclusive = node.exclusive; }
     useCoopToken(p, now); // one co-op boss win a day
   } else if (win && b.setup.mode === 'boss' && b.setup.bossId) {
     const def = BOSSES[b.setup.bossId];
-    if (def) { grantTimedMask(p, def.maskId, 24, now); out.mask = def.maskId; }
+    if (def) { grantTimedMask(p, def.maskId, 24, now + clockOffset()); out.mask = def.maskId; }
   }
   out.levelsGained = gainXp(p, out.xp);
   if (win) p.stats.wins++; else p.stats.losses++;

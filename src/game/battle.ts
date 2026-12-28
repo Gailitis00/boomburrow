@@ -21,6 +21,7 @@ import { ROPE } from '../physics/ropeSettings';
 import { ROPE_START, ropeFlags, ropeLevel, type Flag } from '../terrain/ropeLevel';
 import { addBarrel, ageOil, barrelAt, barrelSpot, beingPlaced, blastBarrels, fireOnWater, groundChanged, knockBarrels, spill, updateBarrels, type Oil, type OilBarrel } from './oilBarrels';
 import { isWet, updatePuddles } from './puddles';
+import { countAbility, ghostFire, naturesMend, rebirth, windShare, type AbilityEvent } from './chestAbilities';
 import { landOnInk, onInk, stepSlide } from './slippery';
 import { MISSILE_POWER, targetKind, targetSpot, type Dir, type Spot, type Target } from './targeting';
 import { RAID_DELAY, raidDropping, updateRaids, type AirRaid } from './airRaid';
@@ -50,6 +51,10 @@ export interface BattleSetup {
   mapId?: string;
   /** online co-op: the friend's profile (their hero joins the player team, turns go host, friend, boss) */
   coop?: { guest: Profile };
+  /** when the fight was set up (serverNow): what is worn is checked against this, so both co-op games agree. Now if left out */
+  startedAt?: number;
+  /** false: the abilities of chest masks and artifacts do nothing (for ranked and tournament fights) */
+  chestAbilities?: boolean;
   /** a practice level: no rewards, and a knock-out only puts you back at the start. true = rope practice, 'barrels' = the barrel test level, 'backflip' = the backflip test level, 'meteors' = the meteor test level, 'specials' = the chest weapon test level */
   practice?: boolean | 'barrels' | 'backflip' | 'meteors' | 'specials';
 }
@@ -126,7 +131,7 @@ export const hammerDamage = (hp: number): number => Math.round(clamp(hp * 0.35, 
 /** Fraction of poison damage a character blocks (1 = immune). */
 export const poisonResist = (c: Character): number => (passiveValue(c, 'poison_immune') > 0 ? 1 : clamp(passiveValue(c, 'poison_resist'), 0, 1));
 /** Fraction of fire damage a character blocks (1 = immune). */
-export const burnResist = (c: Character): number => (passiveValue(c, 'burn_immune') > 0 ? 1 : clamp(passiveValue(c, 'burn_resist'), 0, 1));
+export const burnResist = (c: Character): number => (passiveValue(c, 'burn_immune') > 0 || passiveValue(c, 'ghost_fire') > 0 ? 1 : clamp(passiveValue(c, 'burn_resist'), 0, 1));
 /** Toxic clouds: damage to anyone who starts their turn inside one (once per turn, however many overlap). */
 export const CLOUD_DAMAGE = 50;
 /** Damage the boss still takes while a ward totem stands. */
@@ -168,6 +173,8 @@ export class Battle {
   projectiles: Projectile[] = [];
   particles: Particle[] = [];
   weaponEvents: WeaponEvent[] = [];
+  /** chest item abilities going off, for the renderer */
+  abilityEvents: AbilityEvent[] = [];
   floaters: Floater[] = [];
   clouds: Cloud[] = [];
   /** molotov flames on the ground */
@@ -286,9 +293,10 @@ export class Battle {
     this.theme = THEMES[this.map?.theme ?? 'meadow'] ?? THEMES.meadow;
     this.terrain = this.freshTerrain();
 
-    const hero = createHero(profile);
+    const rules = { now: setup.startedAt, chestAbilities: setup.chestAbilities };
+    const hero = createHero(profile, rules);
     const heroes = [hero];
-    if (setup.coop) heroes.push(createHero(setup.coop.guest));
+    if (setup.coop) heroes.push(createHero(setup.coop.guest, rules));
     this.localHeroId = hero.id;
     const enemies: Character[] = [];
     if (bossDef) {
@@ -732,7 +740,7 @@ export class Battle {
   private shot(id: number, c: Character, weaponId: string, spec: WeaponSpec, x: number, y: number, vx: number, vy: number, opts: Partial<Projectile>): Projectile {
     return {
       id, weaponId, spec, ownerId: c.id, x, y, vx, vy, age: 0, fuse: spec.fuseSec ?? 0,
-      env: { wind: this.wind, windFactor: spec.windFactor, gravityFactor: spec.gravityFactor },
+      env: { wind: this.wind, windFactor: spec.windFactor * windShare(c), gravityFactor: spec.gravityFactor },
       damage: spec.damage, radius: spec.radius, isSub: false, resting: false, trail: [], dead: false, ox: x, oy: y,
       maxAge: spec.kind === 'pellets' ? 0.5 : spec.kind === 'bullet' ? 3 : spec.kind === 'grenade' ? (spec.fuseSec ?? 3) + 1 : PHYS.MAX_FLIGHT,
       ...opts,
@@ -897,7 +905,7 @@ export class Battle {
   airstrike(owner: Character, weaponId: string, spec: WeaponSpec, at: Target, count: number, damage: number, delay: number): void {
     this.raids.push({
       ownerId: owner.id, weaponId, x: at.x, y: at.y, dir: at.dir ?? (at.x >= owner.x ? 1 : -1), t: 0, delay, count, dropped: 0,
-      damage, radius: spec.radius || 30, windFactor: spec.windFactor, exact: !owner.ai,
+      damage, radius: spec.radius || 30, windFactor: spec.windFactor * windShare(owner), exact: !owner.ai,
     });
     this.banner = { text: 'Incoming airstrike!', t: 1.6, color: '#ffd24a' };
   }
@@ -933,7 +941,7 @@ export class Battle {
     }
     if (s.id === 'frozen' && passiveValue(c, 'freeze_resist') > 0) { this.float(c.x, c.y - 44, 'RESIST', '#aaf0ff'); return; }
     const cur = c.statuses.find((x) => x.id === s.id);
-    if (cur) { cur.turns = Math.max(cur.turns, s.turns); cur.value = Math.max(cur.value, s.value); }
+    if (cur) { cur.turns = Math.max(cur.turns, s.turns); cur.value = Math.max(cur.value, s.value); if (s.ghost) cur.ghost = s.ghost; }
     else c.statuses.push({ ...s });
     if (s.id === 'frozen') this.sounds.push('freeze');
   }
@@ -987,7 +995,7 @@ export class Battle {
       const th = passiveValue(target, 'thorns');
       if (th > 0 && !opts.noReflect) this.damage(null, attacker, dmg * th, undefined, { noCrit: true, noReflect: true, color: '#c8ff7a' });
     }
-    if (target.hp <= 0) this.kill(target, 'hp');
+    if (target.hp <= 0 && !rebirth(this, target)) this.kill(target, 'hp');
     this.checkBossPhase(target);
     return dmg;
   }
@@ -1179,6 +1187,7 @@ export class Battle {
       const kb = spec.knockback * fall;
       applyKnockback(c, dir.x * kb, Math.min(dir.y * kb, -kb * 0.35), passiveValue(c, 'knockback_resist'));
       if (spec.status) this.addStatus(c, spec.status);
+      if (owner) ghostFire(this, owner, c, p.radius);
     }
     if (spec.fire && !p.isSub) this.ignite(owner, x, y, spec.fire);
     // cloud lifetimes are in rounds (one turn of each side)
@@ -1300,7 +1309,11 @@ export class Battle {
     for (const s of c.statuses) {
       if ((s.id === 'poison' || s.id === 'burning') && c.alive) {
         this.byBarrel = s.id === 'burning' && c.oilBurn === 'player';
-        this.damage(null, c, s.value, undefined, { noCrit: true, color: s.id === 'poison' ? '#9bff3a' : '#ff9a3a', element: s.id === 'poison' ? 'poison' : 'fire' });
+        {
+          const dealt = this.damage(null, c, s.value, undefined, { noCrit: true, fixed: !!s.ghost, color: s.ghost ? '#6dff8f' : s.id === 'poison' ? '#9bff3a' : '#ff9a3a', element: s.id === 'poison' ? 'poison' : 'fire' });
+          const by = s.ghost && this.char(s.ghost);
+          if (by) countAbility(by, 'ghost_fire', dealt);
+        }
         this.byBarrel = false;
         if (s.id === 'burning' && s.turns <= 1) c.oilBurn = undefined;
       }
@@ -1308,6 +1321,8 @@ export class Battle {
       s.turns--;
     }
     c.statuses = c.statuses.filter((s) => s.turns > 0 && !(s.id === 'shield' && s.value <= 0));
+
+    naturesMend(this, c);
 
     // telegraphs owned by this character fire now
     const tgs = this.telegraphs.filter((t) => t.ownerId === c.id);
@@ -1709,7 +1724,7 @@ export class Battle {
   }
 
   // ------------------------------------------------------------------ co-op lockstep
-  private static NOT_STATE = new Set(['setup', 'theme', 'terrain', 'rng', 'ai', 'particles', 'weaponEvents', 'sounds', 'netOut', 'localHeroId', 'aiDebug', 'terrainEvents', 'terrainLog', 'width', 'height', 'boss', 'map', 'waterStart']);
+  private static NOT_STATE = new Set(['setup', 'theme', 'terrain', 'rng', 'ai', 'particles', 'weaponEvents', 'abilityEvents', 'sounds', 'netOut', 'localHeroId', 'aiDebug', 'terrainEvents', 'terrainLog', 'width', 'height', 'boss', 'map', 'waterStart']);
 
   /** Everything the fight depends on, as plain JSON (co-op: the host sends it when the two games drift apart). */
   saveState(): Record<string, unknown> {
@@ -1741,7 +1756,7 @@ export class Battle {
   stateHash(): number {
     const r = (v: number) => Math.round(v * 100);
     const parts: number[] = [this.rngA, this.turnNo, r(this.clock), this.projectiles.length, this.terrainLog.length];
-    for (const c of this.chars) parts.push(r(c.x), r(c.y), r(c.hp), c.alive ? 1 : 0, r(c.aimAngle));
+    for (const c of this.chars) parts.push(r(c.x), r(c.y), r(c.hp), c.alive ? 1 : 0, r(c.aimAngle), c.rebirthUsed ? 1 : 0);
     for (const p of this.projectiles) parts.push(r(p.x), r(p.y));
     for (const p of this.crates) parts.push(r(p.x), r(p.y));
     parts.push(this.specialsThisTurn, this.rooted ? 1 : 0);

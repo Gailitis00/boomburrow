@@ -55,6 +55,10 @@
 .hc-name { font-size: 14px; font-weight: 700; line-height: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 1px 2px rgba(0, 0, 0, .5); }
 .compact .hc-name { font-size: 12px; }
 
+/* Rebirth is ready; it bursts away when used */
+.hc-phoenix { flex: none; width: 24px; height: 24px; margin: -5px 0; opacity: 0; transform: scale(1.9); transition: opacity .45s, transform .45s; display: none; }
+.hc-phoenix.on { display: block; opacity: 1; transform: none; filter: drop-shadow(0 0 4px rgba(255, 170, 40, .9)); }
+
 .hc-chip {
   display: none; font-size: 12px; font-weight: 800; line-height: 1; padding: 3px 6px; border-radius: 8px;
   background: rgba(42, 26, 46, .9); border: 1px solid var(--hud-line);

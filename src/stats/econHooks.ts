@@ -10,7 +10,8 @@ import { BOSSES, BOSS_NODES } from '../data/bosses';
 import { coopNode, COOP_NODES } from '../data/coop';
 import { RECIPES } from '../data/recipes';
 import { getRace } from '../data/races';
-import { matchEnd, type MatchMode } from './econ';
+import { itemEvent, matchEnd, type MatchMode } from './econ';
+import { ABILITY_NAMES } from '../data/chestItemSettings';
 
 const RARE = new Set(['core', 'storm', 'ember']);
 export const materialType = (id: string): 'common' | 'rare' => (RARE.has(id) ? 'rare' : 'common');
@@ -56,6 +57,11 @@ export function logMatch(p: Profile, b: Battle, pay: Payout, before: MatchBefore
     const crate = Math.min(n, pay.win ? b.loot[m] ?? 0 : 0);
     if (crate) sources.push({ material: m, name: nameOf(m), type: materialType(m), count: crate, source: 'supply crate' });
     if (n - crate > 0) sources.push({ material: m, name: nameOf(m), type: materialType(m), count: n - crate, source: 'boss' });
+  }
+  const hero = b.char(b.localHeroId);
+  for (const [id, u] of Object.entries(hero?.abilityUse ?? {})) {
+    const worn = [hero!.look.mask, hero!.artifact].find((w) => w && getItem(w)?.passiveEffect?.id === id);
+    itemEvent({ item: nameOf(worn ?? id), event: 'ability', ability: ABILITY_NAMES[id] ?? id, times: u.times, amount: Math.round(u.amount), mode: matchMode(b) });
   }
   const bossId = b.setup.bossId;
   const coop = !!b.setup.coop;

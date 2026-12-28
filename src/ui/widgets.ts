@@ -1,4 +1,5 @@
 /** Shared UI widgets: stat tables, currency icons, tooltips. */
+import { serverNow } from '../core/serverClock';
 import type { Item, StatBlock } from '../data/types';
 import { h } from './dom';
 import { iconURL } from '../render/icons';
@@ -35,8 +36,14 @@ export function hideTip(): void { if (tip) tip.style.display = 'none'; }
 export const coinImg = (size = 18): HTMLImageElement => h('img', { class: 'cur-ico', src: iconURL({ icon: 'coin', color: '#d8a83a' }, size * 2), width: size, height: size, alt: 'coins' });
 export const gemImg = (size = 18): HTMLImageElement => h('img', { class: 'cur-ico', src: iconURL({ icon: 'gemstone', color: '#c8344a' }, size * 2), width: size, height: size, alt: 'gems' });
 
+/** "11 h 24 min left" on a chest item, "24 min left" in its last hour, "45 s left" in its last minute. */
+export function countdown(expiresAt: number, now = serverNow()): string {
+  const s = Math.max(0, Math.ceil((expiresAt - now) / 1000)), m = Math.floor(s / 60);
+  return s < 60 ? `${s} s left` : m < 60 ? `${m} min left` : `${Math.floor(m / 60)} h ${m % 60} min left`;
+}
+
 /** "Time left: 23h 14m" for a timed item (boss trophy masks), or '' if it never expires. */
-export function timeLeftText(p: { inventory: Record<string, { expiresAt?: number } | undefined> }, id: string, now = Date.now()): string {
+export function timeLeftText(p: { inventory: Record<string, { expiresAt?: number } | undefined> }, id: string, now = serverNow()): string {
   const exp = p.inventory[id]?.expiresAt;
   if (!exp) return '';
   const ms = Math.max(0, exp - now);

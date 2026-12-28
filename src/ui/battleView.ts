@@ -153,7 +153,7 @@ export class BattleView {
         ...(c.plating ? [h('span', {}, 'Plating'), h('b', {}, String(Math.round(c.plating)))] : [])),
       ...gear.map((it) => h('div', { class: `cc-item ${craftedClass(it)}` }, h('img', { src: iconURL(it, 64), alt: '' }), h('div', {}, h('b', {}, it.name), statBlockEl(it.stats), it.passiveEffect ? h('small', {}, it.passiveEffect.text) : ''))),
       ...c.passives.filter((pv) => !gear.some((it) => it.passiveEffect?.id === pv.id)).map((pv) => h('div', { class: 'cc-passive' }, '★ ', pv.text ?? pv.id)),
-      c.statuses.length ? h('div', { class: 'cc-status' }, ...c.statuses.map((s) => h('span', {}, `${STATUS[s.id] ?? s.id} (${s.turns})`))) : '',
+      c.statuses.length ? h('div', { class: 'cc-status' }, ...c.statuses.map((s) => h('span', {}, `${s.ghost ? '👻 Ghost Fire' : STATUS[s.id] ?? s.id} (${s.turns})`))) : '',
     );
     this.card.style.left = `${Math.min(window.innerWidth - 270, e.clientX + 14)}px`;
     this.card.style.top = `${Math.min(window.innerHeight - 260, Math.max(10, e.clientY - 40))}px`;

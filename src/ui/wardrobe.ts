@@ -15,7 +15,8 @@ import { iconURL, maskURL } from '../render/icons';
 import { h, toast } from './dom';
 import type { AppCtx } from './context';
 import { homeNav, type HomeTab } from './homeNav';
-import { fmtStat, hideTip, showTip, STAT_LABEL, statBlockEl, timeLeftText } from './widgets';
+import { countdown, fmtStat, hideTip, showTip, STAT_LABEL, statBlockEl, timeLeftText } from './widgets';
+import { serverNow } from '../core/serverClock';
 import { synth } from '../audio/synth';
 import shirtUrl from '../assets/home/wardrobe.svg?url';
 import roomUrl from '../assets/wardrobe/room.svg?url';
@@ -37,7 +38,7 @@ export function spot(side: 'mask' | 'artifact', i: number): { x: number; y: numb
 }
 
 /** Hours left on a borrowed mask, rounded up: "24h" right after the win, "1h" in the last hour. */
-export const hoursLeft = (expiresAt: number, now = Date.now()): string => `${Math.max(1, Math.ceil((expiresAt - now) / 3600_000))}h`;
+export const hoursLeft = (expiresAt: number, now = serverNow()): string => `${Math.max(1, Math.ceil((expiresAt - now) / 3600_000))}h`;
 
 const CROSS = '<svg viewBox="0 0 28 28" fill="none" stroke-linecap="round"><path d="M5 5L23 23M23 5L5 23" stroke="#2a1a2e" stroke-width="12"/><path d="M5 5L23 23M23 5L5 23" stroke="#fff" stroke-width="6"/></svg>';
 const arrowSvg = (d: string, lit: string) => `<svg viewBox="0 0 44 44" stroke-linejoin="round" stroke-linecap="round"><path d="${d}" fill="currentColor" stroke="#2a1a2e" stroke-width="7"/><path d="${lit}" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="4"/></svg>`;
@@ -79,7 +80,7 @@ export function openWardrobe(ctx: AppCtx, onClose: (to?: HomeTab) => void): void
   };
   const close = (to?: HomeTab) => {
     (document.activeElement as HTMLElement | null)?.blur?.(); // saves a name that is still being typed
-    hideTip(); root.remove(); window.removeEventListener('resize', fit); document.removeEventListener('keydown', esc, true); onClose(to);
+    hideTip(); root.remove(); window.removeEventListener('resize', fit); window.removeEventListener('items-changed', draw); document.removeEventListener('keydown', esc, true); clearInterval(clock); onClose(to);
   };
 
   const act = (fn: () => { ok: boolean; msg: string }) => () => {
@@ -91,19 +92,20 @@ export function openWardrobe(ctx: AppCtx, onClose: (to?: HomeTab) => void): void
 
   // ---- shelves ----
   const tip = (it: Item) => {
-    const p = ctx.profile, left = timeLeftText(p, it.id);
-    return h('div', {}, h('b', {}, forgedName(p, it.id)), left ? h('div', { class: 'tip-time' }, `⏳ ${left}`) : '', statBlockEl(forgedStats(p, it.id)),
+    const p = ctx.profile, until = p.inventory[it.id]?.expiresAt, left = it.chestOnly && until ? countdown(until) : timeLeftText(p, it.id);
+    return h('div', {}, h('b', {}, forgedName(p, it.id)), it.chestOnly ? h('span', { class: 'tip-chest' }, 'CHEST') : '', it.chestOnly ? h('div', { class: 'tip-text' }, it.description) : '', left ? h('div', { class: 'tip-time' }, `⏳ ${left}`) : '', statBlockEl(forgedStats(p, it.id)),
       it.passiveEffect ? h('div', { class: 'passive' }, it.passiveEffect.text) : '', ...(p.inventory[it.id]?.affixes ?? []).map((a) => h('div', { class: 'passive' }, affixText(a))));
   };
   const shelfItem = (it: Item, side: Side, i: number): HTMLElement => {
     const p = ctx.profile, on = p.loadout[side] === it.id, at = spot(side, i);
     const until = p.inventory[it.id]?.expiresAt, tier = tierOf(p, it.id);
     const el = h('button', {
-      class: `wr-item ${side} ${craftedClass(it)} ${on ? 'on' : ''}`, 'data-item': it.id, 'aria-pressed': String(on), 'aria-label': forgedName(p, it.id),
+      class: `wr-item ${side} ${it.chestOnly ? 'chest' : ''} ${craftedClass(it)} ${on ? 'on' : ''}`, 'data-item': it.id, 'aria-pressed': String(on), 'aria-label': forgedName(p, it.id),
       style: `left:${at.x}px;top:${at.y}px;--s:${at.s}`, onclick: act(() => (on ? unequip(p, it.id) : equip(p, it.id))),
     },
     h('span', { class: 'wr-pic' }, ...(side === 'mask' ? [art('', mannequinUrl), art('', maskURL(it, 280))] : [art('', iconURL(it, 280))])),
-    until ? h('b', { class: 'wr-badge time' }, hoursLeft(until)) : tier ? h('b', { class: 'wr-badge' }, `+${tier}`) : '',
+    it.chestOnly && until ? h('b', { class: 'wr-chest' }, 'CHEST') : '',
+    it.chestOnly && until ? h('b', { class: 'wr-left', 'data-until': String(until) }, countdown(until)) : until ? h('b', { class: 'wr-badge time' }, hoursLeft(until)) : tier ? h('b', { class: 'wr-badge' }, `+${tier}`) : '',
     on && side === 'artifact' ? h('b', { class: 'wr-held' }, 'HELD') : '');
     el.addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse') showTip(e, tip(it)); });
     el.addEventListener('pointerleave', hideTip);
@@ -165,6 +167,9 @@ export function openWardrobe(ctx: AppCtx, onClose: (to?: HomeTab) => void): void
     drawStats();
   }
 
+  // the countdowns run while you look at them
+  const clock = setInterval(() => { for (const el of shelves.querySelectorAll<HTMLElement>('.wr-left')) el.textContent = countdown(Number(el.dataset.until)); }, 1000);
+  window.addEventListener('items-changed', draw);
   document.getElementById('ui')!.append(root);
   window.addEventListener('resize', fit);
   document.addEventListener('keydown', esc, true);

@@ -3,6 +3,8 @@ import * as econ from '../stats/econ';
 import { getRace } from '../data/races';
 import { getItem, maxUses, startUses } from '../data/items';
 import { forgedStats } from './forge';
+import { serverNow } from '../core/serverClock';
+import { CHEST_ITEMS } from '../data/chestItemSettings';
 
 export const MAX_LEVEL = 30;
 export const STAT_POINTS_PER_LEVEL = 3;
@@ -63,8 +65,8 @@ export function addBlock(s: CharacterStats, b: StatBlock, mult = 1): CharacterSt
   };
 }
 
-/** Owned and not expired (boss trophy masks last 24h). */
-export function owns(p: Profile, id: string, now = Date.now()): boolean {
+/** Owned and not expired (boss trophy masks last 24h, chest items 12h). */
+export function owns(p: Profile, id: string, now = serverNow()): boolean {
   const o = p.inventory[id];
   return !!o && !o.replacedBy && (o.expiresAt === undefined || o.expiresAt > now);
 }
@@ -83,8 +85,8 @@ export function weaponUses(p: Profile, id: string): number {
 }
 
 /** Equipped item ids (1 mask + 1 held artifact), skipping empties and anything not owned. */
-export function equippedIds(p: Profile): string[] {
-  return [p.loadout.mask, p.loadout.artifact].filter((id): id is string => !!id && owns(p, id));
+export function equippedIds(p: Profile, now = serverNow()): string[] {
+  return [p.loadout.mask, p.loadout.artifact].filter((id): id is string => !!id && owns(p, id, now));
 }
 
 /** Final hero stats: base + level + race + stat points + equipped gear. */
@@ -93,11 +95,13 @@ export function computeStats(p: Profile, overrideEquip?: string[]): CharacterSta
   s = addBlock(s, getRace(p.race).stats);
   const a = p.allocated;
   s = addBlock(s, { hp: a.hp * STAT_POINT_VALUES.hp, armor: a.armor * STAT_POINT_VALUES.armor, damage: a.damage * STAT_POINT_VALUES.damage, mobility: 0 }); // mobility is not upgradable
-  for (const id of overrideEquip ?? equippedIds(p)) {
+  const worn = overrideEquip ?? equippedIds(p);
+  for (const id of worn) {
     const it = getItem(id);
     if (!it) continue;
     s = addBlock(s, forgedStats(p, id)); // item stats with Forge tier and bonus rolls
   }
+  if (worn.includes('wooden_staff')) s.damageMult *= 1 - CHEST_ITEMS.staff.damageCut;
   s.maxHp = Math.max(50, Math.round(s.maxHp));
   s.mobility = Math.max(0.4, s.mobility);
   s.critChance = Math.min(0.75, Math.max(0, s.critChance));
