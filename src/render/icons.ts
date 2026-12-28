@@ -48,10 +48,10 @@ function gemShape(g: G, cx: number, cy: number, r: number, base: string) {
 
 /** The mask that each mask icon is drawn from. */
 const MASK_ART: Partial<Record<IconKind, string>> = { mask_gas: 'gas_mask', mask_medic: 'medic_cap', mask_visor: 'tactician_visor', mask_horn: 'horned_helm', mask_crown: 'storm_crown',
-  mask_goggles: 'mask_fizzwick', mask_feathers: 'mask_moss', mask_mech: 'mask_grind', mask_hood: 'mask_nyx', mask_plague: 'plague_visage', mask_warlord: 'warlord_helm', mask_panama: 'panama', mask_samurai: 'mask_skarn' };
+  mask_goggles: 'mask_fizzwick', mask_feathers: 'mask_moss', mask_mech: 'mask_grind', mask_hood: 'mask_nyx', mask_plague: 'plague_visage', mask_warlord: 'warlord_helm', mask_panama: 'panama', mask_samurai: 'mask_skarn', mask_phoenix: 'phoenix_mask', mask_skull: 'burning_skull' };
 
 /** Artifacts drawn from their own SVG (src/assets/artifacts), unless recoloured. */
-const ARTIFACT_ART: Partial<Record<IconKind, string>> = { fang: 'vampire_fang', feather: 'wind_feather', skull: 'thorn_idol', eye: 'shadow_eye', idol_blood: 'blood_idol' };
+const ARTIFACT_ART: Partial<Record<IconKind, string>> = { fang: 'vampire_fang', feather: 'wind_feather', skull: 'thorn_idol', eye: 'shadow_eye', idol_blood: 'blood_idol', staff: 'wooden_staff', lantern: 'spirit_lantern' };
 
 export function drawIcon(g: G, kind: IconKind, color: string, S: number): void {
   const artifact = ARTIFACT_ART[kind];
@@ -117,7 +117,7 @@ export function drawIcon(g: G, kind: IconKind, color: string, S: number): void {
       break;
     }
     case 'mask_gas': case 'mask_medic': case 'mask_visor': case 'mask_horn': case 'mask_crown':
-    case 'mask_goggles': case 'mask_feathers': case 'mask_mech': case 'mask_hood': case 'mask_plague': case 'mask_warlord': case 'mask_panama': case 'mask_samurai': {
+    case 'mask_goggles': case 'mask_feathers': case 'mask_mech': case 'mask_hood': case 'mask_plague': case 'mask_warlord': case 'mask_panama': case 'mask_samurai': case 'mask_phoenix': case 'mask_skull': {
       const maskId = MASK_ART[kind]!;
       // a carved wooden display bust, so masks are shown worn
       const s = S * 0.27;

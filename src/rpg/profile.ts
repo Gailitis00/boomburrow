@@ -7,6 +7,7 @@ import { DEFAULT_KEYS, sanitizeKeys } from '../data/keybinds';
 import { freshTokens } from './tokens';
 import { CHEST_IDS } from '../data/chestSettings';
 import { AFFIXES, affixSlots, MAX_TIER } from './forge';
+import { serverNow } from '../core/serverClock';
 
 export const SAVE_KEY = 'boomburrow.save';
 export const SAVE_VERSION = 7;
@@ -91,8 +92,8 @@ export function migrate(raw: unknown): Profile {
   return sanitize(s);
 }
 
-/** Fill missing fields with defaults, drop unknown items and expired timed items. */
-export function sanitize(s: AnyObj, now = Date.now()): Profile {
+/** Fill missing fields with defaults and drop unknown items. Expired ones stay until purgeExpired, which also puts back what they replaced; until then they count as not owned. */
+export function sanitize(s: AnyObj): Profile {
   const d = newProfile();
   const num = (v: unknown, def: number) => (typeof v === 'number' && Number.isFinite(v) ? v : def);
   const inv: Profile['inventory'] = {};
@@ -100,7 +101,7 @@ export function sanitize(s: AnyObj, now = Date.now()): Profile {
     const it = getItem(id);
     if (!it || it.category === 'material') continue;
     const exp = typeof o?.expiresAt === 'number' ? o.expiresAt : undefined;
-    if (exp !== undefined && exp <= now) continue;
+    if (it.chestOnly && exp === undefined) continue; // only ever lent
     inv[id] = exp !== undefined ? { itemId: id, expiresAt: exp } : { itemId: id };
     if (typeof o?.uses === 'number' && it.weapon && it.weapon.uses !== -1) inv[id].uses = Math.max(1, Math.min(maxUses(it), Math.floor(o.uses)));
     if (typeof o?.replacedBy === 'string' && getItem(o.replacedBy)) inv[id].replacedBy = o.replacedBy;
@@ -118,6 +119,11 @@ export function sanitize(s: AnyObj, now = Date.now()): Profile {
   const owned = (id: unknown): string | null => (typeof id === 'string' && inv[id] && !inv[id].replacedBy ? id : null);
   const maskOk = (id: string | null) => (id && getItem(id)?.category === 'mask' ? id : null);
   const artOk = (id: string | null) => (id && getItem(id)?.category === 'artifact' ? id : null);
+  const before: NonNullable<Profile['loadout']['before']> = {};
+  for (const slot of ['mask', 'artifact'] as const) {
+    const old = s.loadout?.before?.[slot], list = Array.isArray(old) ? old.filter((id: unknown) => typeof id === 'string' && getItem(id)?.category === slot).slice(-8) : [];
+    if (list.length) before[slot] = list;
+  }
   const progress: Profile['progress'] = {};
   for (const [k, v] of Object.entries((s.progress ?? {}) as AnyObj)) if (Number(v) > 0) progress[k] = Number(v);
   return {
@@ -139,6 +145,7 @@ export function sanitize(s: AnyObj, now = Date.now()): Profile {
       mask: maskOk(owned(s.loadout?.mask)),
       artifact: artOk(owned(s.loadout?.artifact)),
       quickBar: (Array.isArray(s.loadout?.quickBar) ? s.loadout.quickBar : d.loadout.quickBar).filter((id: unknown) => typeof id === 'string' && ((!!inv[id] && !inv[id].replacedBy) || !!specials[id] || !!getItem(id)?.special) && getItem(id as string)?.category === 'weapon').slice(0, 7), // QUICKBAR_MAX (rpg/shop.ts)
+      ...(Object.keys(before).length ? { before } : {}),
     },
     progress,
     settings: { sound: s.settings?.sound !== false, debug: !!s.settings?.debug, keys: sanitizeKeys(s.settings?.keys), ...(s.settings?.allBosses ? { allBosses: true } : {}), ...(Array.isArray(s.settings?.hints) ? { hints: s.settings.hints.filter((id: unknown) => typeof id === 'string') } : {}) },
@@ -158,18 +165,23 @@ export function sanitize(s: AnyObj, now = Date.now()): Profile {
   };
 }
 
-/** Remove expired masks and artifacts (boss trophies, chest exclusives) in place. Returns true if anything changed. */
-export function purgeExpired(p: Profile, now = Date.now()): boolean {
-  let changed = false;
-  for (const [id, o] of Object.entries(p.inventory)) {
-    if (o.expiresAt !== undefined && o.expiresAt <= now) {
-      delete p.inventory[id];
-      if (p.loadout.mask === id) p.loadout.mask = null;
-      if (p.loadout.artifact === id) p.loadout.artifact = null;
-      changed = true;
-    }
+/** Masks and artifacts whose time is up. */
+export const expired = (p: Profile, now = serverNow()): string[] => Object.values(p.inventory).filter((o) => o.expiresAt !== undefined && o.expiresAt <= now).map((o) => o.itemId);
+
+/** Remove expired masks and artifacts (boss trophies, chest items) in place. A chest item's slot goes back to what was there before. Returns true if anything changed. */
+export function purgeExpired(p: Profile, now = serverNow()): boolean {
+  const gone = expired(p, now);
+  for (const id of gone) delete p.inventory[id];
+  for (const slot of ['mask', 'artifact'] as const) {
+    const id = p.loadout[slot];
+    if (!id || !gone.includes(id)) continue;
+    const list = p.loadout.before?.[slot] ?? [];
+    let back: string | undefined;
+    while ((back = list.pop()) && !(p.inventory[back] && !p.inventory[back].replacedBy)) { /* gone too: look further back */ }
+    p.loadout[slot] = back ?? null;
+    if (p.loadout.before && !list.length) { delete p.loadout.before[slot]; if (!Object.keys(p.loadout.before).length) delete p.loadout.before; }
   }
-  return changed;
+  return gone.length > 0;
 }
 
 export interface Storage { getItem(k: string): string | null; setItem(k: string, v: string): void }

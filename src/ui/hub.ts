@@ -159,7 +159,11 @@ export function renderHub(root: HTMLElement, ctx: AppCtx): () => void {
   svg.getElementById('gem_counter')?.prepend(el('title', {}, `Gems (rare): ${p.gems.toLocaleString('en-US')}`));
 
   const race = getRace(p.race);
-  placePlayer(svg, { ...race.look, mask: p.loadout.mask ?? undefined, artifact: p.loadout.artifact ?? undefined, size: 13 });
+  const player = () => placePlayer(svg, { ...race.look, mask: p.loadout.mask ?? undefined, artifact: p.loadout.artifact ?? undefined, size: 13 });
+  player();
+  // something worn ran out while the menu is open
+  const changed = () => { if (svg.isConnected) player(); else window.removeEventListener('items-changed', changed); };
+  window.addEventListener('items-changed', changed);
 
   onActivate(svg.getElementById('arena'), () => openArena(ctx));
   onActivate(svg.getElementById('shop'), () => openShop(ctx));

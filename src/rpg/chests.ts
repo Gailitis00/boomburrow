@@ -5,6 +5,7 @@ import { getItem } from '../data/items';
 import * as econ from '../stats/econ';
 import { grantTimed } from './shop';
 import { owns, weaponUses } from './progression';
+import { serverNow } from '../core/serverClock';
 
 export type ChestReward =
   | { kind: 'coins'; amount: number }
@@ -62,7 +63,7 @@ export function rewardText(r: ChestReward): string {
 }
 
 /** Uses one key and gives the rewards at once; the caller saves. Null when there is no key. */
-export function openChest(p: Profile, id: ChestId, rnd = Math.random, now = Date.now()): ChestReward[] | null {
+export function openChest(p: Profile, id: ChestId, rnd = Math.random, now = serverNow()): ChestReward[] | null {
   if (!chestsUnlocked(p) || !(p.keys[id] > 0)) return null;
   const rewards = rollRewards(p, id, rnd);
   p.keys[id]--;
@@ -72,7 +73,10 @@ export function openChest(p: Profile, id: ChestId, rnd = Math.random, now = Date
     else if (r.kind === 'gems') rubies += r.amount;
     else if (r.kind === 'jackpot') { coins += r.coins; rubies += r.gems; }
     else if (r.kind === 'weapon') p.specials[r.id] = (p.specials[r.id] ?? 0) + 1;
-    else grantTimed(p, r.id, r.hours, now, true);
+    else {
+      grantTimed(p, r.id, r.hours, now, true);
+      if (getItem(r.id)?.chestOnly) econ.itemEvent({ item: getItem(r.id)!.name, event: 'received', source: `${CHESTS.chests[id].name.toLowerCase()} chest` }, now);
+    }
   }
   p.coins += coins; p.gems += rubies;
   econ.chestOpened({ chest: id, rewards: rewards.map(rewardText), coins, rubies }, now);

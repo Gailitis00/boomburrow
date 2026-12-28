@@ -4,6 +4,7 @@ import { getItem, isWeapon, SPECIALS } from '../data/items';
 import { computeStats, equippedIds, owns, weaponUses } from '../rpg/progression';
 import { getRace, isRaceId } from '../data/races';
 import { affixPassives } from '../rpg/forge';
+import { serverNow } from '../core/serverClock';
 
 const racePassives = (species: string): PassiveEffect[] => (isRaceId(species) ? getRace(species).passives.filter((x) => x.id !== 'jump_bonus').map((x) => ({ ...x })) : []);
 
@@ -19,18 +20,23 @@ function baseChar(name: string, team: Character['team'], stats: CharacterStats, 
   };
 }
 
-export function createHero(p: Profile): Character {
-  const stats = computeStats(p);
+/**
+ * `now` is when the fight starts: in co-op both browsers use the host's, or they could disagree about an item in its last second.
+ * With `chestAbilities` off (ranked or tournament fights), chest items are only for show.
+ */
+export function createHero(p: Profile, { now = serverNow(), chestAbilities = true } = {}): Character {
+  const worn = equippedIds(p, now), active = worn.filter((id) => chestAbilities || !getItem(id)?.chestOnly);
+  const stats = computeStats(p, active);
   const race = getRace(p.race);
-  const c = baseChar(p.name, 'player', stats, { ...race.look, size: 15, mask: p.loadout.mask && owns(p, p.loadout.mask) ? p.loadout.mask : undefined });
+  const c = baseChar(p.name, 'player', stats, { ...race.look, size: 15, mask: worn.find((id) => id === p.loadout.mask) });
   c.abilities = [...race.abilities];
   c.passives.push(...race.passives.map((x) => ({ ...x })));
-  for (const id of equippedIds(p)) {
+  for (const id of active) {
     const it = getItem(id);
     if (it?.passiveEffect) c.passives.push({ ...it.passiveEffect });
     c.passives.push(...affixPassives(p, id));
   }
-  c.artifact = p.loadout.artifact && owns(p, p.loadout.artifact) ? p.loadout.artifact : undefined;
+  c.artifact = worn.find((id) => id === p.loadout.artifact);
   // per-battle uses: what the player bought (1..4 per limited weapon), unlimited stays unlimited
   for (const id of Object.keys(p.inventory)) { const it = getItem(id); if (isWeapon(it) && owns(p, id)) c.ammo[id] = weaponUses(p, id); }
   // single-use weapons from chests come on top; BattleView takes the fired ones off the profile

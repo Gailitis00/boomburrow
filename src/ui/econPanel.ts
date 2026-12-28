@@ -3,10 +3,12 @@
  */
 import {
   ECON_ENABLED, IDLE_MS, currentSession, econData, econPaused, resetEcon, setEconPaused, round2,
-  type EconData, type MatchRec,
+  type EconData, type ItemRec, type MatchRec,
 } from '../stats/econ';
 import { h } from './dom';
 import { CHEST_IDS, CHESTS, type ChestId } from '../data/chestSettings';
+import { ABILITY_NAMES, CHEST_ITEM_IDS, type ChestItemId } from '../data/chestItemSettings';
+import { getItem } from '../data/items';
 import '../econPanel.css';
 
 const DAY = (t: number) => new Date(t).toLocaleDateString('en-CA'); // 2026-12-27
@@ -55,6 +57,8 @@ function table(head: string[], rows: (string | number)[][], cls = ''): HTMLEleme
     h('thead', {}, h('tr', {}, ...head.map((c) => h('th', {}, c)))),
     h('tbody', {}, ...(rows.length ? rows.map((r) => h('tr', {}, ...r.map((c) => h('td', {}, String(c))))) : [h('tr', {}, h('td', { colspan: String(head.length), class: 'econ-none' }, 'Nothing logged yet'))])));
 }
+
+const itemDetails = (i: ItemRec): string => (i.event === 'ability' ? `${i.ability} ×${i.times}, ${i.amount} ${i.ability === ABILITY_NAMES.natures_mend ? 'HP healed' : 'damage'} (${i.mode})` : i.source ?? '');
 
 function render(body: HTMLElement) {
   const d = econData(), now = Date.now();
@@ -129,6 +133,10 @@ function render(body: HTMLElement) {
 
   const chests = table(['Date', 'Time', 'Chest', 'Rewards'], d.chests.slice(-12).reverse().map((c) => [DAY(c.t), TIME(c.t), CHESTS.chests[c.chest as ChestId]?.name ?? c.chest, c.rewards.join(', ')]));
 
+  const items = table(['Date', 'Time', 'Item', 'Event', 'Details'], d.items.slice(-14).reverse().map((i) => [DAY(i.t), TIME(i.t), i.item, i.event, itemDetails(i)]));
+  const abilities = table(['Ability', 'Matches', 'Times triggered', 'HP healed / damage dealt'],
+    [...new Set(d.items.map((i) => i.ability ?? ''))].filter(Boolean).map((a) => { const l = d.items.filter((i) => i.ability === a); return [a, fmt(l.length), fmt(sum(l, (i) => i.times ?? 0)), fmt(sum(l, (i) => i.amount ?? 0))]; }));
+
   const counts = h('p', { class: 'econ-note' },
     `${fmt(d.purchases.length)} purchases (${fmt(sum(d.purchases, (p) => p.coins))} coins, ${fmt(sum(d.purchases, (p) => p.rubies))} rubies) · `
     + `${fmt(d.upgrades.length)} upgrades (${fmt(sum(d.upgrades, (u) => u.coins))} coins) · ${fmt(d.levels.length)} level ups · ${fmt(d.sessions.length)} sessions`
@@ -142,6 +150,8 @@ function render(body: HTMLElement) {
     h('h4', {}, 'Weapons used'), weapons,
     h('h4', {}, 'Materials'), materials,
     h('h4', {}, `Chests opened (${fmt(d.chests.length)}, latest first)`), chests,
+    h('h4', {}, 'Chest item abilities'), abilities,
+    h('h4', {}, `Chest items (${fmt(d.items.length)}, latest first)`), items,
     h('h4', {}, 'Other income'), other,
     counts);
 }
@@ -167,6 +177,7 @@ export function econCsv(d: EconData = econData()): Record<string, string> {
     'upgrades.csv': csv(['date', 'time', 'kind', 'item', 'levelReached', 'success', 'coinsSpent', 'rubiesSpent', 'materialsSpent'],
       d.upgrades.map((u) => [DAY(u.t), TIME(u.t), u.kind, u.item, u.level, u.success ? 'yes' : 'no', u.coins, u.rubies, matText(u.materials)])),
     'chests.csv': csv(['date', 'time', 'chest', 'rewards', 'coins', 'rubies'], d.chests.map((c) => [DAY(c.t), TIME(c.t), c.chest, c.rewards.join('; '), c.coins, c.rubies])),
+    'chest_items.csv': csv(['date', 'time', 'item', 'event', 'source', 'ability', 'timesTriggered', 'amount', 'mode'], d.items.map((i) => [DAY(i.t), TIME(i.t), i.item, i.event, i.source, i.ability, i.times, i.amount, i.mode])),
     'levels.csv': csv(['date', 'time', 'newLevel', 'minutesPlayed'], d.levels.map((l) => [DAY(l.t), TIME(l.t), l.level, l.minutesPlayed])),
   };
 }
@@ -183,6 +194,7 @@ function download(name: string, text: string) {
 let open: (() => void) | null = null;
 
 let addKey: (id: ChestId) => void = () => {};
+let itemTool: ItemTool = () => {};
 
 export function toggleEconPanel(): void {
   if (open) { open(); return; }
@@ -206,6 +218,8 @@ export function toggleEconPanel(): void {
   const panel = h('div', { class: 'econ', role: 'dialog', 'aria-label': 'Economy stats' },
     h('div', { class: 'econ-head' }, h('b', {}, 'Economy stats'), h('span', { class: 'econ-dev' }, 'dev only · Ctrl+Shift+E, F9 or type econ'), h('span', { class: 'econ-paused' }, 'logging paused'), close),
     h('div', { class: 'econ-keys' }, h('span', {}, 'Add a chest key:'), ...CHEST_IDS.map((id) => h('button', { class: 'econ-btn', 'data-key': id, onclick: () => addKey(id) }, `+1 ${CHESTS.chests[id].name}`))),
+    h('div', { class: 'econ-keys' }, h('span', {}, 'Give a chest item:'), ...CHEST_ITEM_IDS.map((id) => h('button', { class: 'econ-btn', 'data-give': id, onclick: () => itemTool(id, 'give') }, getItem(id)!.name))),
+    h('div', { class: 'econ-keys' }, h('span', {}, 'Set its timer to 1 minute:'), ...CHEST_ITEM_IDS.map((id) => h('button', { class: 'econ-btn', 'data-minute': id, onclick: () => itemTool(id, 'minute') }, getItem(id)!.name))),
     body,
     h('div', { class: 'econ-foot' }, exp, pause, reset));
   setPauseText();
@@ -223,10 +237,13 @@ export function toggleEconPanel(): void {
  * Opens and closes the panel. Some browsers and apps keep Ctrl+Shift+E for themselves, so there are
  * backups: Ctrl+Alt+E, F9, typing "econ" anywhere outside a text field, or adding ?econ to the address.
  */
+/** Testing: give the player a chest item, or let the one they have run out in a minute. */
+export type ItemTool = (id: ChestItemId, what: 'give' | 'minute') => void;
+
 /** `onAddKey` gives the player a chest key, for testing. */
-export function installEconPanel(onAddKey: (id: ChestId) => void): void {
+export function installEconPanel(onAddKey: (id: ChestId) => void, onItem: ItemTool): void {
   if (!ECON_ENABLED) return;
-  addKey = onAddKey;
+  addKey = onAddKey; itemTool = onItem;
   let typed = '';
   window.addEventListener('keydown', (e) => {
     const key = e.code === 'KeyE' || e.key.toLowerCase() === 'e';

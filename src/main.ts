@@ -1,6 +1,10 @@
 /** App entry: owns the profile, switches between hub and battle, runs the fixed-step loop. */
 import { preloadSvgCritters } from './render/svgCritters';
-import { econInit } from './stats/econ';
+import { econInit, itemEvent } from './stats/econ';
+import { serverNow, startServerClock } from './core/serverClock';
+import { getItem } from './data/items';
+import { grantTimed } from './rpg/shop';
+import { owns } from './rpg/progression';
 import { installEconPanel } from './ui/econPanel';
 import { preloadHeldWeapons } from './render/heldWeapons';
 import './styles.css';
@@ -16,7 +20,7 @@ import './chestCave.css';
 import './results.css';
 import './turnPhone.css';
 import { CHESTS } from './data/chestSettings';
-import { loadProfile, purgeExpired, saveProfile } from './rpg/profile';
+import { expired, loadProfile, purgeExpired, saveProfile } from './rpg/profile';
 import { freshTokens, spendBattleToken } from './rpg/tokens';
 import { showLevelUp } from './ui/levelUp';
 import type { Profile } from './data/types';
@@ -42,7 +46,14 @@ let hubDirty = true;
 preloadSvgCritters();
 // hidden economy logger and its dev panel (Ctrl+Shift+E); turned off with ECON_ENABLED in stats/econ.ts
 econInit();
-installEconPanel((id) => { profile.keys[id]++; saveProfile(profile); toast(`+1 ${CHESTS.chests[id].name} key`, 'ok'); window.dispatchEvent(new Event('chest-keys')); });
+installEconPanel((id) => { profile.keys[id]++; saveProfile(profile); toast(`+1 ${CHESTS.chests[id].name} key`, 'ok'); window.dispatchEvent(new Event('chest-keys')); }, (id, what) => {
+  const name = getItem(id)!.name, had = owns(profile, id);
+  if (what === 'give' || !had) { grantTimed(profile, id, CHESTS.exclusiveHours, serverNow(), true); itemEvent({ item: name, event: 'received', source: 'dev panel' }); }
+  if (what === 'minute') profile.inventory[id].expiresAt = serverNow() + 60_000;
+  saveProfile(profile);
+  toast(what === 'minute' ? `${name}: 1 minute left` : `${name}: +${CHESTS.exclusiveHours} h`, 'ok');
+  itemsChanged();
+});
 preloadHeldWeapons();
 
 function resize() {
@@ -65,9 +76,27 @@ const ctx: AppCtx = {
 // `npm run build:maps-test` (or ?maps in the address): pick one of the "giant object" maps and play it
 const MAP_TEST = import.meta.env.MODE === 'maps-test' || new URLSearchParams(location.search).has('maps');
 
+/** Open screens redraw what the player wears and owns. */
+function itemsChanged(): void { window.dispatchEvent(new Event('items-changed')); }
+
+/** the server has told the time, or did not answer: only now is anything taken away */
+let clockReady = false;
+/** Takes away what has run out (never during a fight: it lasts until the end of it). */
+function dropExpired(): void {
+  if (!clockReady) return;
+  const gone = expired(profile).map((id) => getItem(id)).filter((it) => !!it);
+  if (!purgeExpired(profile)) return;
+  saveProfile(profile);
+  for (const it of gone) if (it.chestOnly) itemEvent({ item: it.name, event: 'expired' });
+  toast(gone.length === 1 ? `Time is up: ${gone[0].name} is gone.` : `Time is up for ${gone.map((it) => it.name).join(', ')}.`, 'info');
+  itemsChanged();
+}
+void startServerClock().then(() => { clockReady = true; if (!battle) dropExpired(); });
+setInterval(() => { if (!battle) dropExpired(); }, 1000);
+
 function showHub() {
   if (MAP_TEST) { ui.className = 'hub'; showMapTest(ui, (mapId) => { profile.tokens = freshTokens(Date.now()); startBattle({ mode: 'arena', difficulty: 'easy', seed: (Math.random() * 1e9) | 0, bots: 1, mapId }); }); return; }
-  if (purgeExpired(profile)) { saveProfile(profile); toast('A mask or artifact you had for a limited time has expired.', 'info'); }
+  dropExpired();
   clear(ui);
   hubDirty = true;
   ui.className = 'hub';

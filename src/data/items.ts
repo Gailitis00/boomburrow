@@ -7,6 +7,10 @@ import { RECIPES } from './recipes';
 import { BARREL } from '../physics/barrelSettings';
 import { METEOR_DEFAULTS } from '../physics/meteorSettings';
 import { MAGNET, TITAN } from './specialSettings';
+import { CHEST_ITEMS } from './chestItemSettings';
+
+const { staff: STAFF, lantern: LANTERN, phoenix: PHOENIX, skull: SKULL } = CHEST_ITEMS;
+const pc = (share: number): string => `${Math.round(share * 100)}%`;
 
 const W = (spec: Partial<WeaponSpec> & Pick<WeaponSpec, 'kind'>): WeaponSpec => ({
   damage: 0, radius: 0, speed: 900, windFactor: 0, gravityFactor: 1, knockback: 200,
@@ -218,6 +222,14 @@ export const ITEMS: Item[] = [
     stats: { damage: 0.3, critChance: 0.14, armor: 14, hp: 110 }, icon: 'mask_crown', color: '#5ad8ff', description: 'Co-op exclusive. Worn by those who never fight alone.',
     passiveEffect: { id: 'freeze_resist', value: 1, text: 'Cannot be frozen' } },
 
+  // Chest masks: the ability, and the small stats every mask has (see the rule below)
+  { id: 'phoenix_mask', name: 'Phoenix Mask', category: 'mask', cost: {}, requiredLevel: 1, shopHidden: true, chestOnly: true,
+    stats: {}, icon: 'mask_phoenix', color: '#f7a92e', description: 'It has burned down a hundred times. It does not mind.',
+    passiveEffect: { id: 'rebirth', value: PHOENIX.hp, text: `Rebirth: once per match, a hit that would knock you out leaves you with ${pc(PHOENIX.hp)} of your max HP, and you burst into flames that deal ${PHOENIX.damage} damage to everyone near you` } },
+  { id: 'burning_skull', name: 'Burning Skeleton Mask', category: 'mask', cost: {}, requiredLevel: 1, shopHidden: true, chestOnly: true,
+    stats: {}, icon: 'mask_skull', color: '#58e07a', description: 'The grin stays on. So does the fire.',
+    passiveEffect: { id: 'ghost_fire', value: SKULL.damage, text: `Ghost Fire: your explosions set enemies on fire (${SKULL.damage} damage at the start of their next ${SKULL.turns} turns). You are immune to fire and burning` } },
+
   // Workbench-crafted masks (combine two masks)
   { id: 'plague_visage', name: 'Plague Visage', category: 'mask', cost: {}, requiredLevel: 4, shopHidden: true,
     stats: { hp: 40, armor: 3 }, icon: 'mask_plague', color: '#3c3a34', description: 'Beaked leather mask, filters and herbs sewn in.',
@@ -241,6 +253,14 @@ export const ITEMS: Item[] = [
     passiveEffect: { id: 'thorns', value: 0.1, text: 'Reflect 10% of damage taken' } },
   { id: 'shadow_eye', name: 'Shadow Eye', category: 'artifact', cost: { coins: 1100 }, requiredLevel: 6,
     stats: { critChance: 0.12, damage: 0.08 }, icon: 'eye', color: '#b06aff', description: 'A cold, watchful gem from the Umbral Spires.' },
+
+  // Chest artifacts. The staff's weaker attacks are worked out in rpg/progression.ts, as they are a share of all your damage
+  { id: 'wooden_staff', name: 'Wooden Staff', category: 'artifact', cost: {}, requiredLevel: 1, shopHidden: true, chestOnly: true,
+    stats: {}, icon: 'staff', color: '#8a5a34', description: 'Gnarled, leafy, and still growing.',
+    passiveEffect: { id: 'natures_mend', value: STAFF.heal, text: `Nature\u2019s Mend: heals ${STAFF.heal} HP at the start of each of your turns. Your attacks deal ${pc(STAFF.damageCut)} less damage` } },
+  { id: 'spirit_lantern', name: 'Lantern', category: 'artifact', cost: {}, requiredLevel: 1, shopHidden: true, chestOnly: true,
+    stats: { critChance: LANTERN.critChance }, icon: 'lantern', color: '#f2b632', description: 'A small blue spirit lives inside. It knows the way.',
+    passiveEffect: { id: 'guiding_light', value: LANTERN.windCut, text: `Guiding Light: wind moves your shots ${pc(LANTERN.windCut)} less, mines and traps glow blue for you, and crit chance is ${pc(LANTERN.critChance)} higher` } },
 
   // Workbench-crafted artifacts
   { id: 'blood_idol', name: 'Blood Idol', category: 'artifact', cost: {}, requiredLevel: 6, shopHidden: true,

@@ -6,6 +6,7 @@ import { BOSSES } from '../data/bosses';
 import { COOP_NODES, COOP_TROPHY_HOURS, coopUnlocked, type CoopNode } from '../data/coop';
 import { COOP_BOSS } from '../game/battle';
 import { getItem } from '../data/items';
+import { serverNow } from '../core/serverClock';
 import { getRace } from '../data/races';
 import type { Profile } from '../data/types';
 import { CoopSession, netError, normCode, type NetMsg } from '../net/coop';
@@ -163,7 +164,7 @@ function drawHost(root: HTMLElement, ctx: AppCtx, close: () => void): void {
   const start = h('button', { class: 'ar-btn red', disabled: !l.friend || !!why || !coopUnlocked(p, sel), onclick: () => {
     if (!l.friend) return;
     l.started = true;
-    const setup = { mode: 'boss' as const, bossId: sel.bossId, difficulty: 'medium' as const, seed: (Math.random() * 1e9) | 0, coop: { guest: l.friend } };
+    const setup = { mode: 'boss' as const, bossId: sel.bossId, difficulty: 'medium' as const, seed: (Math.random() * 1e9) | 0, coop: { guest: l.friend }, startedAt: serverNow() };
     const ses = l.session;
     lobby = null;
     close();

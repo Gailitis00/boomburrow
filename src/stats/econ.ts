@@ -44,14 +44,22 @@ export interface LevelRec { t: number; level: number; minutesPlayed: number }
 /** One chest opened. `coins` and `rubies` are in the income log too. */
 export interface ChestRec { t: number; chest: string; rewards: string[]; coins: number; rubies: number }
 
+/** What happened to a chest-only mask or artifact. An ability is logged once per match and ability, with how often it went off. */
+export interface ItemRec {
+  t: number; item: string; event: 'received' | 'equipped' | 'expired' | 'ability';
+  /** received: which chest, or the dev panel */
+  source?: string;
+  ability?: string; times?: number; /** HP healed or damage dealt */ amount?: number; mode?: MatchMode;
+}
+
 export interface EconData {
   v: 1;
   paused: boolean;
   matches: MatchRec[]; sessions: SessionRec[]; purchases: PurchaseRec[]; income: IncomeRec[];
-  bosses: BossRec[]; materials: MaterialRec[]; upgrades: UpgradeRec[]; levels: LevelRec[]; chests: ChestRec[];
+  bosses: BossRec[]; materials: MaterialRec[]; upgrades: UpgradeRec[]; levels: LevelRec[]; chests: ChestRec[]; items: ItemRec[];
 }
 
-const empty = (): EconData => ({ v: 1, paused: false, matches: [], sessions: [], purchases: [], income: [], bosses: [], materials: [], upgrades: [], levels: [], chests: [] });
+const empty = (): EconData => ({ v: 1, paused: false, matches: [], sessions: [], purchases: [], income: [], bosses: [], materials: [], upgrades: [], levels: [], chests: [], items: [] });
 
 const store = (): Storage | null => {
   if (!ECON_ENABLED) return null;
@@ -179,6 +187,10 @@ export function upgrade(u: Omit<UpgradeRec, 't'>, now = Date.now()): void {
 export function chestOpened(c: Omit<ChestRec, 't'>, now = Date.now()): void {
   const d = rec(); if (!d) return;
   d.chests.push({ ...c, t: now }); save();
+}
+export function itemEvent(i: Omit<ItemRec, 't'>, now = Date.now()): void {
+  const d = rec(); if (!d) return;
+  d.items.push({ ...i, t: now }); save();
 }
 export function levelUp(level: number, now = Date.now()): void {
   const d = rec(); if (!d) return;

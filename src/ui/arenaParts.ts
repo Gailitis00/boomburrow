@@ -5,6 +5,7 @@ import type { AppCtx } from './context';
 import type { BossDef, Item, Profile, Reward } from '../data/types';
 import { portraitURL } from '../render/critters';
 import { iconURL, maskURL } from '../render/icons';
+import { serverNow } from '../core/serverClock';
 import { getItem } from '../data/items';
 import { fightBlock, type FightMode } from '../rpg/tokens';
 import starUrl from '../assets/races/icons/star.svg?url';
@@ -32,7 +33,7 @@ export function trophyBox(mask: Item, title: string, ...lines: string[]): HTMLEl
 }
 
 /** "Owned: 23h 30m left" while you have the boss's mask, otherwise what you get. */
-export function trophyTime(p: Profile, maskId: string, now = Date.now()): string {
+export function trophyTime(p: Profile, maskId: string, now = serverNow()): string {
   const left = (p.inventory[maskId]?.expiresAt ?? 0) - now;
   return left > 0 ? `Owned: ${Math.floor(left / 3600_000)}h ${Math.floor((left % 3600_000) / 60_000)}m left` : 'Worn for 24 hours after victory';
 }

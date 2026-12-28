@@ -83,7 +83,7 @@ describe('opening a chest', () => {
     expect([p.coins, p.gems]).toEqual([coins + r.coins, gems + r.gems]);
   });
   it('exclusive items stay 12 h, a second one adds 12 h, and then they are gone', () => {
-    const p = at(5), id = 'mask_skarn'; p.keys.rare = 2;
+    const p = at(5), id = 'wooden_staff'; p.keys.rare = 2;
     openChest(p, 'rare', roll('rare', 'exclusive'), NOW);
     expect(p.inventory[id].expiresAt).toBe(NOW + 12 * H);
     openChest(p, 'rare', roll('rare', 'exclusive'), NOW + H);
@@ -91,7 +91,7 @@ describe('opening a chest', () => {
     expect(purgeExpired(p, NOW + 23 * H)).toBe(false); expect(purgeExpired(p, NOW + 25 * H)).toBe(true); expect(p.inventory[id]).toBeUndefined();
   });
   it('never gives an exclusive the player keeps for good', () => {
-    const p = at(5), rnd = seeded(3); p.inventory.mask_skarn = { count: 1 } as never;
+    const p = at(5), rnd = seeded(3); p.inventory.wooden_staff = { count: 1 } as never;
     for (let i = 0; i < 500; i++) expect(rollRewards(p, 'rare', rnd).some((r) => r.kind === 'exclusive')).toBe(false);
   });
 });

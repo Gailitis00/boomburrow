@@ -20,6 +20,8 @@ import robotSvg from '../assets/mask-robot.svg?raw';
 import gasSvg from '../assets/mask-gas.svg?raw';
 import umbralSvg from '../assets/mask-umbral.svg?raw';
 import plagueSvg from '../assets/mask-plague.svg?raw';
+import phoenixSvg from '../assets/mask-phoenix.svg?raw';
+import burningSkullSvg from '../assets/mask-burning-skull.svg?raw';
 import steelShieldSvg from '../assets/steel-shield.svg?raw';
 import titanShieldSvg from '../assets/titan-shield.svg?raw';
 import fangSvg from '../assets/artifacts/vampire_fang.svg?raw';
@@ -27,6 +29,8 @@ import featherSvg from '../assets/artifacts/wind_feather.svg?raw';
 import thornSvg from '../assets/artifacts/thorn_idol.svg?raw';
 import eyeSvg from '../assets/artifacts/shadow_eye.svg?raw';
 import bloodSvg from '../assets/artifacts/blood_idol.svg?raw';
+import staffSvg from '../assets/artifacts/wooden_staff.svg?raw';
+import lanternSvg from '../assets/artifacts/spirit_lantern.svg?raw';
 import { shade } from './critters';
 import type { CharacterLook } from '../data/types';
 
@@ -74,7 +78,7 @@ export const FROG_BODY = ART.bogling!.body, FROG_BELLY = ART.bogling!.belly;
  * Masks drawn on the same template (by item id). Their costume_back and costume_front groups go into the
  * wearer's groups of the same name, and the wearer's groups listed in data-hides are left out.
  */
-const SVG_MASKS: Record<string, string> = { mask_skarn: samuraiSvg, panama: panamaSvg, medic_cap: surgeonSvg, mask_fizzwick: scientistSvg, mask_moss: shamanSvg, mask_grind: robotSvg, gas_mask: gasSvg, mask_nyx: umbralSvg, plague_visage: plagueSvg };
+const SVG_MASKS: Record<string, string> = { mask_skarn: samuraiSvg, panama: panamaSvg, medic_cap: surgeonSvg, mask_fizzwick: scientistSvg, mask_moss: shamanSvg, mask_grind: robotSvg, gas_mask: gasSvg, mask_nyx: umbralSvg, plague_visage: plagueSvg, phoenix_mask: phoenixSvg, burning_skull: burningSkullSvg };
 export const hasSvgMask = (id?: string): boolean => !!id && id in SVG_MASKS;
 
 type Layer = 'tail' | 'hand_back' | 'base' | 'hand_front';
@@ -216,7 +220,7 @@ const SVG_GEAR: Record<string, string> = { heavy_core: steelShieldSvg, titan_cor
 export const hasSvgGear = (id: string) => id in SVG_GEAR;
 
 /** Artifacts small enough to sit in a paw, keyed by item id: one picture for the shelf, the shop and the hand. */
-const SVG_ARTIFACTS: Record<string, string> = { vampire_fang: fangSvg, wind_feather: featherSvg, thorn_idol: thornSvg, shadow_eye: eyeSvg, blood_idol: bloodSvg };
+const SVG_ARTIFACTS: Record<string, string> = { vampire_fang: fangSvg, wind_feather: featherSvg, thorn_idol: thornSvg, shadow_eye: eyeSvg, blood_idol: bloodSvg, wooden_staff: staffSvg, spirit_lantern: lanternSvg };
 
 /** Draw an artifact picture into an S x S box. Returns false if there is none, or while it is loading. */
 export function drawSvgArtifact(g: CanvasRenderingContext2D, id: string, S: number): boolean {
